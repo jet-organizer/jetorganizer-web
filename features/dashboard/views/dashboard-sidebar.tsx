@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { dashboardNavigation, dashboardSettings } from "@/features/dashboard/navigation";
 import { Brand } from "@/shared/ui/brand";
 import { DashboardSearch } from "./dashboard-search";
+import { SidebarChats } from "./sidebar-chats";
 import { SidebarTooltip } from "./sidebar-tooltip";
 
 const menuItemClass =
@@ -205,6 +206,11 @@ export function DashboardSidebar({
               </ul>
             </div>
           ))}
+          <SidebarChats
+            collapsed={collapsed}
+            onExpandSidebar={() => onCollapsedChange(false)}
+            onNavigate={() => setMenuOpen(false)}
+          />
         </div>
         <div className="-mx-3 mt-4 shrink-0 border-t border-neutral-200 px-3 pt-2 md:-mx-2.5 md:mt-0 md:px-2.5">
           <SidebarTooltip enabled={collapsed} label={settingsLabel}>

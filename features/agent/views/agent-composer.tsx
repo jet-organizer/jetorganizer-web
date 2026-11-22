@@ -6,13 +6,14 @@ import { useId, useState } from "react";
 
 export function AgentComposer({
   onSend,
-  compact = false,
+  variant = "home",
 }: {
   onSend: (message: string) => void;
-  compact?: boolean;
+  variant?: "home" | "new-chat" | "follow-up";
 }) {
   const [draft, setDraft] = useState("");
   const hintId = useId();
+  const compact = variant === "follow-up";
 
   return (
     <Form
@@ -24,7 +25,7 @@ export function AgentComposer({
         setDraft("");
       }}
     >
-      <Card className={`w-full gap-0 rounded-2xl border border-border p-2.5 shadow-none sm:p-3 ${compact ? "bg-[#FAFAFA]" : ""}`}>
+      <Card className={`w-full gap-0 rounded-2xl border border-border p-2.5 shadow-none sm:p-3 ${variant === "home" ? "" : "bg-[#FAFAFA]"}`}>
         <Card.Content>
           <TextArea
             aria-label="Message the agent"

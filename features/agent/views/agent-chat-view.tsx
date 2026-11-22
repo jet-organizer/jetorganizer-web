@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AgentTurn } from "@/features/agent/models/conversation";
 import { useAgentChat } from "@/features/agent/view-models/agent-chat";
 import { AgentComposer } from "./agent-composer";
+import { NewConversation } from "./new-conversation";
 
 const followUps = ["Show my tasks for this week", "Help me plan upcoming aircraft maintenance"];
 
@@ -186,7 +187,7 @@ export function AgentChatView() {
           />
         ) : (
           <h1 id="conversation-title" className="truncate text-sm font-semibold text-foreground sm:text-base">
-            New chat
+            New conversation
           </h1>
         )}
         <div className="flex shrink-0 items-center">
@@ -221,10 +222,10 @@ export function AgentChatView() {
         </div>
       </header>
 
-      <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-          {conversation ? (
-            <>
+      {conversation ? (
+        <>
+          <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
               <ol role="log" aria-label="Conversation" className="space-y-7">
                 {conversation.turns.map((turn) => <AgentMessage key={turn.id} turn={turn} />)}
               </ol>
@@ -243,16 +244,16 @@ export function AgentChatView() {
                   </li>
                 ))}
               </ul>
-            </>
-          ) : (
-            <p className="py-8 text-center text-sm text-muted">Send a message to start a conversation.</p>
-          )}
-        </div>
-      </div>
+            </div>
+          </div>
 
-      <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 pb-3 sm:px-6 sm:pb-4">
-        <AgentComposer key={conversation?.id ?? "new-chat"} compact onSend={sendFollowUp} />
-      </div>
+          <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 pb-3 sm:px-6 sm:pb-4">
+            <AgentComposer key={conversation.id} variant="follow-up" onSend={sendFollowUp} />
+          </div>
+        </>
+      ) : (
+        <NewConversation onSend={sendFollowUp} />
+      )}
     </section>
   );
 }

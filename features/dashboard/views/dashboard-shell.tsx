@@ -29,45 +29,45 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <div className="dashboard-shell min-h-dvh bg-[#FFFFFF] font-sans text-slate-950 md:grid md:grid-cols-[auto_minmax(0,1fr)]">
-      <Suspense fallback={null}>
-        <DashboardSidebar
-          collapsed={sidebarCollapsed}
-          onCollapsedChange={setSidebarCollapsed}
-        />
-      </Suspense>
+    <AgentChatProvider>
+      <div className="dashboard-shell min-h-dvh bg-[#FFFFFF] font-sans text-slate-950 md:grid md:grid-cols-[auto_minmax(0,1fr)]">
+        <Suspense fallback={null}>
+          <DashboardSidebar
+            collapsed={sidebarCollapsed}
+            onCollapsedChange={setSidebarCollapsed}
+          />
+        </Suspense>
 
-      <div className="dashboard-pane min-w-0 md:col-start-2">
-        <header className="flex h-[48px] shrink-0 items-center gap-3 border-b border-slate-200 bg-[#FFFFFF] px-4">
-          <Suspense fallback={null}>
-            <DashboardTopbarTitle />
-          </Suspense>
-          <Popover>
-            <Button
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              aria-label="Help"
-              className="ml-auto shrink-0 text-neutral-700"
-            >
-              <CircleHelp aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
-            </Button>
-            <Popover.Content placement="bottom end" className="max-w-64">
-              <Popover.Dialog>
-                <Popover.Heading>Help</Popover.Heading>
-                <p className="mt-2 text-sm text-muted">
-                  Use Search to find a dashboard section. Press <kbd>⌘ K</kbd> on Mac or{" "}
-                  <kbd>Ctrl K</kbd> on Windows.
-                </p>
-              </Popover.Dialog>
-            </Popover.Content>
-          </Popover>
-        </header>
+        <div className="dashboard-pane min-w-0 md:col-start-2">
+          <header className="flex h-[48px] shrink-0 items-center gap-3 border-b border-slate-200 bg-[#FFFFFF] px-4">
+            <Suspense fallback={null}>
+              <DashboardTopbarTitle />
+            </Suspense>
+            <Popover>
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                aria-label="Help"
+                className="ml-auto shrink-0 text-neutral-700"
+              >
+                <CircleHelp aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+              </Button>
+              <Popover.Content placement="bottom end" className="max-w-64">
+                <Popover.Dialog>
+                  <Popover.Heading>Help</Popover.Heading>
+                  <p className="mt-2 text-sm text-muted">
+                    Use Search to find a dashboard section. Press <kbd>⌘ K</kbd> on Mac or{" "}
+                    <kbd>Ctrl K</kbd> on Windows.
+                  </p>
+                </Popover.Dialog>
+              </Popover.Content>
+            </Popover>
+          </header>
 
-        <AgentChatProvider>
           <main className="dashboard-main">{children}</main>
-        </AgentChatProvider>
+        </div>
       </div>
-    </div>
+    </AgentChatProvider>
   );
 }

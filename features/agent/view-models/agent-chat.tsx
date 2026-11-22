@@ -40,7 +40,19 @@ function useChatState() {
     ));
   }
 
-  return { conversation, conversations, selectConversation: setActiveId, sendMessage, renameConversation };
+  function deleteConversation(id: string) {
+    setConversations((current) => current.filter((chat) => chat.id !== id));
+    setActiveId((current) => current === id ? null : current);
+  }
+
+  return {
+    conversation,
+    conversations,
+    selectConversation: setActiveId,
+    sendMessage,
+    renameConversation,
+    deleteConversation,
+  };
 }
 
 const AgentChatContext = createContext<ReturnType<typeof useChatState> | null>(null);
