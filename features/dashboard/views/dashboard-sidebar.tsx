@@ -20,20 +20,29 @@ function SidebarSubmenu({
   label,
   icon,
   children,
+  pathname,
+  hasActiveChild,
   sidebarCollapsed,
   onExpandSidebar,
 }: {
   label: string;
   icon: ReactNode;
   children: ReactNode;
+  pathname: string;
+  hasActiveChild: boolean;
   sidebarCollapsed: boolean;
   onExpandSidebar: () => void;
 }) {
   const panelId = useId();
-  const [isOpen, setIsOpen] = useState(true);
+  const [manualExpansion, setManualExpansion] = useState<{ pathname: string; isOpen: boolean } | null>(null);
   const [contentHeight, setContentHeight] = useState<number>();
   const itemsRef = useRef<HTMLUListElement>(null);
+  const isOpen = manualExpansion?.pathname === pathname ? manualExpansion.isOpen : hasActiveChild;
   const isExpanded = isOpen && !sidebarCollapsed;
+
+  if (manualExpansion && manualExpansion.pathname !== pathname) {
+    setManualExpansion(null);
+  }
 
   useEffect(() => {
     const items = itemsRef.current;
@@ -58,12 +67,8 @@ function SidebarSubmenu({
           aria-controls={panelId}
           className={`${menuItemClass} group w-full cursor-pointer text-left`}
           onClick={() => {
-            if (sidebarCollapsed) {
-              onExpandSidebar();
-              setIsOpen(true);
-            } else {
-              setIsOpen((open) => !open);
-            }
+            if (sidebarCollapsed) onExpandSidebar();
+            setManualExpansion({ pathname, isOpen: sidebarCollapsed || !isOpen });
           }}
         >
           {icon}
@@ -164,6 +169,8 @@ export function DashboardSidebar({
                       <SidebarSubmenu
                         label={item.label}
                         icon={Icon && <Icon aria-hidden="true" className={menuIconClass} strokeWidth={1.75} />}
+                        pathname={pathname}
+                        hasActiveChild={item.children.some(({ href }) => href === pathname)}
                         sidebarCollapsed={collapsed}
                         onExpandSidebar={() => onCollapsedChange(false)}
                       >
