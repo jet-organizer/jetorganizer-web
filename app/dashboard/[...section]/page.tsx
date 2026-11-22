@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AccountSettings } from "@/features/auth/views/account-settings";
 import { aircraftPath, dashboardSections, dashboardSettings } from "@/features/dashboard/navigation";
 import { DashboardSectionView } from "@/features/dashboard/views/dashboard-section-view";
+import { MockModeSettings } from "@/features/settings/views/mock-mode-settings";
 
 type SectionPageProps = { params: Promise<{ section: string[] }> };
 
@@ -23,7 +24,12 @@ async function SectionContent({ params }: SectionPageProps) {
 
   return (
     <DashboardSectionView title={item.title ?? item.label}>
-      {href === dashboardSettings.href ? <AccountSettings /> : undefined}
+      {href === dashboardSettings.href ? (
+        <>
+          <AccountSettings />
+          <MockModeSettings />
+        </>
+      ) : undefined}
     </DashboardSectionView>
   );
 }
