@@ -7,6 +7,7 @@ import { useState, type SyntheticEvent } from "react";
 import { aircraftPath, newAircraftTitle } from "@/features/dashboard/navigation";
 import { savePreviewAircraft } from "../view-models/preview-aircraft";
 import { AircraftTypeSearch } from "./aircraft-type-search";
+import { HomeBaseSearch } from "./home-base-search";
 import {
   AircraftField,
   AircraftFormSection,
@@ -64,7 +65,7 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
             <AircraftField label="Aircraft registration" name="registration" placeholder="e.g. N123AB" isRequired />
             <AircraftField label="Serial number" name="serialNumber" />
             <AircraftField label="Aircraft owner" name="owner" isRequired />
-            <AircraftField label="Home base" name="homeBase" placeholder="e.g. KTEB" />
+            <HomeBaseSearch />
             <AircraftField label="Number of seats" name="seats" type="number" min={0} defaultValue="0" />
             <AircraftField label="Account" name="account" defaultValue="Local preview" isReadOnly />
             <SchedulingColorField />
