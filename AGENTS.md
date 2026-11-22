@@ -22,3 +22,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Keep form fields shadow-free, including search inputs and select triggers. Preserve visible keyboard focus indicators.
 - Use English for all app copy, accessibility labels, page titles, and route names. Use U.S. English for locale-sensitive display.
 - Use English for source code identifiers, file and directory names, comments, and repository documentation.
+
+### HeroUI field patterns
+
+- **ColorPicker.** Follow `SchedulingColorField` in [new-aircraft-fields.tsx](features/aircraft/views/new-aircraft-fields.tsx). Compose the trigger with a swatch and hex preview. Put `ColorArea`, the hue `ColorSlider`, and an editable hex `ColorField` in the popover. Submit the controlled color as a hex string.
+- **DatePicker.** Follow `MaintenanceDueDateField` in [new-aircraft-fields.tsx](features/aircraft/views/new-aircraft-fields.tsx). Compose the segmented `DateField` with the calendar trigger and popover, including month navigation and the year picker. Set the locale to `en-US` with `I18nProvider` and submit through the picker’s `name` prop.
+- **SearchField.** Follow `AircraftTypeSearch` in [aircraft-type-search.tsx](features/aircraft/views/aircraft-type-search.tsx). Use the secondary variant with a label, search icon, input, and clear button. For catalog suggestions, use a HeroUI `ListBox`, support keyboard selection, and clear stale validation when the value matches the catalog. For server-backed lookups with a stored ID, see the debounced `ComboBox` in [home-base-search.tsx](features/aircraft/views/home-base-search.tsx).
