@@ -18,59 +18,59 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## Acceso al dashboard
+## Dashboard access
 
-`/` dirige a `/auth`. Para habilitar el inicio de sesión con Clerk, configura `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` y `CLERK_SECRET_KEY` en `.env.local`. El flujo de acceso dirige a `/dashboard` tras iniciar sesión.
+`/` redirects to `/auth`. To enable Clerk sign-in, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in `.env.local`. Signing in redirects users to `/dashboard`.
 
-En desarrollo, si faltan las claves, `/auth` muestra un enlace para previsualizar el dashboard vacío. En producción, el dashboard requiere una sesión de Clerk. La demo de HeroUI está disponible en `/demo`.
+In development, if the keys are missing, `/auth` offers a link to preview the empty dashboard. In production, the dashboard requires a Clerk session. The HeroUI demo is available at `/demo`.
 
-## Base de datos de Supabase
+## Supabase database
 
-Configura `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en `.env.local` siguiendo [`.env.example`](.env.example). El cliente de servidor en `shared/supabase/server.ts` usa la sesión de Clerk para las consultas de cada usuario. Para habilitarlas, configura la integración de Clerk como proveedor externo en el proyecto de Supabase. [Guía de integración de Clerk](https://supabase.com/docs/guides/auth/third-party/clerk)
+Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local` using [`.env.example`](.env.example) as a reference. The server client in `shared/supabase/server.ts` uses the Clerk session for each user's queries. To enable these queries, configure Clerk as a third-party authentication provider in the Supabase project. [Clerk integration guide](https://supabase.com/docs/guides/auth/third-party/clerk)
 
-Con la CLI autenticada, usa `supabase link --project-ref <ref>` para enlazar el proyecto y `supabase migration new <nombre>` para crear cada migración en `supabase/migrations/`. Versiona las migraciones con el código. Habilita RLS en las tablas expuestas y concede acceso explícitamente a los roles que lo necesiten. [Guía de migraciones](https://supabase.com/docs/guides/local-development/database-migrations)
+After authenticating the CLI, run `supabase link --project-ref <ref>` to link the project and `supabase migration new <name>` to create each migration in `supabase/migrations/`. Track migrations in version control with the code. Enable RLS on exposed tables and explicitly grant access to the roles that need it. [Database migrations guide](https://supabase.com/docs/guides/local-development/database-migrations)
 
-## Arquitectura MVVM
+## MVVM architecture
 
-`app/` contiene las rutas y archivos especiales de Next.js. Cada ruta compone la vista de su funcionalidad y puede cargar sus datos iniciales en el servidor. El código de cada funcionalidad vive en `features/`.
+`app/` contains the Next.js routes and special files. Each route composes its feature's view and can load its initial data on the server. Feature code lives in `features/`.
 
 ```text
 app/
-  page.tsx                          # Redirección a /auth
-  layout.tsx                        # Layout raíz
+  page.tsx                          # Redirect to /auth
+  layout.tsx                        # Root layout
 features/
   home/
     views/
-      home-view.tsx                 # Pantalla de la demo
-      hero-ui-demo.tsx              # Componente interactivo de HeroUI
+      home-view.tsx                 # Demo page view
+      hero-ui-demo.tsx              # Interactive HeroUI component
 ```
 
-Dentro de cada funcionalidad se crean las capas que necesite:
+Each feature uses the layers it needs.
 
-| Carpeta | Responsabilidad |
+| Folder | Responsibility |
 | --- | --- |
-| `views/` | Renderiza la interfaz y conecta los eventos de los componentes con el ViewModel. |
-| `view-models/` | Prepara los datos para la vista y reúne el estado y las acciones de pantalla. Cuando requiere estado interactivo, se implementa como un hook de React, por ejemplo `use-aircraft-list-view-model.ts`. |
-| `models/` | Define las entidades, reglas de negocio y operaciones de datos de la funcionalidad. Los módulos que requieren credenciales o acceso privado a datos se ejecutan en el servidor. |
+| `views/` | Render the interface and connect component events to the view model. |
+| `view-models/` | Prepare data for the view and manage its state and actions. Use a React hook for interactive state, such as `use-aircraft-list-view-model.ts`. |
+| `models/` | Define the feature's entities, business rules, and data operations. Modules that require credentials or access to private data run on the server. |
 
-Por ejemplo, al migrar el listado de aviones, su ruta puede cargar los datos iniciales en el servidor. La vista los recibe por props y el ViewModel gestiona los filtros y sus resultados. Las reglas de negocio de los aviones viven en `features/aircraft/models/`.
+When migrating the aircraft list, its route can load the initial data on the server. The view receives the data as props, and the view model manages the filters and results. Aircraft business rules would live in `features/aircraft/models/`.
 
-En `home`, la demo usa el estado de apertura que ya ofrece el diálogo de HeroUI, por lo que solo necesita `views/`.
+The demo in `home` uses the HeroUI dialog's built-in open state, so it only needs `views/`.
 
 ## Git Flow
 
-`main` contiene las versiones de producción y `develop` integra los cambios para la próxima versión.
+`main` holds production releases, and `develop` brings together changes for the next release.
 
-Al clonar el repositorio, con el comando `git flow` instalado, ejecuta `git flow init` y elige `main` para producción, `develop` para integración y los prefijos indicados abajo. Repite la inicialización en cada clon porque la configuración se guarda en `.git/config`.
+After cloning the repository, run `git flow init` with Git Flow installed. Choose `main` for production, `develop` for integration, and the prefixes below. Repeat this setup for each clone because Git stores it in `.git/config`.
 
-| Rama | Parte de | Uso |
+| Branch | Starts from | Purpose |
 | --- | --- | --- |
-| `feature/` | `develop` | Desarrollar cambios que se integran en `develop`. |
-| `release/` | `develop` | Preparar una versión para `main` e incorporar los ajustes en `develop`. |
-| `hotfix/` | `main` | Corregir producción e incorporar la corrección en `develop`. |
-| `support/` | `main` o un tag de versión | Mantener una versión anterior. |
+| `feature/` | `develop` | Build changes for integration into `develop`. |
+| `release/` | `develop` | Prepare a release for `main` and incorporate its updates into `develop`. |
+| `hotfix/` | `main` | Fix a production issue and bring the fix into `develop`. |
+| `support/` | `main` or a release tag | Maintain a previous release. |
 
-Para empezar una funcionalidad, usa `git flow feature start <nombre>`.
+When a feature branch is requested, use `git flow feature start <name>`.
 
 ## Learn More
 

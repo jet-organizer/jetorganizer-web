@@ -8,14 +8,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Contexto de JetOrganizer
+## JetOrganizer context
 
-- JetOrganizer es una aplicación web para gestionar aviones privados, dirigida principalmente al mercado de Estados Unidos.
-- La versión actual está operativa en Bubble.io y sus datos residen en la base de datos de Bubble.
-- El proyecto consiste en migrar la aplicación de Bubble a Next.js y crear una base de datos para la nueva versión. Supabase es una opción por evaluar.
-- El plan contempla usar Clerk para la autenticación de usuarios.
-- La dirección del producto es convertir JetOrganizer en una aplicación agéntica. La pantalla de Inicio será el punto de entrada al asistente para gestionar las operaciones.
+- JetOrganizer is a web app for managing private aircraft, primarily in the United States.
+- The current version runs on Bubble.io and stores its data in Bubble.
+- The project migrates the app from Bubble to Next.js and uses Supabase for the new database.
+- The app uses Clerk for user authentication.
+- JetOrganizer is moving toward an agentic experience. Home is the entry point to the assistant for managing operations.
 
-## Regla de interfaz
+## Interface and language
 
-- Usa siempre componentes de HeroUI v3 (`@heroui/react`) para la interfaz. Consulta su documentación v3 antes de implementarlos.
+- Always use HeroUI v3 (`@heroui/react`) components for the interface. Consult the v3 documentation before implementing them.
+- Use English for all app copy, accessibility labels, page titles, and route names. Use U.S. English for locale-sensitive display.
+- Use English for source code identifiers, file and directory names, comments, and repository documentation.

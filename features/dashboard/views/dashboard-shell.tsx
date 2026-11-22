@@ -15,7 +15,7 @@ function DashboardTopbarTitle() {
   return (
     <p className="flex min-w-0 items-center gap-2.5 text-[15px] font-medium text-neutral-900">
       <Icon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
-      <span className="truncate">{section?.title ?? section?.label ?? "Inicio"}</span>
+      <span className="truncate">{section?.title ?? section?.label ?? "Home"}</span>
     </p>
   );
 }

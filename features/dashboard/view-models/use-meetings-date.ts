@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 
-const dateFormatter = new Intl.DateTimeFormat("es", {
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
   weekday: "long",
   month: "long",
   day: "numeric",
@@ -27,7 +27,7 @@ export function useMeetingsDate() {
   const label = date ? dateFormatter.format(date) : "";
 
   return {
-    label: offset === 0 ? (label ? `Hoy, ${label}` : "Hoy") : label,
+    label: offset === 0 ? (label ? `Today, ${label}` : "Today") : label,
     changeDay: (days: number) => setOffset((current) => current + days),
   };
 }

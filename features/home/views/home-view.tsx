@@ -12,10 +12,10 @@ export function HomeView() {
       <main className="mx-auto w-full max-w-5xl px-6 pt-16 pb-20 sm:px-10 sm:pt-24">
         <div className="max-w-xl">
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-            HeroUI en JetOrganizer
+            HeroUI in JetOrganizer
           </h1>
           <p className="mt-4 max-w-md text-base leading-7 text-muted">
-            Prueba los primeros componentes de HeroUI v3 en el proyecto.
+            Try the HeroUI v3 components used in this project.
           </p>
           <HeroUIDemo />
         </div>

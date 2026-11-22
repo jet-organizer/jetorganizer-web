@@ -31,7 +31,7 @@ export const dashboardNavigation: DashboardGroup[] = [
   {
     label: "General",
     items: [
-      { label: "Inicio", href: "/dashboard", icon: House },
+      { label: "Home", href: "/dashboard", icon: House },
       { label: "Scheduling", href: "/dashboard/scheduling", icon: CalendarDays },
     ],
   },
@@ -45,7 +45,7 @@ export const dashboardNavigation: DashboardGroup[] = [
   {
     label: "Flight Ops",
     items: [
-      { label: "Aircrafts", href: "/dashboard/aircraft", icon: Plane },
+      { label: "Aircraft", href: "/dashboard/aircraft", icon: Plane },
       {
         label: "Logbooks",
         icon: BookOpen,
