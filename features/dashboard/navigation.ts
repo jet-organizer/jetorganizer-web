@@ -47,7 +47,7 @@ export const dashboardNavigation: DashboardGroup[] = [
   {
     label: "Flight Ops",
     items: [
-      { label: "Aircraft", href: aircraftPath, icon: Plane },
+      { label: "Aircrafts", href: aircraftPath, icon: Plane },
       {
         label: "Logbooks",
         icon: BookOpen,

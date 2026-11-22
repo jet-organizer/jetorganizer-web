@@ -151,7 +151,7 @@ export function AircraftTable() {
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-2.5">
         <h1 id="aircraft-heading" className="flex items-center gap-2 text-sm font-semibold">
           <Plane aria-hidden="true" size={16} className="text-neutral-700" />
-          All aircraft
+          All aircrafts
         </h1>
         <Button isDisabled size="sm" variant="primary" className="rounded-lg bg-neutral-950 text-white">
           <Plus aria-hidden="true" size={16} />
@@ -222,7 +222,7 @@ export function AircraftTable() {
 
       <Table variant="secondary">
         <Table.ScrollContainer>
-          <Table.Content aria-label="Aircraft" className="aircraft-table-grid" sortDescriptor={sort} onSortChange={changeSort}>
+          <Table.Content aria-labelledby="aircraft-heading" className="aircraft-table-grid" sortDescriptor={sort} onSortChange={changeSort}>
             <Table.Header>
               {columns.map(({ id, label, icon: Icon }) => (
                 <Table.Column key={id} id={id} isRowHeader={id === "registration"} allowsSorting textValue={label}>
