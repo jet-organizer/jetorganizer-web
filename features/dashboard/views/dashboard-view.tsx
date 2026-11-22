@@ -1,46 +1,12 @@
 "use client";
 
-import { Button, Card, Kbd, Separator, TextArea } from "@heroui/react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Mic, Plus, Slash } from "lucide-react";
+import { Button, Separator } from "@heroui/react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { agentPath } from "@/features/agent/models/conversation";
+import { useAgentChat } from "@/features/agent/view-models/agent-chat";
+import { AgentComposer } from "@/features/agent/views/agent-composer";
 import { useMeetingsDate } from "@/features/dashboard/view-models/use-meetings-date";
-
-function AssistantComposer() {
-  return (
-    <Card className="mt-5 gap-0 rounded-2xl border border-border p-2.5 shadow-none sm:mt-6 sm:p-3">
-      <Card.Content>
-        <TextArea
-          aria-label="Message the assistant"
-          aria-describedby="assistant-draft-hint"
-          fullWidth
-          rows={3}
-          variant="secondary"
-          placeholder="What would you like to do today?"
-          className="min-h-24 resize-none border-0 bg-transparent px-2.5 text-base shadow-none sm:min-h-28"
-        />
-      </Card.Content>
-      <Card.Footer className="flex items-center justify-between gap-2 pt-1.5">
-        <Button isIconOnly isDisabled size="sm" variant="ghost" aria-label="Attach a file">
-          <Plus aria-hidden="true" />
-        </Button>
-        <p id="assistant-draft-hint" className="hidden items-center gap-2 text-xs text-muted sm:flex">
-          <Kbd>
-            <Kbd.Abbr keyValue="shift" />
-            <Kbd.Content>Enter</Kbd.Content>
-          </Kbd>
-          for a new line
-        </p>
-        <div className="flex items-center gap-0.5">
-          <Button isIconOnly isDisabled size="sm" variant="ghost" aria-label="Open commands">
-            <Slash aria-hidden="true" />
-          </Button>
-          <Button isIconOnly isDisabled size="sm" variant="ghost" aria-label="Dictate a message">
-            <Mic aria-hidden="true" />
-          </Button>
-        </div>
-      </Card.Footer>
-    </Card>
-  );
-}
 
 function Meetings() {
   const { label, changeDay } = useMeetingsDate();
@@ -97,13 +63,21 @@ function Tasks() {
 }
 
 export function DashboardView() {
+  const router = useRouter();
+  const { sendMessage } = useAgentChat();
+
   return (
     <div className="mx-auto w-full max-w-5xl">
       <section aria-labelledby="assistant-heading">
         <h1 id="assistant-heading" className="text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
           Hi. How can I help?
         </h1>
-        <AssistantComposer />
+        <div className="mt-5 sm:mt-6">
+          <AgentComposer onSend={(message) => {
+            sendMessage(message);
+            router.push(agentPath);
+          }} />
+        </div>
       </section>
 
       <div className="mt-7 sm:mt-9">
