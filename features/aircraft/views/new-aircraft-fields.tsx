@@ -58,17 +58,17 @@ export function AircraftField({ label, placeholder, min, max, step, ...props }: 
   );
 }
 
-export function AircraftSelect({
-  label, name, options, defaultValue, isRequired,
-}: {
+type AircraftSelectProps = Pick<
+  ComponentProps<typeof Select<object, "single">>,
+  "name" | "defaultValue" | "isRequired" | "value" | "onChange"
+> & {
   label: string;
-  name: string;
   options: readonly string[];
-  defaultValue?: string;
-  isRequired?: boolean;
-}) {
+};
+
+export function AircraftSelect({ label, options, ...props }: AircraftSelectProps) {
   return (
-    <Select name={name} defaultValue={defaultValue} placeholder="Select an option" isRequired={isRequired}>
+    <Select {...props} placeholder="Select an option">
       <Label className={labelClass}>{label}</Label>
       <Select.Trigger className={`${inputClass} w-full`}>
         <Select.Value />
@@ -187,15 +187,15 @@ export function AircraftFormSection({ title, children }: { title: string; childr
   );
 }
 
-export function LogbookNumberFields({ label, name }: { label: string; name: string }) {
+export function LogbookNumberFields({ label, name, isDisabled }: { label: string; name: string; isDisabled: boolean }) {
   const [prefix, setPrefix] = useState("LOG");
   const [number, setNumber] = useState("1");
   const preview = `${prefix.trim().toUpperCase()}-${number.padStart(5, "0")}`;
 
   return (
-    <fieldset className="min-w-0 space-y-2">
-      <legend className={labelClass}>{label}</legend>
-      <div className="grid grid-cols-2 gap-2">
+    <fieldset disabled={isDisabled} className="min-w-0 space-y-3 rounded-lg border border-neutral-200 px-3 pt-2 pb-3 sm:px-4">
+      <legend className="px-1 text-sm font-semibold text-neutral-900">{label}</legend>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3">
         <AircraftField label="Prefix" name={`${name}Prefix`} value={prefix} onChange={setPrefix} isRequired />
         <AircraftField label="Starting number" name={`${name}Number`} type="number" min={1} value={number} onChange={setNumber} isRequired />
       </div>

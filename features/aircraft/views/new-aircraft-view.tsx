@@ -21,6 +21,7 @@ const fieldGrid = "grid gap-4 sm:grid-cols-2";
 
 export function NewAircraftView() {
   const router = useRouter();
+  const [usesAircraftLogbook, setUsesAircraftLogbook] = useState(true);
   const [pendingAircraft, setPendingAircraft] = useState<Record<string, string> | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -90,10 +91,20 @@ export function NewAircraftView() {
         </div>
 
         <AircraftFormSection title="Logbooks">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <AircraftSelect label="Use JetOrganizer aircraft logbook" name="useAircraftLogbook" options={["Yes", "No"]} defaultValue="Yes" />
-            <LogbookNumberFields label="Aircraft logbook number" name="aircraftLogbook" />
-            <LogbookNumberFields label="Maintenance logbook number" name="maintenanceLogbook" />
+          <div className="max-w-xs">
+            <AircraftSelect
+              label="Use JetOrganizer aircraft logbook"
+              name="useAircraftLogbook"
+              options={["Yes", "No"]}
+              value={usesAircraftLogbook ? "Yes" : "No"}
+              onChange={(value) => setUsesAircraftLogbook(value === "Yes")}
+            />
+          </div>
+          <div hidden={!usesAircraftLogbook} className="mt-8">
+            <div className="grid gap-4 lg:grid-cols-2">
+              <LogbookNumberFields label="Aircraft logbook" name="aircraftLogbook" isDisabled={!usesAircraftLogbook} />
+              <LogbookNumberFields label="Maintenance logbook" name="maintenanceLogbook" isDisabled={!usesAircraftLogbook} />
+            </div>
           </div>
         </AircraftFormSection>
 
