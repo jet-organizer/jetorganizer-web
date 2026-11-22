@@ -1,18 +1,35 @@
 "use client";
 
-import { Button, Popover } from "@heroui/react";
+import { Breadcrumbs, Button, Popover } from "@heroui/react";
 import { Bot, CircleHelp, House } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 import { agentPath } from "@/features/agent/models/conversation";
 import { AgentChatProvider } from "@/features/agent/view-models/agent-chat";
-import { dashboardLinks } from "@/features/dashboard/navigation";
+import { aircraftPath, dashboardLinks, newAircraftPath } from "@/features/dashboard/navigation";
 import { DashboardSidebar } from "./dashboard-sidebar";
 
 function DashboardTopbarTitle({ pathname, isAgent }: { pathname: string; isAgent: boolean }) {
-  const section = dashboardLinks.find(({ href }) => href === pathname);
+  const sectionPath = pathname === newAircraftPath ? aircraftPath : pathname;
+  const section = dashboardLinks.find(({ href }) => href === sectionPath);
   const Icon = isAgent ? Bot : section?.icon ?? House;
   const title = isAgent ? "Agent" : section?.title ?? section?.label ?? "Home";
+
+  if (pathname === newAircraftPath) {
+    return (
+      <nav aria-label="Breadcrumb">
+        <Breadcrumbs>
+          <Breadcrumbs.Item href={aircraftPath}>
+            <span className="inline-flex items-center gap-2">
+              <Icon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+              {title}
+            </span>
+          </Breadcrumbs.Item>
+          <Breadcrumbs.Item>New aircraft</Breadcrumbs.Item>
+        </Breadcrumbs>
+      </nav>
+    );
+  }
 
   return (
     <p className="flex min-w-0 items-center gap-2.5 text-[15px] font-medium text-neutral-900">

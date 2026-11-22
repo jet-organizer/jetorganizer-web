@@ -29,8 +29,12 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { newAircraftPath } from "@/features/dashboard/navigation";
 import { useMockMode } from "@/features/settings/view-models/use-mock-mode";
+import { sampleAircraft, type Aircraft } from "../models/aircraft";
+import { usePreviewAircraft } from "../view-models/preview-aircraft";
 import { AircraftEmptyState } from "./aircraft-empty-state";
 import "./aircraft-table.css";
 
@@ -42,21 +46,6 @@ const columns = [
 ] as const;
 
 type AircraftColumn = (typeof columns)[number]["id"];
-type AircraftStatus = "Active" | "Inactive";
-type Aircraft = {
-  id: string;
-  owner: string;
-  registration: string;
-  type: string;
-  status: AircraftStatus;
-  hasScheduledMaintenance: boolean;
-};
-
-const sampleAircraft: Aircraft[] = [
-  { id: "1", owner: "Fernando Ramos", registration: "A320-1", type: "A320", status: "Active", hasScheduledMaintenance: false },
-  { id: "2", owner: "Fernando Ramos", registration: "AM1000", type: "F900", status: "Active", hasScheduledMaintenance: false },
-  { id: "3", owner: "Fernando Ramos", registration: "AM900", type: "AT45", status: "Active", hasScheduledMaintenance: false },
-];
 
 const statuses = ["All statuses", "Active", "Inactive"] as const;
 const pageSizes = [5, 10, 25];
@@ -110,8 +99,10 @@ function AircraftActions({ aircraft }: { aircraft: Aircraft }) {
 }
 
 function AddAircraftButton({ size }: { size: "sm" | "md" }) {
+  const router = useRouter();
+
   return (
-    <Button isDisabled size={size} variant="primary" className="rounded-lg bg-neutral-950 text-white">
+    <Button size={size} variant="primary" className="rounded-lg bg-neutral-950 text-white" onPress={() => router.push(newAircraftPath)}>
       <Plus aria-hidden="true" size={16} />
       Add aircraft
     </Button>
@@ -120,7 +111,11 @@ function AddAircraftButton({ size }: { size: "sm" | "md" }) {
 
 export function AircraftTable({ aircraft }: { aircraft?: readonly Aircraft[] }) {
   const mockMode = useMockMode();
-  const rows = aircraft ?? (mockMode ? sampleAircraft : []);
+  const previewAircraft = usePreviewAircraft();
+  const samples = mockMode ? sampleAircraft.filter(
+    (sample) => !previewAircraft.some(({ registration }) => registration === sample.registration),
+  ) : [];
+  const rows = aircraft ?? [...previewAircraft, ...samples];
   const isLoading = aircraft === undefined && mockMode === null;
 
   return (

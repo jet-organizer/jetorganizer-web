@@ -1,0 +1,133 @@
+"use client";
+
+import { Button, Form, Link, Modal } from "@heroui/react";
+import { Plane } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, type SyntheticEvent } from "react";
+import { aircraftPath } from "@/features/dashboard/navigation";
+import { savePreviewAircraft } from "../view-models/preview-aircraft";
+import { AircraftField, AircraftFormSection, AircraftSelect, AircraftTimeFields, LogbookNumberFields } from "./new-aircraft-fields";
+
+const primaryButtonClass = "rounded-lg bg-neutral-950 text-white";
+const fieldGrid = "grid gap-4 sm:grid-cols-2";
+
+export function NewAircraftView() {
+  const router = useRouter();
+  const [pendingAircraft, setPendingAircraft] = useState<Record<string, string> | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  function reviewAircraft(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const details: Record<string, string> = {};
+    for (const [name, value] of new FormData(event.currentTarget)) {
+      if (typeof value === "string") details[name] = value.trim();
+    }
+    details.registration = details.registration.toUpperCase();
+    details.type = details.type.toUpperCase();
+    setSaveError(null);
+    setPendingAircraft(details);
+  }
+
+  function addAircraft() {
+    if (!pendingAircraft) return;
+
+    const error = savePreviewAircraft(pendingAircraft);
+    if (error) {
+      setSaveError(error);
+      return;
+    }
+
+    setPendingAircraft(null);
+    router.replace(aircraftPath);
+  }
+
+  return (
+    <section aria-labelledby="new-aircraft-heading" className="mx-auto max-w-5xl text-neutral-900">
+      <header className="mb-6">
+        <h1 id="new-aircraft-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">Add aircraft</h1>
+      </header>
+
+      <Form className="flex flex-col gap-4" onSubmit={reviewAircraft}>
+        <AircraftFormSection title="Aircraft information">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <AircraftField label="Aircraft type" name="type" placeholder="e.g. A320" isRequired />
+            <AircraftField label="Aircraft registration" name="registration" placeholder="e.g. N123AB" isRequired />
+            <AircraftField label="Serial number" name="serialNumber" />
+            <AircraftField label="Aircraft owner" name="owner" isRequired />
+            <AircraftField label="Home base" name="homeBase" placeholder="e.g. KTEB" />
+            <AircraftField label="Number of seats" name="seats" type="number" min={0} defaultValue="0" />
+            <AircraftField label="Account" name="account" defaultValue="Local preview" isReadOnly />
+            <AircraftField label="Scheduling color" name="schedulingColor" type="color" defaultValue="#000000" />
+          </div>
+        </AircraftFormSection>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <AircraftFormSection title="Fuel">
+            <div className={fieldGrid}>
+              <AircraftSelect label="Fuel unit" name="fuelUnit" options={["LB", "KG"]} isRequired />
+              <AircraftField label="Current fuel on board" name="fuelOnBoard" type="number" min={0} step={0.01} />
+              <AircraftField label="Unit price per gallon (USD)" name="fuelUnitPrice" type="number" min={0} step={0.01} />
+              <AircraftField label="Fuel correction high" name="fuelCorrectionHigh" type="number" min={0} defaultValue="200" />
+            </div>
+          </AircraftFormSection>
+
+          <AircraftFormSection title="Maintenance">
+            <div className={fieldGrid}>
+              <AircraftField label="Maintenance tracking email" name="maintenanceEmail" type="email" placeholder="name@example.com" isRequired />
+              <AircraftField label="Additional tracking email" name="additionalMaintenanceEmail" type="email" />
+              <AircraftField label="Maintenance contract" name="maintenanceContract" isRequired />
+              <AircraftField label="Next maintenance due date" name="nextMaintenanceDate" type="date" />
+            </div>
+          </AircraftFormSection>
+        </div>
+
+        <AircraftFormSection title="Logbooks">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <AircraftSelect label="Use JetOrganizer aircraft logbook" name="useAircraftLogbook" options={["Yes", "No"]} defaultValue="Yes" />
+            <LogbookNumberFields label="Aircraft logbook number" name="aircraftLogbook" />
+            <LogbookNumberFields label="Maintenance logbook number" name="maintenanceLogbook" />
+          </div>
+        </AircraftFormSection>
+
+        <AircraftTimeFields />
+
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 py-4">
+          <p className="text-xs text-neutral-600">Aircraft are saved for this browser session.</p>
+          <div className="ml-auto flex items-center gap-2">
+            <Link href={aircraftPath} className="rounded-lg px-3 py-2 text-sm text-neutral-700">Cancel</Link>
+            <Button type="submit" size="sm" variant="primary" className={primaryButtonClass}>Continue</Button>
+          </div>
+        </footer>
+      </Form>
+
+      <Modal>
+        <Modal.Backdrop
+          isOpen={pendingAircraft !== null}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setPendingAircraft(null);
+          }}
+        >
+          <Modal.Container>
+            <Modal.Dialog className="sm:max-w-md">
+              <Modal.CloseTrigger />
+              <Modal.Header>
+                <Modal.Icon className="bg-neutral-100 text-neutral-600"><Plane aria-hidden="true" size={19} /></Modal.Icon>
+                <Modal.Heading>Add aircraft?</Modal.Heading>
+              </Modal.Header>
+              <Modal.Body>
+                <p className="text-sm text-neutral-600">
+                  Add <strong className="font-medium text-neutral-900">{pendingAircraft?.registration}</strong> to Aircrafts for this browser session.
+                </p>
+                {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
+              </Modal.Body>
+              <Modal.Footer>
+                <Button size="sm" variant="outline" slot="close">Keep editing</Button>
+                <Button size="sm" variant="primary" className={primaryButtonClass} onPress={addAircraft}>Add aircraft</Button>
+              </Modal.Footer>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
+    </section>
+  );
+}

@@ -1,4 +1,4 @@
-main:has(.aircraft-table-view) {
+main:has(> .aircraft-table-view:not([style*="display: none"])) {
   max-width: none;
   margin: 0;
   padding: 0;

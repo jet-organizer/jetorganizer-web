@@ -5,14 +5,14 @@ import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-rea
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { dashboardNavigation, dashboardSettings } from "@/features/dashboard/navigation";
+import { aircraftPath, dashboardNavigation, dashboardSettings, newAircraftPath } from "@/features/dashboard/navigation";
 import { Brand } from "@/shared/ui/brand";
 import { DashboardSearch } from "./dashboard-search";
 import { SidebarChats } from "./sidebar-chats";
 import { SidebarTooltip } from "./sidebar-tooltip";
 
 const menuItemClass =
-  "flex min-h-10 items-center gap-2.5 overflow-hidden rounded-lg px-2.5 text-[15px] leading-5 font-medium text-neutral-900 transition-colors hover:bg-neutral-200/45 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-600 aria-[current=page]:bg-[#EDEDED] md:min-h-8 md:px-[13px]";
+  "flex min-h-10 items-center gap-2.5 overflow-hidden rounded-lg px-2.5 text-[15px] leading-5 font-medium text-neutral-900 transition-colors hover:bg-neutral-200/45 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-600 aria-[current=page]:bg-[#EDEDED] aria-[current=location]:bg-[#EDEDED] md:min-h-8 md:px-[13px]";
 
 const menuIconClass = "size-[17px] shrink-0 text-neutral-600";
 const sidebarLabelClass = "shrink-0 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:md:transition-opacity motion-safe:md:duration-150";
@@ -107,6 +107,7 @@ export function DashboardSidebar({
   onCollapsedChange: (collapsed: boolean) => void;
 }) {
   const pathname = usePathname();
+  const aircraftSection = pathname === newAircraftPath;
   const [menuOpen, setMenuOpen] = useState(false);
   const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   const collapseLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
@@ -192,7 +193,7 @@ export function DashboardSidebar({
                       <SidebarTooltip enabled={collapsed} label={item.label}>
                         <Link
                           href={item.href}
-                          aria-current={pathname === item.href ? "page" : undefined}
+                          aria-current={pathname === item.href ? "page" : aircraftSection && item.href === aircraftPath ? "location" : undefined}
                           className={menuItemClass}
                           onNavigate={() => setMenuOpen(false)}
                         >
