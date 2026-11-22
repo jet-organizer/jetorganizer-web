@@ -3,10 +3,17 @@
 import { FieldError, Label, ListBox, SearchField } from "@heroui/react";
 import { useRef, useState } from "react";
 
-export function AircraftTypeSearch({ aircraftTypes }: { aircraftTypes: readonly string[] }) {
+export function AircraftTypeSearch({
+  aircraftTypes,
+  query,
+  onQueryChange,
+}: {
+  aircraftTypes: readonly string[];
+  query: string;
+  onQueryChange: (query: string) => void;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState("");
   const [showResults, setShowResults] = useState(false);
   const code = query.trim().toUpperCase();
   const isCatalogType = aircraftTypes.includes(code);
@@ -14,7 +21,7 @@ export function AircraftTypeSearch({ aircraftTypes }: { aircraftTypes: readonly 
 
   function selectType(type: string) {
     inputRef.current?.focus();
-    setQuery(type);
+    onQueryChange(type);
     setShowResults(false);
   }
 
@@ -37,7 +44,7 @@ export function AircraftTypeSearch({ aircraftTypes }: { aircraftTypes: readonly 
           return aircraftTypes.includes(code) ? null : "Select an aircraft type from the catalog.";
         }}
         onChange={(value) => {
-          setQuery(value);
+          onQueryChange(value);
           setShowResults(true);
         }}
         onSubmit={() => {

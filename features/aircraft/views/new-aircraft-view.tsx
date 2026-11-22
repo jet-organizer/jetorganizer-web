@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type SyntheticEvent } from "react";
 import { aircraftPath, newAircraftTitle } from "@/features/dashboard/navigation";
 import { savePreviewAircraft } from "../view-models/preview-aircraft";
+import { AircraftEquipmentFields } from "./aircraft-equipment-fields";
 import { AircraftTypeSearch } from "./aircraft-type-search";
 import { HomeBaseSearch } from "./home-base-search";
 import {
@@ -25,9 +26,11 @@ const formWidth = "mx-auto w-full max-w-[68rem] px-4 sm:px-8";
 
 export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly string[] }) {
   const router = useRouter();
+  const [aircraftTypeQuery, setAircraftTypeQuery] = useState("");
   const [usesAircraftLogbook, setUsesAircraftLogbook] = useState(true);
   const [pendingAircraft, setPendingAircraft] = useState<Record<string, string> | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const hasAircraftType = aircraftTypes.includes(aircraftTypeQuery.trim().toUpperCase());
 
   function reviewAircraft(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -64,7 +67,7 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
         <div className={`${formWidth} flex flex-col gap-4`}>
           <AircraftFormSection title="Aircraft information">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              <AircraftTypeSearch aircraftTypes={aircraftTypes} />
+              <AircraftTypeSearch aircraftTypes={aircraftTypes} query={aircraftTypeQuery} onQueryChange={setAircraftTypeQuery} />
               <AircraftField label="Aircraft registration" name="registration" placeholder="e.g. N123AB" isRequired />
               <AircraftField label="Serial number" name="serialNumber" />
               <AircraftField label="Aircraft owner" name="owner" isRequired />
@@ -114,6 +117,9 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
           </AircraftFormSection>
 
           <AircraftTimeFields />
+          <fieldset hidden={!hasAircraftType} disabled={!hasAircraftType} className="min-w-0">
+            <AircraftEquipmentFields />
+          </fieldset>
         </div>
 
         <footer className="sticky bottom-0 z-10 h-12 border-t border-neutral-200 bg-white">
