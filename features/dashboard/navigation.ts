@@ -27,6 +27,8 @@ type DashboardGroup = {
   items: (DashboardLink | { label: string; icon: LucideIcon; children: DashboardLink[] })[];
 };
 
+export const aircraftPath = "/dashboard/aircraft";
+
 export const dashboardNavigation: DashboardGroup[] = [
   {
     label: "General",
@@ -45,7 +47,7 @@ export const dashboardNavigation: DashboardGroup[] = [
   {
     label: "Flight Ops",
     items: [
-      { label: "Aircraft", href: "/dashboard/aircraft", icon: Plane },
+      { label: "Aircraft", href: aircraftPath, icon: Plane },
       {
         label: "Logbooks",
         icon: BookOpen,

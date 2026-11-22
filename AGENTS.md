@@ -19,5 +19,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Interface and language
 
 - Always use HeroUI v3 (`@heroui/react`) components for the interface. Consult the v3 documentation before implementing them.
+- Keep form fields shadow-free, including search inputs and select triggers. Preserve visible keyboard focus indicators.
 - Use English for all app copy, accessibility labels, page titles, and route names. Use U.S. English for locale-sensitive display.
 - Use English for source code identifiers, file and directory names, comments, and repository documentation.
