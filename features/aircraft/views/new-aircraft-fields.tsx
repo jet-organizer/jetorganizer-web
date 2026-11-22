@@ -1,7 +1,28 @@
 "use client";
 
-import { Card, FieldError, Input, Label, Radio, RadioGroup, Select, ListBox, TextField } from "@heroui/react";
+import {
+  Calendar,
+  Card,
+  ColorArea,
+  ColorField,
+  ColorPicker,
+  ColorSlider,
+  ColorSwatch,
+  DateField,
+  DatePicker,
+  FieldError,
+  Input,
+  Label,
+  ListBox,
+  Radio,
+  RadioGroup,
+  Select,
+  TextField,
+  parseColor,
+} from "@heroui/react";
+import { ChevronDown } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { I18nProvider } from "react-aria/I18nProvider";
 
 const inputClass = "min-w-0 rounded-lg border border-neutral-200 bg-white";
 const labelClass = "text-sm font-medium text-neutral-800";
@@ -26,7 +47,7 @@ export function AircraftField({ label, placeholder, min, max, step, ...props }: 
     >
       <Label className={labelClass}>{label}</Label>
       <Input
-        className={`${inputClass} ${props.type === "color" ? "h-9 w-16 cursor-pointer px-1.5 py-1" : "w-full"}`}
+        className={`${inputClass} w-full`}
         placeholder={placeholder}
         min={min}
         max={max}
@@ -65,6 +86,93 @@ export function AircraftSelect({
       </Select.Popover>
       <FieldError />
     </Select>
+  );
+}
+
+export function SchedulingColorField() {
+  const label = "Scheduling color";
+  const [color, setColor] = useState(() => parseColor("#000000"));
+  const hex = color.toString("hex").toUpperCase();
+
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span aria-hidden="true" className={labelClass}>{label}</span>
+      <input type="hidden" name="schedulingColor" value={hex} />
+      <ColorPicker value={color} onChange={setColor}>
+        <ColorPicker.Trigger className="h-9 w-full gap-2 rounded-lg border border-neutral-200 bg-surface px-3 text-foreground">
+          <Label className="sr-only">{label}</Label>
+          <ColorSwatch size="sm" />
+          <span className="font-mono text-xs">{hex}</span>
+          <ChevronDown aria-hidden="true" size={15} className="ml-auto text-muted" />
+        </ColorPicker.Trigger>
+        <ColorPicker.Popover className="w-64 gap-3 rounded-xl border border-border bg-surface p-3">
+          <ColorArea
+            aria-label="Saturation and brightness"
+            className="max-w-full"
+            colorSpace="hsb"
+            xChannel="saturation"
+            yChannel="brightness"
+          >
+            <ColorArea.Thumb />
+          </ColorArea>
+          <ColorSlider channel="hue" className="gap-1" colorSpace="hsb">
+            <Label>Hue</Label>
+            <ColorSlider.Output className="text-muted" />
+            <ColorSlider.Track>
+              <ColorSlider.Thumb />
+            </ColorSlider.Track>
+          </ColorSlider>
+          <ColorField>
+            <Label>Hex color</Label>
+            <ColorField.Group variant="secondary" className="rounded-lg border border-neutral-200 bg-surface">
+              <ColorField.Input className="font-mono" />
+            </ColorField.Group>
+          </ColorField>
+        </ColorPicker.Popover>
+      </ColorPicker>
+    </div>
+  );
+}
+
+export function MaintenanceDueDateField() {
+  return (
+    <I18nProvider locale="en-US">
+      <DatePicker name="nextMaintenanceDate" className="min-w-0" shouldForceLeadingZeros>
+        <Label className={labelClass}>Next maintenance due date</Label>
+        <DateField.Group fullWidth className="rounded-lg border border-neutral-200 bg-surface">
+          <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
+          <DateField.Suffix>
+            <DatePicker.Trigger>
+              <DatePicker.TriggerIndicator className="text-muted" />
+            </DatePicker.Trigger>
+          </DateField.Suffix>
+        </DateField.Group>
+        <FieldError />
+        <DatePicker.Popover className="rounded-xl border border-border bg-surface">
+          <Calendar aria-label="Maintenance due date">
+            <Calendar.Header>
+              <Calendar.YearPickerTrigger>
+                <Calendar.YearPickerTriggerHeading />
+                <Calendar.YearPickerTriggerIndicator />
+              </Calendar.YearPickerTrigger>
+              <Calendar.NavButton slot="previous" />
+              <Calendar.NavButton slot="next" />
+            </Calendar.Header>
+            <Calendar.Grid>
+              <Calendar.GridHeader>
+                {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
+              </Calendar.GridHeader>
+              <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
+            </Calendar.Grid>
+            <Calendar.YearPickerGrid>
+              <Calendar.YearPickerGridBody>
+                {({ year }) => <Calendar.YearPickerCell year={year} />}
+              </Calendar.YearPickerGridBody>
+            </Calendar.YearPickerGrid>
+          </Calendar>
+        </DatePicker.Popover>
+      </DatePicker>
+    </I18nProvider>
   );
 }
 

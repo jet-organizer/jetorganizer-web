@@ -29,6 +29,7 @@ type DashboardGroup = {
 
 export const aircraftPath = "/dashboard/aircraft";
 export const newAircraftPath = `${aircraftPath}/new`;
+export const newAircraftTitle = "Add aircraft";
 
 export const dashboardNavigation: DashboardGroup[] = [
   {

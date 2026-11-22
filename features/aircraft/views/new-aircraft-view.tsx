@@ -4,9 +4,17 @@ import { Button, Form, Link, Modal } from "@heroui/react";
 import { Plane } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type SyntheticEvent } from "react";
-import { aircraftPath } from "@/features/dashboard/navigation";
+import { aircraftPath, newAircraftTitle } from "@/features/dashboard/navigation";
 import { savePreviewAircraft } from "../view-models/preview-aircraft";
-import { AircraftField, AircraftFormSection, AircraftSelect, AircraftTimeFields, LogbookNumberFields } from "./new-aircraft-fields";
+import {
+  AircraftField,
+  AircraftFormSection,
+  AircraftSelect,
+  AircraftTimeFields,
+  LogbookNumberFields,
+  MaintenanceDueDateField,
+  SchedulingColorField,
+} from "./new-aircraft-fields";
 
 const primaryButtonClass = "rounded-lg bg-neutral-950 text-white";
 const fieldGrid = "grid gap-4 sm:grid-cols-2";
@@ -44,7 +52,7 @@ export function NewAircraftView() {
   return (
     <section aria-labelledby="new-aircraft-heading" className="mx-auto max-w-5xl text-neutral-900">
       <header className="mb-6">
-        <h1 id="new-aircraft-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">Add aircraft</h1>
+        <h1 id="new-aircraft-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">{newAircraftTitle}</h1>
       </header>
 
       <Form className="flex flex-col gap-4" onSubmit={reviewAircraft}>
@@ -57,7 +65,7 @@ export function NewAircraftView() {
             <AircraftField label="Home base" name="homeBase" placeholder="e.g. KTEB" />
             <AircraftField label="Number of seats" name="seats" type="number" min={0} defaultValue="0" />
             <AircraftField label="Account" name="account" defaultValue="Local preview" isReadOnly />
-            <AircraftField label="Scheduling color" name="schedulingColor" type="color" defaultValue="#000000" />
+            <SchedulingColorField />
           </div>
         </AircraftFormSection>
 
@@ -76,7 +84,7 @@ export function NewAircraftView() {
               <AircraftField label="Maintenance tracking email" name="maintenanceEmail" type="email" placeholder="name@example.com" isRequired />
               <AircraftField label="Additional tracking email" name="additionalMaintenanceEmail" type="email" />
               <AircraftField label="Maintenance contract" name="maintenanceContract" isRequired />
-              <AircraftField label="Next maintenance due date" name="nextMaintenanceDate" type="date" />
+              <MaintenanceDueDateField />
             </div>
           </AircraftFormSection>
         </div>

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 import { agentPath } from "@/features/agent/models/conversation";
 import { AgentChatProvider } from "@/features/agent/view-models/agent-chat";
-import { aircraftPath, dashboardLinks, newAircraftPath } from "@/features/dashboard/navigation";
+import { aircraftPath, dashboardLinks, newAircraftPath, newAircraftTitle } from "@/features/dashboard/navigation";
 import { DashboardSidebar } from "./dashboard-sidebar";
 
 function DashboardTopbarTitle({ pathname, isAgent }: { pathname: string; isAgent: boolean }) {
@@ -25,7 +25,7 @@ function DashboardTopbarTitle({ pathname, isAgent }: { pathname: string; isAgent
               {title}
             </span>
           </Breadcrumbs.Item>
-          <Breadcrumbs.Item>New aircraft</Breadcrumbs.Item>
+          <Breadcrumbs.Item>{newAircraftTitle}</Breadcrumbs.Item>
         </Breadcrumbs>
       </nav>
     );
