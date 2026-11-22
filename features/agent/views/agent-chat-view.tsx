@@ -177,7 +177,7 @@ export function AgentChatView() {
   }
 
   return (
-    <section data-agent-chat aria-labelledby="conversation-title" className="flex h-full min-h-0 flex-col">
+    <section aria-labelledby="conversation-title" className="flex h-full min-h-0 flex-col">
       <header className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-4 sm:px-5">
         {conversation ? (
           <ConversationTitle

@@ -8,12 +8,9 @@ import { agentPath } from "@/features/agent/models/conversation";
 import { AgentChatProvider } from "@/features/agent/view-models/agent-chat";
 import { dashboardLinks } from "@/features/dashboard/navigation";
 import { DashboardSidebar } from "./dashboard-sidebar";
-import "./dashboard-shell.css";
 
-function DashboardTopbarTitle() {
-  const pathname = usePathname();
+function DashboardTopbarTitle({ pathname, isAgent }: { pathname: string; isAgent: boolean }) {
   const section = dashboardLinks.find(({ href }) => href === pathname);
-  const isAgent = pathname === agentPath;
   const Icon = isAgent ? Bot : section?.icon ?? House;
   const title = isAgent ? "Agent" : section?.title ?? section?.label ?? "Home";
 
@@ -25,49 +22,57 @@ function DashboardTopbarTitle() {
   );
 }
 
-export function DashboardShell({ children }: { children: ReactNode }) {
+function DashboardShellContent({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const isAgent = pathname === agentPath;
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <AgentChatProvider>
-      <div className="dashboard-shell min-h-dvh bg-[#FFFFFF] font-sans text-slate-950 md:grid md:grid-cols-[auto_minmax(0,1fr)]">
-        <Suspense fallback={null}>
-          <DashboardSidebar
-            collapsed={sidebarCollapsed}
-            onCollapsedChange={setSidebarCollapsed}
-          />
-        </Suspense>
+    <div className={`min-h-dvh bg-[#FFFFFF] font-sans text-slate-950 md:grid md:grid-cols-[auto_minmax(0,1fr)] ${isAgent ? "flex h-dvh flex-col overflow-hidden" : ""}`}>
+      <DashboardSidebar
+        collapsed={sidebarCollapsed}
+        onCollapsedChange={setSidebarCollapsed}
+      />
 
-        <div className="dashboard-pane min-w-0 md:col-start-2">
-          <header className="flex h-[48px] shrink-0 items-center gap-3 border-b border-slate-200 bg-[#FFFFFF] px-4">
-            <Suspense fallback={null}>
-              <DashboardTopbarTitle />
-            </Suspense>
-            <Popover>
-              <Button
-                isIconOnly
-                size="sm"
-                variant="ghost"
-                aria-label="Help"
-                className="ml-auto shrink-0 text-neutral-700"
-              >
-                <CircleHelp aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
-              </Button>
-              <Popover.Content placement="bottom end" className="max-w-64">
-                <Popover.Dialog>
-                  <Popover.Heading>Help</Popover.Heading>
-                  <p className="mt-2 text-sm text-muted">
-                    Use Search to find a dashboard section. Press <kbd>⌘ K</kbd> on Mac or{" "}
-                    <kbd>Ctrl K</kbd> on Windows.
-                  </p>
-                </Popover.Dialog>
-              </Popover.Content>
-            </Popover>
-          </header>
+      <div className={`min-w-0 md:col-start-2 ${isAgent ? "flex min-h-0 flex-1 flex-col" : ""}`}>
+        <header className="flex h-[48px] shrink-0 items-center gap-3 border-b border-slate-200 bg-[#FFFFFF] px-4">
+          <DashboardTopbarTitle pathname={pathname} isAgent={isAgent} />
+          <Popover>
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              aria-label="Help"
+              className="ml-auto shrink-0 text-neutral-700"
+            >
+              <CircleHelp aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+            </Button>
+            <Popover.Content placement="bottom end" className="max-w-64">
+              <Popover.Dialog>
+                <Popover.Heading>Help</Popover.Heading>
+                <p className="mt-2 text-sm text-muted">
+                  Use Search to find a dashboard section. Press <kbd>⌘ K</kbd> on Mac or{" "}
+                  <kbd>Ctrl K</kbd> on Windows.
+                </p>
+              </Popover.Dialog>
+            </Popover.Content>
+          </Popover>
+        </header>
 
-          <main className="dashboard-main">{children}</main>
-        </div>
+        <main className={isAgent ? "min-h-0 flex-1" : "mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8"}>
+          {children}
+        </main>
       </div>
+    </div>
+  );
+}
+
+export function DashboardShell({ children }: { children: ReactNode }) {
+  return (
+    <AgentChatProvider>
+      <Suspense fallback={null}>
+        <DashboardShellContent>{children}</DashboardShellContent>
+      </Suspense>
     </AgentChatProvider>
   );
 }
