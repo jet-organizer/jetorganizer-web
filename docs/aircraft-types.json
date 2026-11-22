@@ -1,0 +1,1586 @@
+[
+  {
+    "aircraftType": "P208",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "TWEN",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P06T",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P212",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "ASTO",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "BRAV",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "ECHO",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "SIRA",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "GOLF",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "SW4",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "SF34",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "SX30",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "SW2",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "SW3",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "AC50",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "K900",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "SB20",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "AC95",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "AC90",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "AC80",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "PAY2",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "PAY3",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "K100",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "PAY4",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "M600",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "PAY1",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "P46T",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "PA44",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P32T",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "PA46",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "PA34",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "PA31",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P32R",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "PA32",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "PA30",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P28U",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P28T",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P28S",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P28R",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P28B",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P28A",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "PA27",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "PA24",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "PA23",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "PC24",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "PC12",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "J3  ",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P180",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "P68T",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "M20T",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "M20P",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "P68",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "MU30",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "MU2",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "LJ75",
+    "APU": "Y/N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ70",
+    "APU": "Y/N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ55",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ60",
+    "APU": "Y/N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ35",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ40",
+    "APU": "Y/N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ35",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ45",
+    "APU": "Y/N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ28",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ31",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ25",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "WW24",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ23",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "S92",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "WW23",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "HDJT",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "LJ24",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "H500",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "R66",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "S76",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "EC30",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "R22",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "EC55",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "EC45",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "MD60",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "R44",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "EXPL",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "EC35",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "AS65",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "EC20",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B430",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "AS55",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B427",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B505",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B429",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "AS50",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B412",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B212",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B222",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B407",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "AS55",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "A119",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "A139",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B06",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "A109",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "H25A",
+    "APU": "Y/N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "H25B",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "H25C",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "G280",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "GALX",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "GA5C",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "ASTR",
+    "APU": "Y/N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "GA6C",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "GLF4",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "GA8",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "GLF6",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "GLF2",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "GLF3",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "GLF5",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "G150",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "FA8X",
+    "APU": "Y",
+    "enginesCount": "3",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "F2TH",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "F900",
+    "APU": "Y",
+    "enginesCount": "3",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "FA20",
+    "APU": "Y/N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "FA50",
+    "APU": "Y",
+    "enginesCount": "3",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "FA10",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E550",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "FA7X",
+    "APU": "Y",
+    "enginesCount": "3",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E545",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E295",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E195",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E275",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E290",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E190",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E170",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E75S",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E75L",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E35L",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E45X",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E145",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E50P",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E135",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "E55P",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "EA50",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "DA62",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "DA42",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "DA40",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "D228",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "DV20",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "D328",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "DH8C",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "DH8D",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "DHC6",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "DHC2",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "DH8A",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "DH8B",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "DH2T",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "SR22",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "S22T",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "SF50",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "SR20",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "COL4",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C750",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C68A",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C700",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C680",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "COL3",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C560",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C650",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C56X",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C55B",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C551",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C526",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C550",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C25B",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C25A",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C25M",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C25C",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C525",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C510",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C500",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C501",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "C414",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C425",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "C421",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C441",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "C340",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C408",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "C402",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C404",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C336",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C310",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C335",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C210",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C208",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "T206",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C206",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C185",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C172",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C182",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "C162",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "CRJ9",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "CRJ7",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "GL7T",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "CL60",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "CRJ1",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "CRJ2",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "GLEX",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "CL35",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "GL5T",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "CL30",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "B773",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "B787",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "B752",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "B772",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "B763",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "B762",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "B738",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "B737",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "B736",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "B735",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "B734",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "PRM1",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "HA4T",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "BE9T",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B733",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "BE76",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "BE9L",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "BE60",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "BE99",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "BE58",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "BE55",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "BE56",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "B60T",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "BE50",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "B58T",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "B36T",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "BE36",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "BE40",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "BT36",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "BE35",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "BE33",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "BE30",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "BE10",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "BE20",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B350",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "BE22",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "B190",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "A339",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "HUSK",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Piston"
+  },
+  {
+    "aircraftType": "A20N",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "A21N",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "A321",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "A338",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "A332",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "A333",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "A319",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "A19N",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "A320",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "AT72",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "AT45",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "AT43",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "AT44",
+    "APU": "Y",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "TBM9",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "C10T",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "L159",
+    "APU": "Y/N",
+    "enginesCount": "1",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "TBM8",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "L139",
+    "APU": "Y/N",
+    "enginesCount": "1",
+    "enginesType": "Jet"
+  },
+  {
+    "aircraftType": "TBM7",
+    "APU": "N",
+    "enginesCount": "1",
+    "enginesType": "Turbo-Prop"
+  },
+  {
+    "aircraftType": "L410",
+    "APU": "N",
+    "enginesCount": "2",
+    "enginesType": "Turbo-Prop"
+  }
+]

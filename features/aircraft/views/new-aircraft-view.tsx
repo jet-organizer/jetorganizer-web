@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type SyntheticEvent } from "react";
 import { aircraftPath, newAircraftTitle } from "@/features/dashboard/navigation";
 import { savePreviewAircraft } from "../view-models/preview-aircraft";
+import { AircraftTypeSearch } from "./aircraft-type-search";
 import {
   AircraftField,
   AircraftFormSection,
@@ -19,7 +20,7 @@ import {
 const primaryButtonClass = "rounded-lg bg-neutral-950 text-white";
 const fieldGrid = "grid gap-4 sm:grid-cols-2";
 
-export function NewAircraftView() {
+export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly string[] }) {
   const router = useRouter();
   const [usesAircraftLogbook, setUsesAircraftLogbook] = useState(true);
   const [pendingAircraft, setPendingAircraft] = useState<Record<string, string> | null>(null);
@@ -59,7 +60,7 @@ export function NewAircraftView() {
       <Form className="flex flex-col gap-4" onSubmit={reviewAircraft}>
         <AircraftFormSection title="Aircraft information">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <AircraftField label="Aircraft type" name="type" placeholder="e.g. A320" isRequired />
+            <AircraftTypeSearch aircraftTypes={aircraftTypes} />
             <AircraftField label="Aircraft registration" name="registration" placeholder="e.g. N123AB" isRequired />
             <AircraftField label="Serial number" name="serialNumber" />
             <AircraftField label="Aircraft owner" name="owner" isRequired />
