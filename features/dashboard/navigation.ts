@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Building2,
   CalendarDays,
   ChartColumnIncreasing,
   CreditCard,
@@ -28,6 +29,8 @@ type DashboardGroup = {
 };
 
 export const aircraftPath = "/app/aircraft";
+export const accountsPath = "/app/accounts";
+export const usersPath = "/app/accounts/users";
 export const newAircraftPath = `${aircraftPath}/new`;
 export const newAircraftTitle = "Add aircraft";
 
@@ -42,8 +45,9 @@ export const dashboardNavigation: DashboardGroup[] = [
   {
     label: "Accounts",
     items: [
+      { label: "Accounts", href: accountsPath, icon: Building2 },
       { label: "Aircraft Owners", href: "/app/accounts/aircraft-owners", icon: Send },
-      { label: "Users", href: "/app/accounts/users", icon: Users },
+      { label: "Users", href: usersPath, icon: Users },
     ],
   },
   {

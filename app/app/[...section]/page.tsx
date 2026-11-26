@@ -1,14 +1,15 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AccountSettings } from "@/features/auth/views/account-settings";
-import { aircraftPath, dashboardSections, dashboardSettings } from "@/features/dashboard/navigation";
+import { accountsPath, aircraftPath, dashboardSections, dashboardSettings, usersPath } from "@/features/dashboard/navigation";
 import { DashboardSectionView } from "@/features/dashboard/views/dashboard-section-view";
 import { AccountBrandingSettings } from "@/features/settings/views/account-branding-settings";
 import { MockModeSettings } from "@/features/settings/views/mock-mode-settings";
 
 type SectionPageProps = { params: Promise<{ section: string[] }> };
 
-const placeholderSections = dashboardSections.filter(({ href }) => href !== aircraftPath);
+const implementedPaths = new Set([accountsPath, aircraftPath, usersPath]);
+const placeholderSections = dashboardSections.filter(({ href }) => !implementedPaths.has(href));
 
 export function generateStaticParams() {
   return placeholderSections.map(({ href }) => ({ section: href.split("/").slice(2) }));
