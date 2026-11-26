@@ -15,7 +15,7 @@ export function NewConversation({ onSend }: { onSend: (message: string) => void 
       <div className="flex min-h-full flex-col justify-center px-4 py-8 sm:px-6 sm:pt-16">
         <div className="mx-auto w-full max-w-2xl">
           <div className="mb-5 flex flex-col items-center gap-4 text-center sm:mb-6">
-            <Avatar aria-hidden="true" className="size-14 border border-neutral-300 bg-[#FAFAFA] sm:size-16">
+            <Avatar aria-hidden="true" className="size-14 border border-border bg-surface-secondary sm:size-16">
               <Avatar.Fallback>
                 <Bot aria-hidden="true" className="size-7 text-foreground" strokeWidth={1.5} />
               </Avatar.Fallback>

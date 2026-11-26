@@ -114,7 +114,7 @@ function AgentMessage({ turn }: { turn: AgentTurn }) {
 
   return (
     <li className="flex flex-col gap-5">
-      <Surface className="max-w-[88%] self-end rounded-2xl bg-[#EDEDED] px-4 py-2.5 text-sm leading-6 text-foreground sm:max-w-[75%] sm:text-base">
+      <Surface className="max-w-[88%] self-end rounded-2xl bg-surface-tertiary px-4 py-2.5 text-sm leading-6 text-foreground sm:max-w-[75%] sm:text-base">
         <p className="whitespace-pre-wrap wrap-anywhere"><span className="sr-only">You: </span>{turn.prompt}</p>
       </Surface>
 
@@ -212,7 +212,7 @@ export function AgentChatView() {
             <Dropdown.Popover>
               <Dropdown.Menu
                 aria-label="Chat options"
-                onAction={(key) => key === "new-chat" ? selectConversation(null) : router.push("/dashboard")}
+                onAction={(key) => key === "new-chat" ? selectConversation(null) : router.push("/app")}
               >
                 <Dropdown.Item id="new-chat">New chat</Dropdown.Item>
                 <Dropdown.Item id="home">Back to Home</Dropdown.Item>

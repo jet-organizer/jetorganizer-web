@@ -3,7 +3,7 @@
 import { Breadcrumbs, Button, Popover } from "@heroui/react";
 import { Bot, CircleHelp, House } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useState, type CSSProperties, type ReactNode } from "react";
 import { agentPath } from "@/features/agent/models/conversation";
 import { AgentChatProvider } from "@/features/agent/view-models/agent-chat";
 import { aircraftPath, dashboardLinks, newAircraftPath, newAircraftTitle } from "@/features/dashboard/navigation";
@@ -32,27 +32,48 @@ function DashboardTopbarTitle({ pathname, isAgent }: { pathname: string; isAgent
   }
 
   return (
-    <p className="flex min-w-0 items-center gap-2.5 text-[15px] font-medium text-neutral-900">
+    <p className="flex min-w-0 items-center gap-2.5 text-[15px] font-medium text-foreground">
       <Icon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
       <span className="truncate">{title}</span>
     </p>
   );
 }
 
-function DashboardShellContent({ children }: { children: ReactNode }) {
+type DashboardShellProps = {
+  children: ReactNode;
+  brandColor?: string;
+  logoUrl?: string;
+  brandName?: string;
+};
+
+function getAccentStyle(color: string): CSSProperties {
+  const [red, green, blue] = [1, 3, 5].map((offset) => {
+    const channel = Number.parseInt(color.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722;
+  return { "--accent": color, "--accent-foreground": luminance > 0.179 ? "#000" : "#fff" } as CSSProperties;
+}
+
+function DashboardShellContent({ children, brandColor, logoUrl, brandName }: DashboardShellProps) {
   const pathname = usePathname();
   const isAgent = pathname === agentPath;
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <div className={`min-h-dvh bg-[#FFFFFF] font-sans text-slate-950 md:grid md:grid-cols-[auto_minmax(0,1fr)] ${isAgent ? "flex h-dvh flex-col overflow-hidden" : ""}`}>
+    <div
+      className={`min-h-dvh bg-background text-foreground md:grid md:grid-cols-[auto_minmax(0,1fr)] ${isAgent ? "flex h-dvh flex-col overflow-hidden" : ""}`}
+      style={brandColor ? getAccentStyle(brandColor) : undefined}
+    >
       <DashboardSidebar
         collapsed={sidebarCollapsed}
         onCollapsedChange={setSidebarCollapsed}
+        logoUrl={logoUrl}
+        brandName={brandName}
       />
 
       <div className={`min-w-0 md:col-start-2 ${isAgent ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-        <header className="flex h-[48px] shrink-0 items-center gap-3 border-b border-slate-200 bg-[#FFFFFF] px-4">
+        <header className={`flex h-[48px] shrink-0 items-center gap-3 border-b border-border bg-surface px-4 ${brandColor ? "border-t-2 border-t-accent" : ""}`}>
           <DashboardTopbarTitle pathname={pathname} isAgent={isAgent} />
           <Popover>
             <Button
@@ -60,7 +81,7 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
               size="sm"
               variant="ghost"
               aria-label="Help"
-              className="ml-auto shrink-0 text-neutral-700"
+              className="ml-auto shrink-0 text-foreground"
             >
               <CircleHelp aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
             </Button>
@@ -84,11 +105,11 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
   );
 }
 
-export function DashboardShell({ children }: { children: ReactNode }) {
+export function DashboardShell(props: DashboardShellProps) {
   return (
     <AgentChatProvider>
       <Suspense fallback={null}>
-        <DashboardShellContent>{children}</DashboardShellContent>
+        <DashboardShellContent {...props} />
       </Suspense>
     </AgentChatProvider>
   );

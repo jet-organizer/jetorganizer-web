@@ -1,11 +1,9 @@
-import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { hasClerkCredentials } from "@/features/auth/models/clerk-config";
+import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -23,16 +21,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${geistMono.variable} h-full font-sans antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        {hasClerkCredentials() ? (
-          <ClerkProvider signInUrl="/auth" afterSignOutUrl="/auth">
-            {children}
-          </ClerkProvider>
-        ) : (
-          children
-        )}
+        {children}
       </body>
     </html>
   );

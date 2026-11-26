@@ -1,17 +1,41 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
-import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
-import { hasClerkCredentials } from "@/features/auth/models/clerk-config";
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { getVerifiedUserId } from "@/features/auth/models/session";
+import { getSupabaseConfig, sessionCookieOptions } from "@/shared/supabase/config";
 
-const handleClerkRequest = clerkMiddleware();
+export async function proxy(request: NextRequest) {
+  const config = getSupabaseConfig();
 
-export function proxy(request: NextRequest, event: NextFetchEvent) {
-  if (hasClerkCredentials()) {
-    return handleClerkRequest(request, event);
+  if (!config) {
+    return NextResponse.next();
   }
 
-  return NextResponse.next();
+  let response = NextResponse.next({ request });
+  const client = createServerClient(config.url, config.publishableKey, {
+    cookieOptions: sessionCookieOptions,
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll(cookiesToSet, headers) {
+        for (const { name, value } of cookiesToSet) {
+          request.cookies.set(name, value);
+        }
+
+        response = NextResponse.next({ request });
+
+        for (const { name, value, options } of cookiesToSet) {
+          response.cookies.set(name, value, options);
+        }
+        for (const [name, value] of Object.entries(headers)) {
+          response.headers.set(name, value);
+        }
+      },
+    },
+  });
+
+  await getVerifiedUserId(client);
+  return response;
 }
 
 export const config = {
-  matcher: ["/auth/:path*", "/dashboard/:path*", "/__clerk/:path*"],
+  matcher: ["/auth/:path*", "/app/:path*"],
 };

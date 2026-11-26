@@ -1,22 +1,34 @@
 import "server-only";
 
-import { auth } from "@clerk/nextjs/server";
-import { createClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { connection } from "next/server";
+import { getSupabaseConfig, sessionCookieOptions } from "./config";
 
 export async function createSupabaseClient() {
-  const url = process.env.SUPABASE_URL;
-  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  const config = getSupabaseConfig();
 
-  if (!url || !publishableKey) {
-    throw new Error("Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to access the database.");
+  if (!config) {
+    throw new Error("Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to use Supabase.");
   }
 
-  const session = await auth();
-  const token = session.isAuthenticated ? await session.getToken() : null;
+  // Supabase checks session expiry against the current time.
+  await connection();
+  const cookieStore = await cookies();
 
-  if (!token) {
-    throw new Error("A Clerk session is required to access the database.");
-  }
-
-  return createClient(url, publishableKey, { accessToken: async () => token });
+  return createServerClient(config.url, config.publishableKey, {
+    cookieOptions: sessionCookieOptions,
+    cookies: {
+      getAll: () => cookieStore.getAll(),
+      setAll(cookiesToSet) {
+        try {
+          for (const { name, value, options } of cookiesToSet) {
+            cookieStore.set(name, value, options);
+          }
+        } catch {
+          // Proxy refreshes the session before Server Components read its cookies.
+        }
+      },
+    },
+  });
 }

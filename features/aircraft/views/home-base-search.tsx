@@ -65,11 +65,11 @@ export function HomeBaseSearch() {
           if (airport) setInput(airportLabel(airport));
         }}
       >
-        <Label className="text-sm font-medium text-neutral-800">Home base</Label>
+        <Label className="text-sm font-medium text-foreground">Home base</Label>
         <ComboBox.InputGroup className="relative">
           <Search aria-hidden="true" size={16} className="pointer-events-none absolute start-3 text-muted" />
           <Input
-            className="w-full min-w-0 rounded-lg border border-neutral-200 bg-surface ps-9"
+            className="w-full min-w-0 rounded-field border border-border bg-field ps-9"
             placeholder="Search by code, airport, or city..."
             maxLength={maximumAirportQueryLength}
           />

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AccountSettings } from "@/features/auth/views/account-settings";
 import { aircraftPath, dashboardSections, dashboardSettings } from "@/features/dashboard/navigation";
 import { DashboardSectionView } from "@/features/dashboard/views/dashboard-section-view";
+import { AccountBrandingSettings } from "@/features/settings/views/account-branding-settings";
 import { MockModeSettings } from "@/features/settings/views/mock-mode-settings";
 
 type SectionPageProps = { params: Promise<{ section: string[] }> };
@@ -15,7 +16,7 @@ export function generateStaticParams() {
 
 async function SectionContent({ params }: SectionPageProps) {
   const { section } = await params;
-  const href = `/dashboard/${section.join("/")}`;
+  const href = `/app/${section.join("/")}`;
   const item = placeholderSections.find((entry) => entry.href === href);
 
   if (!item) {
@@ -27,6 +28,7 @@ async function SectionContent({ params }: SectionPageProps) {
       {href === dashboardSettings.href ? (
         <>
           <AccountSettings />
+          <AccountBrandingSettings />
           <MockModeSettings />
         </>
       ) : undefined}

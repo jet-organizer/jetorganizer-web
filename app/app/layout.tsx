@@ -1,29 +1,40 @@
-import { auth } from "@clerk/nextjs/server";
 import { Spinner } from "@heroui/react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { hasClerkCredentials } from "@/features/auth/models/clerk-config";
+import { getVerifiedUserId } from "@/features/auth/models/session";
 import { DashboardShell } from "@/features/dashboard/views/dashboard-shell";
+import { getAccountBranding, getAccountLogoUrl } from "@/features/settings/models/account-branding";
+import { getSupabaseConfig, isDashboardPreview } from "@/shared/supabase/config";
+import { createSupabaseClient } from "@/shared/supabase/server";
 
 export const metadata: Metadata = { title: "Dashboard | JetOrganizer" };
 
 async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = await auth();
+  const client = await createSupabaseClient();
 
-  if (!isAuthenticated) {
+  if (!(await getVerifiedUserId(client))) {
     redirect("/auth");
   }
 
-  return <DashboardShell>{children}</DashboardShell>;
+  const account = await getAccountBranding(client);
+  return (
+    <DashboardShell
+      brandColor={account?.brand_color ?? undefined}
+      logoUrl={getAccountLogoUrl(account?.logo_path ?? null)}
+      brandName={account?.account_name}
+    >
+      {children}
+    </DashboardShell>
+  );
 }
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  if (!hasClerkCredentials()) {
-    if (process.env.NODE_ENV === "development") {
-      return <DashboardShell>{children}</DashboardShell>;
-    }
+  if (isDashboardPreview()) {
+    return <DashboardShell>{children}</DashboardShell>;
+  }
 
+  if (!getSupabaseConfig()) {
     redirect("/auth");
   }
 

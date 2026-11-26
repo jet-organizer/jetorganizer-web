@@ -6,13 +6,9 @@ main:has(> .aircraft-table-view:not([style*="display: none"])) {
 
 .aircraft-table-control {
   min-height: 2rem;
-  border: 1px solid var(--color-neutral-200);
-  border-radius: 0.5rem;
-  background: white;
-}
-
-.aircraft-table-control[data-slot="button"] {
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.07);
+  border: 1px solid var(--border);
+  border-radius: var(--field-radius);
+  background: var(--field-background);
 }
 
 .aircraft-table-grid {
@@ -22,16 +18,16 @@ main:has(> .aircraft-table-view:not([style*="display: none"])) {
 
 .aircraft-table-grid thead th,
 .aircraft-table-grid tbody td {
-  border-right: 1px solid var(--color-neutral-100);
-  border-bottom: 1px solid var(--color-neutral-200);
+  border-right: 1px solid var(--separator);
+  border-bottom: 1px solid var(--border);
   padding-inline: 1rem;
 }
 
 .aircraft-table-grid thead th {
   height: 2.5rem;
   border-radius: 0;
-  background: var(--color-neutral-50);
-  color: var(--color-neutral-700);
+  background: var(--surface-secondary);
+  color: var(--surface-secondary-foreground);
   font-size: 0.8125rem;
   white-space: nowrap;
 }

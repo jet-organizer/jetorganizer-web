@@ -1,4 +1,3 @@
-import { auth } from "@clerk/nextjs/server";
 import type { NextRequest } from "next/server";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -8,7 +7,8 @@ import {
   minimumAirportQueryLength,
   type Airport,
 } from "@/features/aircraft/models/airport";
-import { hasClerkCredentials } from "@/features/auth/models/clerk-config";
+import { getVerifiedUserId } from "@/features/auth/models/session";
+import { getSupabaseConfig, isDashboardPreview } from "@/shared/supabase/config";
 import { createSupabaseClient } from "@/shared/supabase/server";
 
 let previewCatalog: Promise<Airport[]> | undefined;
@@ -36,18 +36,17 @@ async function searchPreviewAirports(query: string) {
 
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("q")?.trim() ?? "";
-  const preview = process.env.NODE_ENV === "development" && !hasClerkCredentials();
+  const preview = isDashboardPreview();
   try {
-    const session = hasClerkCredentials() ? await auth() : null;
-    if (!preview && !session?.isAuthenticated) {
+    const client = getSupabaseConfig() ? await createSupabaseClient() : null;
+    if (!preview && (!client || !(await getVerifiedUserId(client)))) {
       return Response.json({ error: "Sign in to search airports." }, { status: 401 });
     }
     if (query.length < minimumAirportQueryLength || query.length > maximumAirportQueryLength) {
       return Response.json([]);
     }
-    if (preview) return Response.json(await searchPreviewAirports(query));
+    if (!client) return Response.json(await searchPreviewAirports(query));
 
-    const client = await createSupabaseClient();
     const { data, error } = await client.rpc("search_airports", { search_query: query });
     if (error) throw error;
     return Response.json(data, { headers: { "Cache-Control": "private, no-store" } });

@@ -53,8 +53,8 @@ export function AircraftTypeSearch({
           else resultsRef.current?.focus();
         }}
       >
-        <Label className="text-sm font-medium text-neutral-800">Aircraft type</Label>
-        <SearchField.Group className="rounded-lg border border-neutral-200 bg-surface">
+        <Label className="text-sm font-medium text-foreground">Aircraft type</Label>
+        <SearchField.Group className="rounded-field border border-border bg-field">
           <SearchField.SearchIcon />
           <SearchField.Input
             ref={inputRef}

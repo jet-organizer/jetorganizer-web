@@ -3,11 +3,6 @@
 import {
   Calendar,
   Card,
-  ColorArea,
-  ColorField,
-  ColorPicker,
-  ColorSlider,
-  ColorSwatch,
   DateField,
   DatePicker,
   FieldError,
@@ -18,14 +13,13 @@ import {
   RadioGroup,
   Select,
   TextField,
-  parseColor,
 } from "@heroui/react";
-import { ChevronDown } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { I18nProvider } from "react-aria/I18nProvider";
+import { HexColorPicker } from "@/shared/ui/hex-color-picker";
 
-const inputClass = "min-w-0 rounded-lg border border-neutral-200 bg-white";
-const labelClass = "text-sm font-medium text-neutral-800";
+const inputClass = "min-w-0 rounded-field border border-border bg-field";
+const labelClass = "text-sm font-medium text-foreground";
 
 type AircraftFieldProps = Pick<
   ComponentProps<typeof TextField>,
@@ -90,48 +84,7 @@ export function AircraftSelect({ label, options, ...props }: AircraftSelectProps
 }
 
 export function SchedulingColorField() {
-  const label = "Scheduling color";
-  const [color, setColor] = useState(() => parseColor("#000000"));
-  const hex = color.toString("hex").toUpperCase();
-
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span aria-hidden="true" className={labelClass}>{label}</span>
-      <input type="hidden" name="schedulingColor" value={hex} />
-      <ColorPicker value={color} onChange={setColor}>
-        <ColorPicker.Trigger className="h-9 w-full gap-2 rounded-lg border border-neutral-200 bg-surface px-3 text-foreground">
-          <Label className="sr-only">{label}</Label>
-          <ColorSwatch size="sm" />
-          <span className="font-mono text-xs">{hex}</span>
-          <ChevronDown aria-hidden="true" size={15} className="ml-auto text-muted" />
-        </ColorPicker.Trigger>
-        <ColorPicker.Popover className="w-64 gap-3 rounded-xl border border-border bg-surface p-3">
-          <ColorArea
-            aria-label="Saturation and brightness"
-            className="max-w-full"
-            colorSpace="hsb"
-            xChannel="saturation"
-            yChannel="brightness"
-          >
-            <ColorArea.Thumb />
-          </ColorArea>
-          <ColorSlider channel="hue" className="gap-1" colorSpace="hsb">
-            <Label>Hue</Label>
-            <ColorSlider.Output className="text-muted" />
-            <ColorSlider.Track>
-              <ColorSlider.Thumb />
-            </ColorSlider.Track>
-          </ColorSlider>
-          <ColorField>
-            <Label>Hex color</Label>
-            <ColorField.Group variant="secondary" className="rounded-lg border border-neutral-200 bg-surface">
-              <ColorField.Input className="font-mono" />
-            </ColorField.Group>
-          </ColorField>
-        </ColorPicker.Popover>
-      </ColorPicker>
-    </div>
-  );
+  return <HexColorPicker label="Scheduling color" name="schedulingColor" defaultColor="#000000" />;
 }
 
 export function MaintenanceDueDateField() {
@@ -139,7 +92,7 @@ export function MaintenanceDueDateField() {
     <I18nProvider locale="en-US">
       <DatePicker name="nextMaintenanceDate" className="min-w-0" shouldForceLeadingZeros>
         <Label className={labelClass}>Next maintenance due date</Label>
-        <DateField.Group fullWidth className="rounded-lg border border-neutral-200 bg-surface">
+        <DateField.Group fullWidth className="rounded-field border border-border bg-field">
           <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
           <DateField.Suffix>
             <DatePicker.Trigger>
@@ -178,9 +131,9 @@ export function MaintenanceDueDateField() {
 
 export function AircraftFormSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card className="gap-0 rounded-xl border border-neutral-200 bg-white p-0 shadow-none">
-      <Card.Header className="border-b border-neutral-200 px-4 py-3.5 sm:px-5">
-        <h2 className="text-sm font-semibold text-neutral-900">{title}</h2>
+    <Card className="gap-0 rounded-xl border border-border p-0 shadow-none">
+      <Card.Header className="border-b border-border px-4 py-3.5 sm:px-5">
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
       </Card.Header>
       <Card.Content className="px-4 py-4 sm:px-5 sm:py-5">{children}</Card.Content>
     </Card>
@@ -193,13 +146,13 @@ export function LogbookNumberFields({ label, name, isDisabled }: { label: string
   const preview = `${prefix.trim().toUpperCase()}-${number.padStart(5, "0")}`;
 
   return (
-    <fieldset disabled={isDisabled} className="min-w-0 space-y-3 rounded-lg border border-neutral-200 px-3 pt-2 pb-3 sm:px-4">
-      <legend className="px-1 text-sm font-semibold text-neutral-900">{label}</legend>
+    <fieldset disabled={isDisabled} className="min-w-0 space-y-3 rounded-lg border border-border px-3 pt-2 pb-3 sm:px-4">
+      <legend className="px-1 text-sm font-semibold text-foreground">{label}</legend>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3">
         <AircraftField label="Prefix" name={`${name}Prefix`} value={prefix} onChange={setPrefix} isRequired />
         <AircraftField label="Starting number" name={`${name}Number`} type="number" min={1} value={number} onChange={setNumber} isRequired />
       </div>
-      <p className="text-xs text-neutral-600">First entry <span className="ml-1 font-mono text-neutral-800">{preview}</span></p>
+      <p className="text-xs text-muted">First entry <span className="ml-1 font-mono text-foreground">{preview}</span></p>
     </fieldset>
   );
 }
@@ -223,7 +176,7 @@ export function AircraftTimeFields() {
           {timeFormats.map((value) => (
             <Radio key={value} value={value}>
               <Radio.Content>
-                <Radio.Control className="border border-neutral-300"><Radio.Indicator /></Radio.Control>
+                <Radio.Control className="border border-border"><Radio.Indicator /></Radio.Control>
                 {value}
               </Radio.Content>
             </Radio>
@@ -232,8 +185,8 @@ export function AircraftTimeFields() {
       </RadioGroup>
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
         {timeGroups.map(({ name, title, countLabel }) => (
-          <fieldset key={name} className="min-w-0 rounded-lg border border-neutral-200 p-3">
-            <legend className="px-1 text-sm font-medium text-neutral-800">{title}</legend>
+          <fieldset key={name} className="min-w-0 rounded-lg border border-border p-3">
+            <legend className="px-1 text-sm font-medium text-foreground">{title}</legend>
             <div className="grid gap-3">
               <div hidden={useDecimals}>
                 <div className="grid grid-cols-2 gap-2">

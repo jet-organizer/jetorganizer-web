@@ -62,11 +62,11 @@ function AircraftActions({ aircraft }: { aircraft: Aircraft }) {
             size="sm"
             variant="ghost"
           >
-            <Info aria-hidden="true" size={16} className="fill-current text-red-600 [&_path]:stroke-white" />
+            <Info aria-hidden="true" size={16} className="fill-current text-danger [&_path]:stroke-danger-foreground" />
           </Button>
           <Tooltip.Content
             placement="top"
-            className="max-w-52 rounded-md bg-neutral-800 px-3 py-2 text-center text-sm break-normal text-white"
+            className="max-w-52 rounded-md bg-overlay px-3 py-2 text-center text-sm break-normal text-overlay-foreground"
           >
             This aircraft does not have scheduled maintenance.
           </Tooltip.Content>
@@ -102,7 +102,7 @@ function AddAircraftButton({ size }: { size: "sm" | "md" }) {
   const router = useRouter();
 
   return (
-    <Button size={size} variant="primary" className="rounded-lg bg-neutral-950 text-white" onPress={() => router.push(newAircraftPath)}>
+    <Button size={size} variant="primary" className="rounded-lg" onPress={() => router.push(newAircraftPath)}>
       <Plus aria-hidden="true" size={16} />
       Add aircraft
     </Button>
@@ -119,10 +119,10 @@ export function AircraftTable({ aircraft }: { aircraft?: readonly Aircraft[] }) 
   const isLoading = aircraft === undefined && mockMode === null;
 
   return (
-    <section aria-labelledby="aircraft-heading" className="aircraft-table-view bg-white text-neutral-900">
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-2.5">
+    <section aria-labelledby="aircraft-heading" className="aircraft-table-view bg-surface text-foreground">
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5">
         <h1 id="aircraft-heading" className="flex items-center gap-2 text-sm font-semibold">
-          <Plane aria-hidden="true" size={16} className="text-neutral-700" />
+          <Plane aria-hidden="true" size={16} className="text-foreground" />
           All aircrafts
         </h1>
         {rows.length > 0 && <AddAircraftButton size="sm" />}
@@ -189,7 +189,7 @@ function AircraftTableContent({ aircraft }: { aircraft: readonly Aircraft[] }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
         <div className="flex flex-wrap gap-2">
           <Dropdown>
             <Button aria-label={`Sort by ${sortColumn.label}, ${sort.direction}`} size="sm" variant="outline" className="aircraft-table-control">
@@ -265,7 +265,7 @@ function AircraftTableContent({ aircraft }: { aircraft: readonly Aircraft[] }) {
                   <Table.Column key={id} id={id} isRowHeader={id === "registration"} allowsSorting textValue={label}>
                     {({ sortDirection }) => (
                       <Table.SortableColumnHeader sortDirection={sortDirection} className="justify-start gap-2">
-                        <Icon aria-hidden="true" className="shrink-0 text-neutral-500" size={15} />
+                        <Icon aria-hidden="true" className="shrink-0 text-muted" size={15} />
                         {label}
                       </Table.SortableColumnHeader>
                     )}
@@ -291,8 +291,8 @@ function AircraftTableContent({ aircraft }: { aircraft: readonly Aircraft[] }) {
               </Table.Body>
             </Table.Content>
           </Table.ScrollContainer>
-          <Table.Footer className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-2.5">
-            <p aria-live="polite" className="text-xs text-neutral-600">
+          <Table.Footer className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+            <p aria-live="polite" className="text-xs text-muted">
               {filteredAircraft.length} aircraft
             </p>
             <div className="flex flex-wrap items-center gap-3">
@@ -305,7 +305,7 @@ function AircraftTableContent({ aircraft }: { aircraft: readonly Aircraft[] }) {
                   setPage(1);
                 }}
               >
-                <span aria-hidden="true" className="whitespace-nowrap text-xs text-neutral-600">Rows per page</span>
+                <span aria-hidden="true" className="whitespace-nowrap text-xs text-muted">Rows per page</span>
                 <Select.Trigger className="aircraft-table-control w-16">
                   <Select.Value />
                   <Select.Indicator />

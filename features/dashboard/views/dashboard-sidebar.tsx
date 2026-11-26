@@ -6,15 +6,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { aircraftPath, dashboardNavigation, dashboardSettings, newAircraftPath } from "@/features/dashboard/navigation";
-import { Brand } from "@/shared/ui/brand";
+import { AccountBrand } from "@/features/settings/views/account-brand";
 import { DashboardSearch } from "./dashboard-search";
 import { SidebarChats } from "./sidebar-chats";
 import { SidebarTooltip } from "./sidebar-tooltip";
 
 const menuItemClass =
-  "flex min-h-10 items-center gap-2.5 overflow-hidden rounded-lg px-2.5 text-[15px] leading-5 font-medium text-neutral-900 transition-colors hover:bg-neutral-200/45 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-600 aria-[current=page]:bg-[#EDEDED] aria-[current=location]:bg-[#EDEDED] md:min-h-8 md:px-[13px]";
+  "flex min-h-10 items-center gap-2.5 overflow-hidden rounded-lg px-2.5 text-[15px] leading-5 font-medium text-foreground transition-colors hover:bg-surface-tertiary/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-[current=page]:bg-surface-tertiary aria-[current=location]:bg-surface-tertiary md:min-h-8 md:px-[13px]";
 
-const menuIconClass = "size-[17px] shrink-0 text-neutral-600";
+const menuIconClass = "size-[17px] shrink-0 text-muted";
 const sidebarLabelClass = "shrink-0 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:md:transition-opacity motion-safe:md:duration-150";
 
 function SidebarSubmenu({
@@ -76,7 +76,7 @@ function SidebarSubmenu({
           <span className={sidebarLabelClass}>{label}</span>
           <ChevronRight
             aria-hidden="true"
-            className="ml-auto size-3.5 shrink-0 text-neutral-500 group-aria-expanded:rotate-90 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:transition-[rotate,opacity] motion-safe:duration-[220ms] motion-safe:ease-in-out"
+            className="ml-auto size-3.5 shrink-0 text-muted group-aria-expanded:rotate-90 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:transition-[rotate,opacity] motion-safe:duration-[220ms] motion-safe:ease-in-out"
             strokeWidth={1.75}
           />
         </button>
@@ -90,7 +90,7 @@ function SidebarSubmenu({
       >
         <ul
           ref={itemsRef}
-          className={`ml-6 space-y-0.5 border-l border-neutral-200 pl-3 motion-safe:transition-transform motion-safe:duration-[220ms] motion-safe:ease-in-out ${isExpanded ? "translate-y-0" : "motion-safe:-translate-y-3"}`}
+          className={`ml-6 space-y-0.5 border-l border-border pl-3 motion-safe:transition-transform motion-safe:duration-[220ms] motion-safe:ease-in-out ${isExpanded ? "translate-y-0" : "motion-safe:-translate-y-3"}`}
         >
           {children}
         </ul>
@@ -102,9 +102,13 @@ function SidebarSubmenu({
 export function DashboardSidebar({
   collapsed,
   onCollapsedChange,
+  logoUrl,
+  brandName,
 }: {
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
+  logoUrl?: string;
+  brandName?: string;
 }) {
   const pathname = usePathname();
   const aircraftSection = pathname === newAircraftPath;
@@ -116,11 +120,11 @@ export function DashboardSidebar({
   return (
     <aside
       data-collapsed={collapsed}
-      className={`group/sidebar border-b border-neutral-200 bg-[#FAFAFA] px-3 py-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:self-start md:overflow-hidden md:border-r md:border-b-0 md:px-2.5 md:pt-4 md:pb-2.5 md:whitespace-nowrap motion-safe:md:transition-[width] motion-safe:md:duration-[220ms] motion-safe:md:ease-in-out ${collapsed ? "md:w-16" : "md:w-[275px]"}`}
+      className={`group/sidebar border-b border-border bg-surface-secondary px-3 py-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:self-start md:overflow-hidden md:border-r md:border-b-0 md:px-2.5 md:pt-4 md:pb-2.5 md:whitespace-nowrap motion-safe:md:transition-[width] motion-safe:md:duration-[220ms] motion-safe:md:ease-in-out ${collapsed ? "md:w-16" : "md:w-[275px]"}`}
     >
       <div className="relative flex items-center justify-between md:mb-2.5 md:shrink-0 md:justify-end md:pe-1.5">
         <div className={`${sidebarLabelClass} md:pointer-events-none md:absolute md:left-1.5`}>
-          <Brand compact />
+          <AccountBrand logoUrl={logoUrl} name={brandName} />
         </div>
         <SidebarTooltip enabled={collapsed} label={collapseLabel} nativeTrigger={false}>
           <Button
@@ -130,7 +134,7 @@ export function DashboardSidebar({
             aria-label={collapseLabel}
             aria-expanded={!collapsed}
             aria-controls="dashboard-navigation"
-            className="relative hidden shrink-0 text-neutral-600 md:inline-flex"
+            className="relative hidden shrink-0 text-muted md:inline-flex"
             onPress={() => onCollapsedChange(!collapsed)}
           >
             <CollapseIcon aria-hidden="true" className="size-[17px]" strokeWidth={1.75} />
@@ -161,7 +165,7 @@ export function DashboardSidebar({
           <DashboardSearch compact={collapsed} onNavigate={() => setMenuOpen(false)} />
           {dashboardNavigation.map(({ label, items }) => (
             <div key={label}>
-              <p className="mb-1 h-4 overflow-hidden px-2.5 text-[11px] leading-4 font-semibold tracking-wide text-neutral-500 uppercase md:group-data-[collapsed=true]/sidebar:h-0 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:md:transition-[height,opacity] motion-safe:md:duration-[220ms] motion-safe:md:ease-in-out">
+              <p className="mb-1 h-4 overflow-hidden px-2.5 text-[11px] leading-4 font-semibold tracking-wide text-muted uppercase md:group-data-[collapsed=true]/sidebar:h-0 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:md:transition-[height,opacity] motion-safe:md:duration-[220ms] motion-safe:md:ease-in-out">
                 {label}
               </p>
               <ul className="space-y-0.5">
@@ -213,7 +217,7 @@ export function DashboardSidebar({
             onNavigate={() => setMenuOpen(false)}
           />
         </div>
-        <div className="-mx-3 mt-4 shrink-0 border-t border-neutral-200 px-3 pt-2 md:-mx-2.5 md:mt-0 md:px-2.5">
+        <div className="-mx-3 mt-4 shrink-0 border-t border-border px-3 pt-2 md:-mx-2.5 md:mt-0 md:px-2.5">
           <SidebarTooltip enabled={collapsed} label={settingsLabel}>
             <Link
               href={settingsHref}

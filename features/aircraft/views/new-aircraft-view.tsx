@@ -20,7 +20,7 @@ import {
 } from "./new-aircraft-fields";
 import "./new-aircraft-view.css";
 
-const primaryButtonClass = "rounded-lg bg-neutral-950 text-white";
+const primaryButtonClass = "rounded-lg";
 const fieldGrid = "grid gap-4 sm:grid-cols-2";
 const formWidth = "mx-auto w-full max-w-[68rem] px-4 sm:px-8";
 
@@ -58,7 +58,7 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
   }
 
   return (
-    <section aria-labelledby="new-aircraft-heading" className="new-aircraft-view text-neutral-900">
+    <section aria-labelledby="new-aircraft-heading" className="new-aircraft-view text-foreground">
       <header className={`${formWidth} mb-6`}>
         <h1 id="new-aircraft-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">{newAircraftTitle}</h1>
       </header>
@@ -122,11 +122,11 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
           </fieldset>
         </div>
 
-        <footer className="sticky bottom-0 z-10 h-12 border-t border-neutral-200 bg-white">
+        <footer className="sticky bottom-0 z-10 h-12 border-t border-border bg-surface">
           <div className={`${formWidth} flex h-full items-center gap-3`}>
-            <p className="min-w-0 text-xs leading-4 text-neutral-600">Aircraft are saved for this browser session.</p>
+            <p className="min-w-0 text-xs leading-4 text-muted">Aircraft are saved for this browser session.</p>
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <Link href={aircraftPath} className="rounded-lg px-3 py-2 text-sm text-neutral-700">Cancel</Link>
+              <Link href={aircraftPath} className="rounded-lg px-3 py-2 text-sm text-foreground">Cancel</Link>
               <Button type="submit" size="sm" variant="primary" className={primaryButtonClass}>Continue</Button>
             </div>
           </div>
@@ -144,12 +144,12 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
             <Modal.Dialog className="sm:max-w-md">
               <Modal.CloseTrigger />
               <Modal.Header>
-                <Modal.Icon className="bg-neutral-100 text-neutral-600"><Plane aria-hidden="true" size={19} /></Modal.Icon>
+                <Modal.Icon className="bg-surface-secondary text-muted"><Plane aria-hidden="true" size={19} /></Modal.Icon>
                 <Modal.Heading>Add aircraft?</Modal.Heading>
               </Modal.Header>
               <Modal.Body>
-                <p className="text-sm text-neutral-600">
-                  Add <strong className="font-medium text-neutral-900">{pendingAircraft?.registration}</strong> to Aircrafts for this browser session.
+                <p className="text-sm text-muted">
+                  Add <strong className="font-medium text-foreground">{pendingAircraft?.registration}</strong> to Aircrafts for this browser session.
                 </p>
                 {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
               </Modal.Body>

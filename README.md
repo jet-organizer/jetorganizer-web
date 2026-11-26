@@ -16,17 +16,19 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+This project uses [`next/font`](https://nextjs.org/docs/app/getting-started/fonts) to load Inter and Geist Mono. The HeroUI theme is defined in `app/globals.css`. Light is the default, and setting `data-theme="dark"` on the root element applies the dark palette.
 
 ## Dashboard access
 
-`/` redirects to `/auth`. To enable Clerk sign-in, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in `.env.local`. Signing in redirects users to `/dashboard`.
+`/` redirects to `/auth`. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local` using [`.env.example`](.env.example) as a reference. Users sign in with their email and password, land on `/app`, and can sign out from Settings.
 
-In development, if the keys are missing, `/auth` offers a link to preview the empty dashboard. In production, the dashboard requires a Clerk session. The HeroUI demo is available at `/demo`.
+Create accounts in **Authentication → Users → Add user → Create new user** in Supabase. Enable the email provider and turn off **Allow new users to sign up** in the hosted project's Auth settings to match the local configuration. Account identities live in `auth.users`. Existing Clerk or Bubble users need Supabase accounts before they can sign in. If any aircraft rows are owned by Clerk IDs, map those owner IDs to the corresponding Supabase user IDs before the cutover.
+
+In development, if the Supabase credentials are missing, `/auth` offers a link to preview the dashboard. In production, the dashboard requires a Supabase Auth session. The HeroUI demo is available at `/demo`.
 
 ## Supabase database
 
-Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local` using [`.env.example`](.env.example) as a reference. The server client in `shared/supabase/server.ts` uses the Clerk session for each user's queries. To enable these queries, configure Clerk as a third-party authentication provider in the Supabase project. [Clerk integration guide](https://supabase.com/docs/guides/auth/third-party/clerk)
+The server client in `shared/supabase/server.ts` uses the signed-in user's Supabase session for database queries. Next.js Proxy refreshes session cookies for auth and dashboard requests. [Supabase SSR guide](https://supabase.com/docs/guides/auth/server-side/creating-a-client)
 
 After authenticating the CLI, run `supabase link --project-ref <ref>` to link the project and `supabase migration new <name>` to create each migration in `supabase/migrations/`. Track migrations in version control with the code. Enable RLS on exposed tables and explicitly grant access to the roles that need it. [Database migrations guide](https://supabase.com/docs/guides/local-development/database-migrations)
 

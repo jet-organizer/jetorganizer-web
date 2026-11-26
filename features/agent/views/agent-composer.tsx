@@ -25,7 +25,7 @@ export function AgentComposer({
         setDraft("");
       }}
     >
-      <Card className={`w-full gap-0 rounded-2xl border border-border p-2.5 shadow-none sm:p-3 ${variant === "home" ? "" : "bg-[#FAFAFA]"}`}>
+      <Card className={`w-full gap-0 rounded-2xl border border-border p-2.5 shadow-none sm:p-3 ${variant === "home" ? "" : "bg-surface-secondary"}`}>
         <Card.Content>
           <TextArea
             aria-label="Message the agent"
@@ -67,8 +67,9 @@ export function AgentComposer({
               isDisabled={!draft.trim()}
               type="submit"
               size="sm"
+              variant="primary"
               aria-label="Send message"
-              className="ml-1 rounded-full bg-neutral-900 text-white"
+              className="ml-1 rounded-full"
             >
               <ArrowUp aria-hidden="true" />
             </Button>

@@ -51,11 +51,11 @@ export function DashboardSearch({ compact, onNavigate }: { compact: boolean; onN
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           onClick={() => changeOpen(true)}
-          className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100 px-2.5 text-[15px] font-medium text-neutral-700 hover:bg-neutral-200/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-600 md:px-3"
+          className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border border-border bg-surface-secondary px-2.5 text-[15px] font-medium text-foreground hover:bg-surface-tertiary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus md:px-3"
         >
           <Search aria-hidden="true" className="size-[17px] shrink-0" strokeWidth={1.75} />
           <span className={searchLabelClass}>Search</span>
-          <kbd aria-hidden="true" className={`${searchLabelClass} ml-auto rounded-md border border-neutral-200 bg-[#FAFAFA] px-1.5 py-0.5 text-xs leading-none`}>
+          <kbd aria-hidden="true" className={`${searchLabelClass} ml-auto rounded-md border border-border bg-surface-secondary px-1.5 py-0.5 text-xs leading-none`}>
             ⌘ K
           </kbd>
         </button>
@@ -63,7 +63,7 @@ export function DashboardSearch({ compact, onNavigate }: { compact: boolean; onN
 
       <Modal.Backdrop isOpen={isOpen} onOpenChange={changeOpen}>
         <Modal.Container placement="top">
-          <Modal.Dialog className="w-full border border-neutral-200 sm:max-w-md">
+          <Modal.Dialog className="w-full border border-border sm:max-w-md">
             <Modal.CloseTrigger aria-label="Close search" />
             <Modal.Header>
               <Modal.Heading>Search dashboard</Modal.Heading>
@@ -88,7 +88,7 @@ export function DashboardSearch({ compact, onNavigate }: { compact: boolean; onN
                 />
               </form>
               {results.length === 0 ? (
-                <p className="px-2 py-3 text-sm text-neutral-600" role="status">No sections found.</p>
+                <p className="px-2 py-3 text-sm text-muted" role="status">No sections found.</p>
               ) : (
                 <ul className="max-h-[min(55dvh,20rem)] space-y-0.5 overflow-y-auto" aria-label="Search results">
                   {results.map(({ href, icon: Icon, label, title }) => (
@@ -96,11 +96,11 @@ export function DashboardSearch({ compact, onNavigate }: { compact: boolean; onN
                       <Link
                         href={href}
                         onNavigate={finishNavigation}
-                        className="flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-sm text-neutral-900 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-600"
+                        className="flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-sm text-foreground hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                       >
-                        {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-neutral-600" />}
+                        {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-muted" />}
                         {title ?? label}
-                        <ArrowUpRight aria-hidden="true" className="ml-auto size-3.5 shrink-0 text-neutral-500" />
+                        <ArrowUpRight aria-hidden="true" className="ml-auto size-3.5 shrink-0 text-muted" />
                       </Link>
                     </li>
                   ))}

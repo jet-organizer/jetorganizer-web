@@ -20,9 +20,9 @@ const optionGrid = "grid gap-4 sm:grid-cols-2";
 
 function EquipmentPanel({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <Accordion.Item id={id} className="rounded-lg border border-neutral-200 data-expanded:bg-neutral-50">
+    <Accordion.Item id={id} className="rounded-lg border border-border data-expanded:bg-surface-secondary">
       <Accordion.Heading>
-        <Accordion.Trigger className="px-3 text-sm font-medium text-neutral-800 sm:px-4">
+        <Accordion.Trigger className="px-3 text-sm font-medium text-foreground sm:px-4">
           {title}
           <Accordion.Indicator className="text-muted" />
         </Accordion.Trigger>
@@ -49,7 +49,7 @@ function EquipmentSwitch({
     <Switch size="sm" name={name} value="true" onChange={onChange}>
       <Switch.Content>
         <Switch.Control><Switch.Thumb /></Switch.Control>
-        <Label className="text-sm text-neutral-800">{label}</Label>
+        <Label className="text-sm text-foreground">{label}</Label>
       </Switch.Content>
     </Switch>
   );
@@ -57,8 +57,8 @@ function EquipmentSwitch({
 
 function EquipmentGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="min-w-0 rounded-lg border border-neutral-200 px-3 pb-3">
-      <legend className="px-1 text-sm font-medium text-neutral-800">{title}</legend>
+    <fieldset className="min-w-0 rounded-lg border border-border px-3 pb-3">
+      <legend className="px-1 text-sm font-medium text-foreground">{title}</legend>
       <div className="mt-2 grid gap-4">{children}</div>
     </fieldset>
   );
@@ -67,8 +67,8 @@ function EquipmentGroup({ title, children }: { title: string; children: ReactNod
 function EquipmentTextArea({ name, label, placeholder }: { name: string; label: string; placeholder?: string }) {
   return (
     <TextField name={name}>
-      <Label className="text-sm font-medium text-neutral-800">{label}</Label>
-      <TextArea fullWidth rows={2} placeholder={placeholder} className="rounded-lg border border-neutral-200 bg-surface" />
+      <Label className="text-sm font-medium text-foreground">{label}</Label>
+      <TextArea fullWidth rows={2} placeholder={placeholder} className="rounded-field border border-border bg-field" />
     </TextField>
   );
 }
@@ -112,7 +112,7 @@ function DinghiesFields() {
     <EquipmentGroup title="Dinghies">
       <EquipmentSwitch name="equipment.dinghiesAvailable" label="Dinghies available" onChange={setAreAvailable} />
       <fieldset hidden={!areAvailable} disabled={!areAvailable} className="min-w-0">
-        <legend className="text-sm font-medium text-neutral-800">Dinghies total capacity</legend>
+        <legend className="text-sm font-medium text-foreground">Dinghies total capacity</legend>
         <div className="mt-2 grid gap-4">
           <div className={`${optionGrid} lg:grid-cols-3`}>
             {[1, 2, 3, 4, 5, 6].map((number) => <DinghyFields key={number} number={number} />)}

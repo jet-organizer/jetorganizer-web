@@ -46,7 +46,7 @@ export function SidebarChats({
               variant="ghost"
               size="sm"
               aria-label="Chats"
-              className="w-full justify-start gap-2.5 overflow-hidden px-2.5 text-sm font-medium text-neutral-700 md:px-[13px]"
+              className="w-full justify-start gap-2.5 overflow-hidden px-2.5 text-sm font-medium text-foreground md:px-[13px]"
             >
               {collapsed ? (
                 <MessagesSquare aria-hidden="true" className="size-[17px] shrink-0" strokeWidth={1.75} />
@@ -80,13 +80,13 @@ export function SidebarChats({
                 <li
                   key={id}
                   data-active={pathname === agentPath && conversation?.id === id}
-                  className="group/chat flex min-w-0 items-center rounded-lg hover:bg-neutral-200/45 focus-within:bg-neutral-200/45 data-[active=true]:bg-[#EDEDED]"
+                  className="group/chat flex min-w-0 items-center rounded-lg hover:bg-surface-tertiary/70 focus-within:bg-surface-tertiary/70 data-[active=true]:bg-surface-tertiary"
                 >
                   <Button
                     variant="ghost"
                     size="sm"
                     aria-current={pathname === agentPath && conversation?.id === id ? "page" : undefined}
-                    className="min-w-0 flex-1 justify-start gap-2.5 px-2.5 text-left text-sm font-medium text-neutral-900 md:px-[13px]"
+                    className="min-w-0 flex-1 justify-start gap-2.5 px-2.5 text-left text-sm font-medium text-foreground md:px-[13px]"
                     onPress={() => openChat(id)}
                   >
                     <MessageSquare aria-hidden="true" className="size-[17px] shrink-0" strokeWidth={1.75} />
@@ -100,7 +100,7 @@ export function SidebarChats({
             <Button
               variant="outline"
               size="sm"
-              className="w-full gap-2 rounded-full border-dashed border-neutral-200 bg-neutral-100/70 text-sm font-medium text-neutral-700"
+              className="w-full gap-2 rounded-full border-dashed border-border bg-surface-secondary text-sm font-medium text-foreground"
               onPress={() => openChat(null)}
             >
               <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />

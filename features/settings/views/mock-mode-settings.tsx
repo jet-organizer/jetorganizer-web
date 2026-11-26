@@ -7,7 +7,7 @@ export function MockModeSettings() {
   const enabled = useMockMode();
 
   return (
-    <Card className="mt-6 max-w-md border border-neutral-200 bg-white p-5 shadow-none">
+    <Card className="mt-6 max-w-md border border-border p-5 shadow-none">
       <Card.Content>
         <Switch isSelected={enabled ?? true} isDisabled={enabled === null} onChange={setMockMode}>
           <Switch.Control>

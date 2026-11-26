@@ -13,7 +13,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - JetOrganizer is a web app for managing private aircraft, primarily in the United States.
 - The current version runs on Bubble.io and stores its data in Bubble.
 - The project migrates the app from Bubble to Next.js and uses Supabase for the new database.
-- The app uses Clerk for user authentication.
+- The app uses Supabase Auth for user authentication.
 - JetOrganizer is moving toward an agentic experience. Home is the entry point to the assistant for managing operations.
 
 ## Interface and language

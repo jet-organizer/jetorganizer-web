@@ -1,4 +1,4 @@
-export const agentPath = "/dashboard/agent";
+export const agentPath = "/app/agent";
 
 export type AgentTurn = {
   id: string;
