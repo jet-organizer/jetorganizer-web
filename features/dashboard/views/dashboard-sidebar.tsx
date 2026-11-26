@@ -12,7 +12,7 @@ import { SidebarChats } from "./sidebar-chats";
 import { SidebarTooltip } from "./sidebar-tooltip";
 
 const menuItemClass =
-  "flex min-h-10 items-center gap-2.5 overflow-hidden rounded-lg px-2.5 text-[15px] leading-5 font-medium text-foreground transition-colors hover:bg-surface-tertiary/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-[current=page]:bg-surface-tertiary aria-[current=location]:bg-surface-tertiary md:min-h-8 md:px-[13px]";
+  "flex min-h-10 items-center gap-2.5 overflow-hidden rounded-lg px-2.5 text-[15px] leading-5 font-medium text-foreground transition-colors hover:bg-(--sidebar-item-background) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-[current=page]:bg-(--sidebar-item-background) aria-[current=location]:bg-(--sidebar-item-background) md:min-h-8 md:px-[13px]";
 
 const menuIconClass = "size-[17px] shrink-0 text-muted";
 const sidebarLabelClass = "shrink-0 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:md:transition-opacity motion-safe:md:duration-150";
@@ -120,7 +120,7 @@ export function DashboardSidebar({
   return (
     <aside
       data-collapsed={collapsed}
-      className={`group/sidebar border-b border-border bg-surface-secondary px-3 py-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:self-start md:overflow-hidden md:border-r md:border-b-0 md:px-2.5 md:pt-4 md:pb-2.5 md:whitespace-nowrap motion-safe:md:transition-[width] motion-safe:md:duration-[220ms] motion-safe:md:ease-in-out ${collapsed ? "md:w-16" : "md:w-[275px]"}`}
+      className={`group/sidebar border-b border-border bg-(--sidebar-background) px-3 py-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:self-start md:overflow-hidden md:border-r md:border-b-0 md:px-2.5 md:pt-4 md:pb-2.5 md:whitespace-nowrap motion-safe:md:transition-[width] motion-safe:md:duration-[220ms] motion-safe:md:ease-in-out ${collapsed ? "md:w-16" : "md:w-[275px]"}`}
     >
       <div className="relative flex items-center justify-between md:mb-2.5 md:shrink-0 md:justify-end md:pe-1.5">
         <div className={`${sidebarLabelClass} md:pointer-events-none md:absolute md:left-1.5`}>
@@ -134,7 +134,7 @@ export function DashboardSidebar({
             aria-label={collapseLabel}
             aria-expanded={!collapsed}
             aria-controls="dashboard-navigation"
-            className="relative hidden shrink-0 text-muted md:inline-flex"
+            className="relative hidden shrink-0 text-muted [--button-bg-hover:var(--sidebar-item-background)] md:inline-flex"
             onPress={() => onCollapsedChange(!collapsed)}
           >
             <CollapseIcon aria-hidden="true" className="size-[17px]" strokeWidth={1.75} />
@@ -146,7 +146,7 @@ export function DashboardSidebar({
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
           aria-controls="dashboard-navigation"
-          className="md:hidden"
+          className="[--button-bg-hover:var(--sidebar-item-background)] md:hidden"
           onPress={() => {
             if (!menuOpen && collapsed) onCollapsedChange(false);
             setMenuOpen(!menuOpen);

@@ -46,7 +46,7 @@ export function SidebarChats({
               variant="ghost"
               size="sm"
               aria-label="Chats"
-              className="w-full justify-start gap-2.5 overflow-hidden px-2.5 text-sm font-medium text-foreground md:px-[13px]"
+              className="w-full justify-start gap-2.5 overflow-hidden px-2.5 text-sm font-medium text-foreground [--button-bg-hover:var(--sidebar-item-background)] md:px-[13px]"
             >
               {collapsed ? (
                 <MessagesSquare aria-hidden="true" className="size-[17px] shrink-0" strokeWidth={1.75} />
@@ -80,13 +80,13 @@ export function SidebarChats({
                 <li
                   key={id}
                   data-active={pathname === agentPath && conversation?.id === id}
-                  className="group/chat flex min-w-0 items-center rounded-lg hover:bg-surface-tertiary/70 focus-within:bg-surface-tertiary/70 data-[active=true]:bg-surface-tertiary"
+                  className="group/chat flex min-w-0 items-center rounded-lg hover:bg-(--sidebar-item-background) focus-within:bg-(--sidebar-item-background) data-[active=true]:bg-(--sidebar-item-background)"
                 >
                   <Button
                     variant="ghost"
                     size="sm"
                     aria-current={pathname === agentPath && conversation?.id === id ? "page" : undefined}
-                    className="min-w-0 flex-1 justify-start gap-2.5 px-2.5 text-left text-sm font-medium text-foreground md:px-[13px]"
+                    className="min-w-0 flex-1 justify-start gap-2.5 px-2.5 text-left text-sm font-medium text-foreground [--button-bg-hover:transparent] md:px-[13px]"
                     onPress={() => openChat(id)}
                   >
                     <MessageSquare aria-hidden="true" className="size-[17px] shrink-0" strokeWidth={1.75} />

@@ -51,11 +51,11 @@ export function DashboardSearch({ compact, onNavigate }: { compact: boolean; onN
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           onClick={() => changeOpen(true)}
-          className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border border-border bg-surface-secondary px-2.5 text-[15px] font-medium text-foreground hover:bg-surface-tertiary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus md:px-3"
+          className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border border-border bg-(--search-background) px-2.5 text-[15px] font-medium text-foreground hover:bg-(--sidebar-item-background) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus md:px-3"
         >
           <Search aria-hidden="true" className="size-[17px] shrink-0" strokeWidth={1.75} />
           <span className={searchLabelClass}>Search</span>
-          <kbd aria-hidden="true" className={`${searchLabelClass} ml-auto rounded-md border border-border bg-surface-secondary px-1.5 py-0.5 text-xs leading-none`}>
+          <kbd aria-hidden="true" className={`${searchLabelClass} ml-auto rounded-md border border-border px-1.5 py-0.5 text-xs leading-none`}>
             ⌘ K
           </kbd>
         </button>
@@ -84,7 +84,7 @@ export function DashboardSearch({ compact, onNavigate }: { compact: boolean; onN
                   placeholder="Search sections…"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  className="w-full"
+                  className="w-full bg-(--search-background)"
                 />
               </form>
               {results.length === 0 ? (

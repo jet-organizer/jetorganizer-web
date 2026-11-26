@@ -186,7 +186,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
           }}
         >
           <Label className="sr-only">{`Search ${itemPlural}`}</Label>
-          <SearchField.Group className="record-table-control">
+          <SearchField.Group className="record-table-control [--field-background:var(--search-background)]">
             <SearchField.SearchIcon />
             <SearchField.Input ref={searchInput} placeholder="Search all fields..." />
             <SearchField.ClearButton />

@@ -72,7 +72,7 @@ function DashboardShellContent({ children, brandColor, logoUrl, brandName }: Das
         brandName={brandName}
       />
 
-      <div className={`min-w-0 md:col-start-2 ${isAgent ? "flex min-h-0 flex-1 flex-col" : ""}`}>
+      <div className={`min-w-0 bg-surface md:col-start-2 ${isAgent ? "flex min-h-0 flex-1 flex-col" : ""}`}>
         <header className={`flex h-[48px] shrink-0 items-center gap-3 border-b border-border bg-surface px-4 ${brandColor ? "border-t-2 border-t-accent" : ""}`}>
           <DashboardTopbarTitle pathname={pathname} isAgent={isAgent} />
           <Popover>

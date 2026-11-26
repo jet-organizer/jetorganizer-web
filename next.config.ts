@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
+const devOriginHost = process.env.NEXT_DEV_ORIGIN_HOST;
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: devOriginHost ? [devOriginHost] : [],
   redirects() {
     return [
       {
