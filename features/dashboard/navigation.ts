@@ -33,6 +33,8 @@ export const accountsPath = "/app/accounts";
 export const usersPath = "/app/accounts/users";
 export const newAircraftPath = `${aircraftPath}/new`;
 export const newAircraftTitle = "Add aircraft";
+export const newAccountPath = `${accountsPath}/new`;
+export const newAccountTitle = "Add account";
 
 export const dashboardNavigation: DashboardGroup[] = [
   {

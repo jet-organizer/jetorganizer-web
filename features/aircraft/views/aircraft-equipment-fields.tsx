@@ -13,7 +13,7 @@ import {
   transponderTypes,
   wakeTurbulenceCategories,
 } from "./aircraft-equipment-options";
-import { AircraftField, AircraftFormSection, AircraftSelect } from "./new-aircraft-fields";
+import { FormField, FormSection, FormSelect } from "@/shared/ui/form-fields";
 
 const fieldGrid = "grid gap-4 sm:grid-cols-2";
 const optionGrid = "grid gap-4 sm:grid-cols-2";
@@ -91,7 +91,7 @@ function DinghyFields({ number }: { number: number }) {
     <div className="min-w-0 space-y-2">
       <EquipmentSwitch name={`${name}.available`} label={`Dinghy ${number}`} onChange={setIsAvailable} />
       <div hidden={!isAvailable}>
-        <AircraftField
+        <FormField
           name={`${name}.capacity`}
           label={`Dinghy ${number} capacity`}
           type="number"
@@ -118,8 +118,8 @@ function DinghiesFields() {
             {[1, 2, 3, 4, 5, 6].map((number) => <DinghyFields key={number} number={number} />)}
           </div>
           <div className={fieldGrid}>
-            <AircraftSelect name="equipment.dinghiesCovered" label="Covered" options={["Yes", "No"]} />
-            <AircraftSelect name="equipment.dinghiesColor" label="Color" options={["Yellow", "Orange", "Red"]} />
+            <FormSelect name="equipment.dinghiesCovered" label="Covered" options={["Yes", "No"]} />
+            <FormSelect name="equipment.dinghiesColor" label="Color" options={["Yellow", "Orange", "Red"]} />
           </div>
         </div>
       </fieldset>
@@ -172,7 +172,7 @@ function CapabilitiesFields() {
   return (
     <div className="grid gap-4">
       <div className={fieldGrid}>
-        <AircraftSelect label="Transponder" name="equipment.transponder" options={transponderTypes} />
+        <FormSelect label="Transponder" name="equipment.transponder" options={transponderTypes} />
         <div className="self-end py-2">
           <EquipmentSwitch name="equipment.canMandate" label="Include CANMANDATE" />
         </div>
@@ -189,7 +189,7 @@ function CapabilitiesFields() {
           ))}
         </div>
         <div className="max-w-xs">
-          <AircraftField
+          <FormField
             label="Mode S hex code"
             name="equipment.modeSHexCode"
             placeholder="e.g. A1B2C3"
@@ -209,7 +209,7 @@ function CapabilitiesFields() {
       <EquipmentGroup title="ACARS and SATCOM">
         <EquipmentOptions name="equipment.acars" options={acarsEquipment} />
         <div className="max-w-xs">
-          <AircraftField label="Satellite phone number" name="equipment.satellitePhone" type="tel" />
+          <FormField label="Satellite phone number" name="equipment.satellitePhone" type="tel" />
         </div>
       </EquipmentGroup>
     </div>
@@ -230,7 +230,7 @@ export function AircraftEquipmentFields() {
   }
 
   return (
-    <AircraftFormSection title="Equipment">
+    <FormSection title="Equipment">
       <div onInvalidCapture={revealInvalidField}>
         <Accordion
           hideSeparator
@@ -240,10 +240,10 @@ export function AircraftEquipmentFields() {
         >
           <EquipmentPanel id="information" title="Aircraft information">
             <div className={fieldGrid}>
-              <AircraftField label="Basic operating weight (lb)" name="equipment.basicOperatingWeight" type="number" min={0} step={0.01} />
-              <AircraftSelect label="Type of flight" name="equipment.flightType" options={flightTypes} />
-              <AircraftSelect label="Wake turbulence category" name="equipment.wakeTurbulenceCategory" options={wakeTurbulenceCategories} />
-              <AircraftField label="SELCAL ID" name="equipment.selcalId" />
+              <FormField label="Basic operating weight (lb)" name="equipment.basicOperatingWeight" type="number" min={0} step={0.01} />
+              <FormSelect label="Type of flight" name="equipment.flightType" options={flightTypes} />
+              <FormSelect label="Wake turbulence category" name="equipment.wakeTurbulenceCategory" options={wakeTurbulenceCategories} />
+              <FormField label="SELCAL ID" name="equipment.selcalId" />
             </div>
           </EquipmentPanel>
           <EquipmentPanel id="survival" title="Survival equipment">
@@ -251,9 +251,9 @@ export function AircraftEquipmentFields() {
           </EquipmentPanel>
           <EquipmentPanel id="emergency" title="Emergency contact and aircraft operator / owner">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <AircraftField label="Operator name" name="equipment.operatorName" />
-              <AircraftField label="Contact phone" name="equipment.contactPhone" type="tel" />
-              <AircraftField label="Contact name" name="equipment.contactName" />
+              <FormField label="Operator name" name="equipment.operatorName" />
+              <FormField label="Contact phone" name="equipment.contactPhone" type="tel" />
+              <FormField label="Contact name" name="equipment.contactName" />
               <div className="sm:col-span-2 lg:col-span-3">
                 <EquipmentTextArea name="equipment.airborneContact" label="Airborne contact" placeholder="Phone number, email, or text messaging address" />
               </div>
@@ -274,6 +274,6 @@ export function AircraftEquipmentFields() {
           </EquipmentPanel>
         </Accordion>
       </div>
-    </AircraftFormSection>
+    </FormSection>
   );
 }

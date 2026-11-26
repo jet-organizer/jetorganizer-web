@@ -2,9 +2,12 @@
 
 import { Button } from "@heroui/react";
 import { Building2, CalendarDays, Mail, Plus, Radio, Tags, UserRound } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { newAccountPath } from "@/features/dashboard/navigation";
 import { useMockMode } from "@/features/settings/view-models/use-mock-mode";
 import { formatRecordDate, RecordTable, RecordTableActions } from "@/shared/ui/record-table";
-import { sampleAccounts } from "../models/account";
+import { sampleAccounts, type Account } from "../models/account";
+import { usePreviewAccounts } from "../view-models/preview-accounts";
 
 const columns = [
   { id: "company", label: "Company", icon: Building2, isRowHeader: true },
@@ -15,8 +18,14 @@ const columns = [
   { id: "status", label: "Status", icon: Radio },
 ] as const;
 
-export function AccountsTable() {
+export function AccountsTable({ accounts = [], canCreate = false, directoryUnavailable = false }: {
+  accounts?: readonly Account[];
+  canCreate?: boolean;
+  directoryUnavailable?: boolean;
+}) {
+  const router = useRouter();
   const mockMode = useMockMode();
+  const previews = usePreviewAccounts();
 
   return (
     <RecordTable
@@ -27,11 +36,18 @@ export function AccountsTable() {
       itemPlural="accounts"
       columns={columns}
       defaultSort="company"
-      rows={mockMode ? sampleAccounts : []}
+      rows={mockMode ? [...previews, ...sampleAccounts] : accounts}
       isLoading={mockMode === null}
       minWidth="57rem"
+      emptyDescription={!mockMode && directoryUnavailable ? "The accounts list is unavailable. Try reloading the page." : undefined}
       renderAddButton={(size) => (
-        <Button size={size} variant="primary" className="rounded-lg" isDisabled>
+        <Button
+          size={size}
+          variant="primary"
+          className="rounded-lg"
+          isDisabled={!mockMode && !canCreate}
+          onPress={() => router.push(newAccountPath)}
+        >
           <Plus aria-hidden="true" size={16} />
           Add new account
         </Button>

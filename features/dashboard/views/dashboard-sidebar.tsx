@@ -5,7 +5,7 @@ import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-rea
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { aircraftPath, dashboardNavigation, dashboardSettings, newAircraftPath } from "@/features/dashboard/navigation";
+import { accountsPath, aircraftPath, dashboardNavigation, dashboardSettings, newAccountPath, newAircraftPath } from "@/features/dashboard/navigation";
 import { AccountBrand } from "@/features/settings/views/account-brand";
 import { DashboardSearch } from "./dashboard-search";
 import { SidebarChats } from "./sidebar-chats";
@@ -111,7 +111,7 @@ export function DashboardSidebar({
   brandName?: string;
 }) {
   const pathname = usePathname();
-  const aircraftSection = pathname === newAircraftPath;
+  const parentPath = pathname === newAircraftPath ? aircraftPath : pathname === newAccountPath ? accountsPath : undefined;
   const [menuOpen, setMenuOpen] = useState(false);
   const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   const collapseLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
@@ -197,7 +197,7 @@ export function DashboardSidebar({
                       <SidebarTooltip enabled={collapsed} label={item.label}>
                         <Link
                           href={item.href}
-                          aria-current={pathname === item.href ? "page" : aircraftSection && item.href === aircraftPath ? "location" : undefined}
+                          aria-current={pathname === item.href ? "page" : parentPath === item.href ? "location" : undefined}
                           className={menuItemClass}
                           onNavigate={() => setMenuOpen(false)}
                         >

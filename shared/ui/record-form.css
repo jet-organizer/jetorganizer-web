@@ -1,4 +1,4 @@
-main:has(> .new-aircraft-view:not([style*="display: none"])) {
+main:has(> .record-form-view:not([style*="display: none"])) {
   max-width: none;
   margin-inline: 0;
   padding-inline: 0;

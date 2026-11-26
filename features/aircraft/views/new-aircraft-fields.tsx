@@ -2,86 +2,19 @@
 
 import {
   Calendar,
-  Card,
   DateField,
   DatePicker,
   FieldError,
-  Input,
   Label,
-  ListBox,
   Radio,
   RadioGroup,
-  Select,
-  TextField,
 } from "@heroui/react";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useState } from "react";
 import { I18nProvider } from "react-aria/I18nProvider";
+import { FormField, FormSection } from "@/shared/ui/form-fields";
 import { HexColorPicker } from "@/shared/ui/hex-color-picker";
 
-const inputClass = "min-w-0 rounded-field border border-border bg-field";
 const labelClass = "text-sm font-medium text-foreground";
-
-type AircraftFieldProps = Pick<
-  ComponentProps<typeof TextField>,
-  "name" | "type" | "isRequired" | "isDisabled" | "isReadOnly" | "defaultValue" | "value" | "onChange"
-> & {
-  label: string;
-  placeholder?: string;
-  min?: number;
-  max?: number;
-  step?: number;
-};
-
-export function AircraftField({ label, placeholder, min, max, step, ...props }: AircraftFieldProps) {
-  return (
-    <TextField
-      {...props}
-      className="min-w-0"
-      validate={props.isRequired ? (value) => value.trim() ? null : `${label} is required.` : undefined}
-    >
-      <Label className={labelClass}>{label}</Label>
-      <Input
-        className={`${inputClass} w-full`}
-        placeholder={placeholder}
-        min={min}
-        max={max}
-        step={step}
-      />
-      <FieldError />
-    </TextField>
-  );
-}
-
-type AircraftSelectProps = Pick<
-  ComponentProps<typeof Select<object, "single">>,
-  "name" | "defaultValue" | "isRequired" | "value" | "onChange"
-> & {
-  label: string;
-  options: readonly string[];
-};
-
-export function AircraftSelect({ label, options, ...props }: AircraftSelectProps) {
-  return (
-    <Select {...props} placeholder="Select an option">
-      <Label className={labelClass}>{label}</Label>
-      <Select.Trigger className={`${inputClass} w-full`}>
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
-          {options.map((option) => (
-            <ListBox.Item key={option} id={option} textValue={option}>
-              {option}
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-      <FieldError />
-    </Select>
-  );
-}
 
 export function SchedulingColorField() {
   return <HexColorPicker label="Scheduling color" name="schedulingColor" defaultColor="#000000" />;
@@ -129,17 +62,6 @@ export function MaintenanceDueDateField() {
   );
 }
 
-export function AircraftFormSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Card className="gap-0 rounded-xl border border-border p-0 shadow-none">
-      <Card.Header className="border-b border-border px-4 py-3.5 sm:px-5">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      </Card.Header>
-      <Card.Content className="px-4 py-4 sm:px-5 sm:py-5">{children}</Card.Content>
-    </Card>
-  );
-}
-
 export function LogbookNumberFields({ label, name, isDisabled }: { label: string; name: string; isDisabled: boolean }) {
   const [prefix, setPrefix] = useState("LOG");
   const [number, setNumber] = useState("1");
@@ -149,8 +71,8 @@ export function LogbookNumberFields({ label, name, isDisabled }: { label: string
     <fieldset disabled={isDisabled} className="min-w-0 space-y-3 rounded-lg border border-border px-3 pt-2 pb-3 sm:px-4">
       <legend className="px-1 text-sm font-semibold text-foreground">{label}</legend>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3">
-        <AircraftField label="Prefix" name={`${name}Prefix`} value={prefix} onChange={setPrefix} isRequired />
-        <AircraftField label="Starting number" name={`${name}Number`} type="number" min={1} value={number} onChange={setNumber} isRequired />
+        <FormField label="Prefix" name={`${name}Prefix`} value={prefix} onChange={setPrefix} isRequired />
+        <FormField label="Starting number" name={`${name}Number`} type="number" min={1} value={number} onChange={setNumber} isRequired />
       </div>
       <p className="text-xs text-muted">First entry <span className="ml-1 font-mono text-foreground">{preview}</span></p>
     </fieldset>
@@ -169,7 +91,7 @@ export function AircraftTimeFields() {
   const useDecimals = format === "Decimals";
 
   return (
-    <AircraftFormSection title="Aircraft time and cycles">
+    <FormSection title="Aircraft time and cycles">
       <RadioGroup name="timeFormat" value={format} onChange={setFormat} isRequired>
         <Label className={labelClass}>Time format</Label>
         <div className="flex flex-wrap gap-4">
@@ -190,18 +112,18 @@ export function AircraftTimeFields() {
             <div className="grid gap-3">
               <div hidden={useDecimals}>
                 <div className="grid grid-cols-2 gap-2">
-                  <AircraftField label="Hours" name={`${name}Hours`} type="number" min={0} defaultValue="0" isDisabled={useDecimals} />
-                  <AircraftField label="Minutes" name={`${name}Minutes`} type="number" min={0} max={59} defaultValue="0" isDisabled={useDecimals} />
+                  <FormField label="Hours" name={`${name}Hours`} type="number" min={0} defaultValue="0" isDisabled={useDecimals} />
+                  <FormField label="Minutes" name={`${name}Minutes`} type="number" min={0} max={59} defaultValue="0" isDisabled={useDecimals} />
                 </div>
               </div>
               <div hidden={!useDecimals}>
-                <AircraftField label="Total hours" name={`${name}DecimalHours`} type="number" min={0} step={0.01} defaultValue="0" isDisabled={!useDecimals} />
+                <FormField label="Total hours" name={`${name}DecimalHours`} type="number" min={0} step={0.01} defaultValue="0" isDisabled={!useDecimals} />
               </div>
-              <AircraftField label={countLabel} name={`${name}Cycles`} type="number" min={0} />
+              <FormField label={countLabel} name={`${name}Cycles`} type="number" min={0} />
             </div>
           </fieldset>
         ))}
       </div>
-    </AircraftFormSection>
+    </FormSection>
   );
 }

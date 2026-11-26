@@ -1,9 +1,9 @@
-type Account = {
+export type Account = {
   id: string;
   company: string;
   contactName: string;
   email: string;
-  accountType: "Company" | "Person";
+  accountType: "Company" | "Person" | "—";
   createdAt: string;
   status: "Active" | "Inactive";
 };

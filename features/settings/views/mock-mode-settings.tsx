@@ -15,7 +15,7 @@ export function MockModeSettings() {
           </Switch.Control>
           <Switch.Content>
             <Label>Mock mode</Label>
-            <Description>Show sample aircraft. Turn this off to preview an empty fleet.</Description>
+            <Description>Show sample records and save new accounts for this browser session.</Description>
           </Switch.Content>
         </Switch>
       </Card.Content>

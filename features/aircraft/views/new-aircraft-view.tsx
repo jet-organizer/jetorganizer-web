@@ -5,20 +5,18 @@ import { Plane } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type SyntheticEvent } from "react";
 import { aircraftPath, newAircraftTitle } from "@/features/dashboard/navigation";
+import { FormField, FormSection, FormSelect } from "@/shared/ui/form-fields";
+import "@/shared/ui/record-form.css";
 import { savePreviewAircraft } from "../view-models/preview-aircraft";
 import { AircraftEquipmentFields } from "./aircraft-equipment-fields";
 import { AircraftTypeSearch } from "./aircraft-type-search";
 import { HomeBaseSearch } from "./home-base-search";
 import {
-  AircraftField,
-  AircraftFormSection,
-  AircraftSelect,
   AircraftTimeFields,
   LogbookNumberFields,
   MaintenanceDueDateField,
   SchedulingColorField,
 } from "./new-aircraft-fields";
-import "./new-aircraft-view.css";
 
 const primaryButtonClass = "rounded-lg";
 const fieldGrid = "grid gap-4 sm:grid-cols-2";
@@ -58,49 +56,49 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
   }
 
   return (
-    <section aria-labelledby="new-aircraft-heading" className="new-aircraft-view text-foreground">
+    <section aria-labelledby="new-aircraft-heading" className="record-form-view text-foreground">
       <header className={`${formWidth} mb-6`}>
         <h1 id="new-aircraft-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">{newAircraftTitle}</h1>
       </header>
 
       <Form className="flex flex-col gap-4" onSubmit={reviewAircraft}>
         <div className={`${formWidth} flex flex-col gap-4`}>
-          <AircraftFormSection title="Aircraft information">
+          <FormSection title="Aircraft information">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <AircraftTypeSearch aircraftTypes={aircraftTypes} query={aircraftTypeQuery} onQueryChange={setAircraftTypeQuery} />
-              <AircraftField label="Aircraft registration" name="registration" placeholder="e.g. N123AB" isRequired />
-              <AircraftField label="Serial number" name="serialNumber" />
-              <AircraftField label="Aircraft owner" name="owner" isRequired />
+              <FormField label="Aircraft registration" name="registration" placeholder="e.g. N123AB" isRequired />
+              <FormField label="Serial number" name="serialNumber" />
+              <FormField label="Aircraft owner" name="owner" isRequired />
               <HomeBaseSearch />
-              <AircraftField label="Number of seats" name="seats" type="number" min={0} defaultValue="0" />
-              <AircraftField label="Account" name="account" defaultValue="Local preview" isReadOnly />
+              <FormField label="Number of seats" name="seats" type="number" min={0} defaultValue="0" />
+              <FormField label="Account" name="account" defaultValue="Local preview" isReadOnly />
               <SchedulingColorField />
             </div>
-          </AircraftFormSection>
+          </FormSection>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <AircraftFormSection title="Fuel">
+            <FormSection title="Fuel">
               <div className={fieldGrid}>
-                <AircraftSelect label="Fuel unit" name="fuelUnit" options={["LB", "KG"]} isRequired />
-                <AircraftField label="Current fuel on board" name="fuelOnBoard" type="number" min={0} step={0.01} />
-                <AircraftField label="Unit price per gallon (USD)" name="fuelUnitPrice" type="number" min={0} step={0.01} />
-                <AircraftField label="Fuel correction high" name="fuelCorrectionHigh" type="number" min={0} defaultValue="200" />
+                <FormSelect label="Fuel unit" name="fuelUnit" options={["LB", "KG"]} isRequired />
+                <FormField label="Current fuel on board" name="fuelOnBoard" type="number" min={0} step={0.01} />
+                <FormField label="Unit price per gallon (USD)" name="fuelUnitPrice" type="number" min={0} step={0.01} />
+                <FormField label="Fuel correction high" name="fuelCorrectionHigh" type="number" min={0} defaultValue="200" />
               </div>
-            </AircraftFormSection>
+            </FormSection>
 
-            <AircraftFormSection title="Maintenance">
+            <FormSection title="Maintenance">
               <div className={fieldGrid}>
-                <AircraftField label="Maintenance tracking email" name="maintenanceEmail" type="email" placeholder="name@example.com" isRequired />
-                <AircraftField label="Additional tracking email" name="additionalMaintenanceEmail" type="email" />
-                <AircraftField label="Maintenance contract" name="maintenanceContract" isRequired />
+                <FormField label="Maintenance tracking email" name="maintenanceEmail" type="email" placeholder="name@example.com" isRequired />
+                <FormField label="Additional tracking email" name="additionalMaintenanceEmail" type="email" />
+                <FormField label="Maintenance contract" name="maintenanceContract" isRequired />
                 <MaintenanceDueDateField />
               </div>
-            </AircraftFormSection>
+            </FormSection>
           </div>
 
-          <AircraftFormSection title="Logbooks">
+          <FormSection title="Logbooks">
             <div className="max-w-xs">
-              <AircraftSelect
+              <FormSelect
                 label="Use JetOrganizer aircraft logbook"
                 name="useAircraftLogbook"
                 options={["Yes", "No"]}
@@ -114,7 +112,7 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
                 <LogbookNumberFields label="Maintenance logbook" name="maintenanceLogbook" isDisabled={!usesAircraftLogbook} />
               </div>
             </div>
-          </AircraftFormSection>
+          </FormSection>
 
           <AircraftTimeFields />
           <fieldset hidden={!hasAircraftType} disabled={!hasAircraftType} className="min-w-0">

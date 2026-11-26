@@ -6,26 +6,29 @@ import { usePathname } from "next/navigation";
 import { Suspense, useState, type CSSProperties, type ReactNode } from "react";
 import { agentPath } from "@/features/agent/models/conversation";
 import { AgentChatProvider } from "@/features/agent/view-models/agent-chat";
-import { aircraftPath, dashboardLinks, newAircraftPath, newAircraftTitle } from "@/features/dashboard/navigation";
+import { accountsPath, aircraftPath, dashboardLinks, newAccountPath, newAccountTitle, newAircraftPath, newAircraftTitle } from "@/features/dashboard/navigation";
 import { DashboardSidebar } from "./dashboard-sidebar";
 
 function DashboardTopbarTitle({ pathname, isAgent }: { pathname: string; isAgent: boolean }) {
-  const sectionPath = pathname === newAircraftPath ? aircraftPath : pathname;
+  const parent = pathname === newAircraftPath ? { path: aircraftPath, title: newAircraftTitle }
+    : pathname === newAccountPath ? { path: accountsPath, title: newAccountTitle }
+    : null;
+  const sectionPath = parent?.path ?? pathname;
   const section = dashboardLinks.find(({ href }) => href === sectionPath);
   const Icon = isAgent ? Bot : section?.icon ?? House;
   const title = isAgent ? "Agent" : section?.title ?? section?.label ?? "Home";
 
-  if (pathname === newAircraftPath) {
+  if (parent) {
     return (
       <nav aria-label="Breadcrumb">
         <Breadcrumbs>
-          <Breadcrumbs.Item href={aircraftPath}>
+          <Breadcrumbs.Item href={parent.path}>
             <span className="inline-flex items-center gap-2">
               <Icon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
               {title}
             </span>
           </Breadcrumbs.Item>
-          <Breadcrumbs.Item>{newAircraftTitle}</Breadcrumbs.Item>
+          <Breadcrumbs.Item>{parent.title}</Breadcrumbs.Item>
         </Breadcrumbs>
       </nav>
     );
