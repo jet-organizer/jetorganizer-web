@@ -12,8 +12,16 @@ export type Access = {
   account: string;
   isAccount: boolean;
   planes: Plane[];
-  crew: { id: string; name: string; owner: string | null; roles: string[] }[];
+  crew: { id: string; name: string; owner: string | null; roles: string[]; aircraft: string[] | null }[];
 };
+
+export function crewForPlane(crew: Access["crew"], plane?: Plane) {
+  if (!plane) return [];
+  return crew.filter(member =>
+    (!member.owner || member.owner === plane.owner) &&
+    (member.aircraft === null || member.aircraft?.includes(plane.id)),
+  );
+}
 export type FileData = { name: string; data: string };
 export type Passenger = {
   email: string;
@@ -41,7 +49,7 @@ export type Leg = Timing & {
   passengers: Passenger[];
   requirements: Requirement[];
 };
-export type Flight = { trip: string; crew: string[]; legs: Leg[] };
+export type Flight = { trip: string; crew: string[]; pic?: string | null; sic?: string | null; legs: Leg[] };
 export type Maintenance = {
   title: string;
   start: string;
@@ -171,6 +179,9 @@ export function validate(payload: Payload) {
       return "Enter a title, start date and work scope of at least one day.";
     if ([payload.details.before, payload.details.after].some(v => v && !/^\d+$/.test(v))) return "Check the scheduling window.";
   } else {
+    const { crew, pic, sic } = payload.details;
+    if ((pic && !crew.includes(pic)) || (sic && !crew.includes(sic)) || (pic && pic === sic))
+      return "Select different crew members for PIC and SIC.";
     for (const [i, leg] of payload.details.legs.entries()) {
       const issue = legIssue(leg, payload.details.legs[i - 1]);
       if (issue) return `Leg ${i + 1} · ${issue}`;

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getScheduleSession } from "./access";
+import type { CurrencyReport } from "./currency";
 import {
   conflictingEvents,
   maintenanceEnd,
@@ -96,4 +97,13 @@ export async function loadConflictPage(
   )
     return null;
   return readConflicts(session, plane, id, kind, start, end);
+}
+
+export async function checkLandingCurrency(plane: string, pilots: string[], days: string[]): Promise<CurrencyReport | null> {
+  if (!Array.isArray(pilots) || !pilots.length || pilots.length > 2 ||
+    !Array.isArray(days) || !days.length || days.length > 10 || !days.every(validDate)) return null;
+  const session = await getScheduleSession();
+  if (!session) return null;
+  const { data, error } = await session.client.rpc("landing_currency", { plane_id: plane, pilots, days });
+  return error ? null : data;
 }

@@ -6,6 +6,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { FormSelect } from "@/shared/ui/form-fields";
 import { changeEvent } from "../models/actions";
 import {
+  crewForPlane,
   itinerarySummary,
   format,
   maintenanceEnd,
@@ -91,15 +92,16 @@ export function EventDialog({ preview, access, initial, date, preferred, initial
       return;
     }
     const next = access.planes.find((p) => p.id === nextPlane);
+    const eligible = new Set(crewForPlane(access.crew, next).map(member => member.id));
     const differentOwner = (aircraft?.owner ?? owner) !== (next?.owner ?? nextOwner);
     function apply() {
       setOwner(nextOwner);
       setPlane(nextPlane);
       setFlight({
         ...flight,
-        crew: flight.crew.filter((id) =>
-          access.crew.some((c) => c.id === id && (!c.owner || c.owner === next?.owner)),
-        ),
+        crew: flight.crew.filter(id => eligible.has(id)),
+        pic: flight.pic && eligible.has(flight.pic) ? flight.pic : null,
+        sic: flight.sic && eligible.has(flight.sic) ? flight.sic : null,
       });
       setError("");
     }
@@ -243,7 +245,7 @@ export function EventDialog({ preview, access, initial, date, preferred, initial
                       preview={preview}
                       flight={flight}
                       attempted={attempted}
-                      crew={access.crew.filter((c) => !c.owner || c.owner === aircraft?.owner)}
+                      crew={crewForPlane(access.crew, aircraft)}
                       change={(next) => {
                         setFlight(next);
                         setError("");

@@ -6,6 +6,7 @@ import { usersPath } from "@/features/dashboard/navigation";
 import { getSupabaseConfig } from "@/shared/supabase/config";
 import { getDirectorySession } from "./access";
 import { readUser } from "./directory";
+import { readActivity, type ActivityOperation, type ActivityRecord } from "./pilot-activity";
 
 const denied = "You don’t have permission to make this change.";
 const duplicate = "This email is already registered or has an invitation in progress.";
@@ -14,6 +15,9 @@ const unavailable = "Invitations are unavailable. Contact your administrator.";
 function failure(code?: string) {
   switch (code) {
     case "J1801": return "Keep at least one active superadmin with access to Users in this organization.";
+    case "J1802": return "An aircraft is no longer available for this user. Reload the directory and check the selection.";
+    case "J1803": return "Select at least one valid aircraft type rating from the catalog.";
+    case "J1804": return "Each assigned aircraft must match one of the pilot’s type ratings.";
     case "23505": case "email_exists": case "user_already_exists": return duplicate;
     case "40001": return "This user changed. Reload the page before trying again.";
     case "42501": return denied;
@@ -63,6 +67,7 @@ export async function changeUser(operation: "invite" | "edit" | "delete", form: 
       const message = await invite(actor.id, input.email, input.details);
       if (message) return message;
       revalidatePath(usersPath);
+      revalidatePath("/app/scheduling");
       return null;
     }
     details = input.details;
@@ -73,4 +78,30 @@ export async function changeUser(operation: "invite" | "edit" | "delete", form: 
   if (error) return failure(error.code);
   revalidatePath("/app", "layout");
   return null;
+}
+
+export async function manageActivity(
+  target: string, operation: ActivityOperation, record?: Pick<ActivityRecord, "id" | "revision">, form?: FormData,
+): Promise<{ rows: ActivityRecord[] } | { error: string }> {
+  const session = await getDirectorySession();
+  if (!session || !["admin", "superadmin"].includes(session.actor.level)) return { error: denied };
+  let payload = null;
+  if (operation === "create" || operation === "edit") {
+    if (!form) return { error: "Enter the activity details." };
+    const result = readActivity(form, new Date().toISOString().slice(0, 10));
+    if ("error" in result) return result;
+    payload = result.data;
+  }
+  const { data, error } = await session.client.rpc("manage_pilot_activity", {
+    target, operation, record_id: record?.id ?? null, expected_revision: record?.revision ?? null, payload,
+  });
+  if (error) {
+    if (error.code === "23505") return { error: "Activity already exists for this date, type and source. Edit the existing totals." };
+    if (error.code === "40001") return { error: "This entry changed. Reopen pilot activity before trying again." };
+    if (error.code === "23503") return { error: "Choose an aircraft type from the catalog." };
+    if (error.code === "42501") return { error: denied };
+    return { error: "Unable to access pilot activity. Check the details and try again." };
+  }
+  if (operation !== "list") revalidatePath("/app/scheduling");
+  return { rows: data };
 }

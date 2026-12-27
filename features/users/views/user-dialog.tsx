@@ -4,7 +4,9 @@ import { Button, Checkbox, Form, Modal } from "@heroui/react";
 import { useState, type SyntheticEvent } from "react";
 import { FormField, FormSelect } from "@/shared/ui/form-fields";
 import { changeUser } from "../models/actions";
-import { readUser, targetTypes, typeLabels, type Access, type Directory, type Profile, type UserType } from "../models/directory";
+import { pilotFleet, ratedAircraft, readUser, targetTypes, typeLabels, type Access, type Directory, type Profile, type UserType } from "../models/directory";
+import { PilotAircraft } from "./pilot-aircraft";
+import { PilotRatings } from "./pilot-ratings";
 
 export type DialogState = { operation: "invite"; profile?: never } | { operation: "edit" | "delete"; profile: Profile };
 
@@ -16,14 +18,34 @@ type Props = {
 };
 
 export function UserDialog({ state: { operation, profile }, actor, directory, close }: Props) {
-  const [type, setType] = useState<UserType>(actor.type);
+  const [type, setType] = useState<UserType>(profile?.type ?? actor.type);
+  const [organization, setOrganization] = useState("");
+  const [pilot, setPilot] = useState(profile?.codes.includes("pilot") ?? false);
+  const [ratings, setRatings] = useState<string[]>(profile?.ratings ?? []);
+  const [assigned, setAssigned] = useState<string[]>(profile?.aircraft ?? []);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const account = profile?.account ?? actor.account ?? organization;
+  const owner = type === "aircraft_owner" ? profile?.owner ?? actor.owner ?? organization : null;
+  const fleet = pilotFleet(directory.aircraft, account, owner);
+  const { eligible, selected, removed } = ratedAircraft(fleet, pilot ? ratings : [], assigned);
+  const removedRegistrations = fleet
+    .filter(plane => profile?.aircraft.includes(plane.id) && (!pilot || !ratings.includes(plane.type)))
+    .map(plane => plane.registration);
   const deleting = operation === "delete";
   const editing = operation === "edit";
   const types = targetTypes(actor.type);
   const blocked = !profile && ((type === "account" && actor.type === "jetorg" && !Object.keys(directory.accounts).length)
     || (type === "aircraft_owner" && actor.type === "account" && !Object.keys(directory.owners).length));
+  const showRatings = pilot && type !== "jetorg" && !blocked;
+
+  function changeOrganization(id: string, nextType = type) {
+    if (id === organization && type === nextType) return;
+    setType(nextType);
+    setOrganization(id);
+    setAssigned([]);
+    setError("");
+  }
 
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,6 +57,10 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
     }
     if (!deleting) {
       form.set("type", type);
+      if (pilot && type !== "jetorg") {
+        ratings.forEach(code => form.append("ratings", code));
+        selected.forEach(id => form.append("aircraft", id));
+      }
       const result = readUser(form, actor, editing);
       if (result.error) return setError(result.error);
     }
@@ -63,7 +89,7 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
               {deleting ? (
                 <p className="wrap-anywhere text-sm text-muted">
                   Permanently delete <strong className="text-foreground">{profile.name}</strong> ({profile.email})
-                  from {profile.organization}? This removes their sign-in, crew documents and attachments. This action cannot be undone.
+                  from {profile.organization}? This removes their sign-in, pilot activity, crew documents and attachments. This action cannot be undone.
                 </p>
               ) : (
                 <>
@@ -81,12 +107,16 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                     ) : (
                       <>
                         {types.length > 1 ? <FormSelect label="User type" options={types} optionLabels={typeLabels}
-                          value={type} onChange={value => { if (value) setType(value as UserType); setError(""); }} isRequired />
+                          value={type} onChange={value => {
+                            if (value && value !== type) changeOrganization("", value as UserType);
+                          }} isRequired />
                           : <FormField label="User type" value={typeLabels[type]} isReadOnly />}
                         {!blocked && type === "account" && actor.type === "jetorg" &&
-                          <FormSelect label="Account" name="account" options={Object.keys(directory.accounts)} optionLabels={directory.accounts} isRequired />}
+                          <FormSelect label="Account" name="account" options={Object.keys(directory.accounts)} optionLabels={directory.accounts}
+                            value={organization || null} onChange={id => changeOrganization(String(id ?? ""))} isRequired />}
                         {!blocked && type === "aircraft_owner" && actor.type === "account" &&
-                          <FormSelect label="Aircraft owner" name="owner" options={Object.keys(directory.owners)} optionLabels={directory.owners} isRequired />}
+                          <FormSelect label="Aircraft owner" name="owner" options={Object.keys(directory.owners)} optionLabels={directory.owners}
+                            value={organization || null} onChange={id => changeOrganization(String(id ?? ""))} isRequired />}
                       </>
                     )}
                   </div>
@@ -97,7 +127,8 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                     <legend className="pr-2 text-sm font-medium">Roles</legend>
                     <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
                       {Object.entries(directory.roles).filter(([code]) => actor.level === "superadmin" || code !== "superadmin").map(([code, name]) => (
-                        <Checkbox key={code} name="codes" value={code} defaultSelected={profile?.codes.includes(code)}>
+                        <Checkbox key={code} name="codes" value={code} defaultSelected={profile?.codes.includes(code)}
+                          onChange={code === "pilot" ? checked => { setPilot(checked); setError(""); } : undefined}>
                           <Checkbox.Content className="gap-2 text-sm">
                             <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
                             {name}
@@ -106,6 +137,22 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                       ))}
                     </div>
                   </fieldset>
+                  {showRatings && (
+                    <PilotRatings key={type + organization} catalog={directory.aircraftTypes} fleet={fleet}
+                      ratings={ratings} change={next => { setRatings(next); setError(""); }} />
+                  )}
+                  {((!pilot && !!profile?.ratings.length) || !!removedRegistrations.length) && (
+                    <p role="status" className="my-2 rounded-lg border border-border bg-default/40 p-3 text-sm wrap-anywhere">
+                      {!pilot && "Removing the Pilot role clears all type ratings. "}
+                      {!!removedRegistrations.length && <>Saving will unassign <strong>{removedRegistrations.join(", ")}</strong>. </>}
+                      Saved flights will keep their crew.
+                    </p>
+                  )}
+                  {showRatings && !!ratings.length && (
+                    <PilotAircraft key={type + organization + ratings.join(",")} fleet={eligible}
+                      needsOrganization={!account || owner === ""} selected={selected}
+                      change={ids => setAssigned([...ids, ...removed.map(plane => plane.id)])} />
+                  )}
                 </>
               )}
               {error && <p role="alert" className="text-sm text-danger">{error}</p>}

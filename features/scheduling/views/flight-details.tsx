@@ -12,6 +12,7 @@ import {
   type Passenger,
 } from "../models/calendar";
 import { Attachments } from "./attachments";
+import { LandingCurrency } from "./landing-currency";
 import { Section } from "./event-controls";
 
 export type Segment = { index: number; stay: boolean };
@@ -99,11 +100,15 @@ function shortDate(date: string) {
 
 export function FlightDetails({
   flight,
+  plane,
+  preview,
   crew,
   selected,
   select,
 }: {
   flight: Flight;
+  plane: string;
+  preview: boolean;
   crew: Access["crew"];
   selected: Segment;
   select: (segment: Segment) => void;
@@ -183,11 +188,12 @@ export function FlightDetails({
           return (
             <div key={id} className="flex justify-between gap-4">
               <span>{member?.name ?? "Crew member unavailable"}</span>
-              <span className="text-right text-(--home-secondary)">{member?.roles.join(", ")}</span>
+              <span className="text-right text-(--home-secondary)">{flight.pic === id ? "PIC" : flight.sic === id ? "SIC" : member?.roles.join(", ")}</span>
             </div>
           );
         })}
       </section>
+      <LandingCurrency flight={flight} plane={plane} preview={preview} crew={crew} />
       {selected.stay ? (
         <div className="border-t border-separator pt-4">
           <h4 className="font-medium">Located at {airportCode(legs[selected.index].to)}</h4>

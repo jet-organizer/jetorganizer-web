@@ -18,14 +18,41 @@ export type Profile = Omit<Access, "level"> & {
   phone: string;
   organization: string;
   codes: string[];
+  ratings: string[];
+  aircraft: string[];
   status: "active" | "inactive";
   pending: boolean;
   revision: string;
   createdAt: string;
 };
 
+export type DirectoryAircraft = {
+  id: string;
+  registration: string;
+  type: string;
+  account: string;
+  owner: string;
+  ownerName: string;
+};
+
+export function pilotFleet(aircraft: DirectoryAircraft[], account: string | null, owner: string | null) {
+  return aircraft.filter(plane => plane.account === account && (owner === null || plane.owner === owner));
+}
+
+// Keep unmatched selections in the draft so restoring a rating also restores its registrations.
+export function ratedAircraft(fleet: DirectoryAircraft[], ratings: string[], assigned: string[]) {
+  const types = new Set(ratings);
+  const ids = new Set(assigned);
+  const eligible = fleet.filter(plane => types.has(plane.type));
+  const selected = eligible.filter(plane => ids.has(plane.id)).map(plane => plane.id);
+  const removed = fleet.filter(plane => ids.has(plane.id) && !types.has(plane.type));
+  return { eligible, selected, removed };
+}
+
 export type Directory = {
   rows: Profile[];
+  aircraftTypes: string[];
+  aircraft: DirectoryAircraft[];
   roles: Record<string, string>;
   accounts: Record<string, string>;
   owners: Record<string, string>;
@@ -44,6 +71,8 @@ export function readUser(form: FormData, actor: Access, editing: boolean) {
   const email = field("email").toLowerCase();
   const phone = parsePhoneNumberFromString(field("phone"), { defaultCountry: "US", extract: false });
   const codes = form.getAll("codes").map(String);
+  const ratings = form.getAll("ratings").map(String);
+  const aircraft = form.getAll("aircraft").map(String);
   const status = editing ? field("status") : "active";
   const type = field("type") as UserType;
   const account = actor.account ?? (type === "account" ? field("account") : null);
@@ -53,6 +82,17 @@ export function readUser(form: FormData, actor: Access, editing: boolean) {
   if (!editing && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)) return { error: "Enter a valid email address." };
   if (!phone?.isValid() || phone.ext) return { error: "Enter a valid phone number, including the country code for numbers outside the U.S." };
   if (!codes.length) return { error: "Select at least one role." };
+  const pilot = codes.includes("pilot") && type !== "jetorg";
+  if (pilot && !ratings.length) return { error: "Select at least one aircraft type rating for this pilot." };
+  if (ratings.length && (!pilot || new Set(ratings).size !== ratings.length ||
+    ratings.some(code => !/^[A-Z0-9]{2,4}$/.test(code)))) {
+    return { error: "Choose distinct aircraft type ratings from the catalog." };
+  }
+  if (aircraft.length && (!pilot ||
+    new Set(aircraft).size !== aircraft.length ||
+    aircraft.some(id => !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)))) {
+    return { error: "Choose valid aircraft for this pilot." };
+  }
   if (actor.level !== "superadmin" && (actor.level !== "admin" || codes.includes("superadmin"))) return { error: "You cannot assign these roles." };
   if (!editing && (!targetTypes(actor.type).includes(type) || (type !== "jetorg" && !account) || (type === "aircraft_owner" && !owner))) {
     return { error: "Choose a valid user type and organization." };
@@ -60,6 +100,6 @@ export function readUser(form: FormData, actor: Access, editing: boolean) {
   if (status !== "active" && status !== "inactive") return { error: "Choose a valid status." };
   return { email, details: {
     first, last, phone: phone.number, country: "+" + phone.countryCallingCode, national: phone.nationalNumber,
-    codes, status, ...(editing ? {} : { type, account, owner }),
+    codes, ratings, aircraft, status, ...(editing ? {} : { type, account, owner }),
   } };
 }

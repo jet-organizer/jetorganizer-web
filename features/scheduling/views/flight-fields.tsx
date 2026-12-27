@@ -3,6 +3,7 @@ import { parseTime } from "@internationalized/date";
 import { ArrowLeftRight, MapPin, Plus, UsersRound } from "lucide-react";
 import { Fragment, useState } from "react";
 import { AirportSearch } from "@/features/aircraft/views/home-base-search";
+import { FormSelect } from "@/shared/ui/form-fields";
 import { RecordDateField } from "@/shared/ui/record-date-field";
 import {
   airportCode,
@@ -19,20 +20,27 @@ import {
   type Flight,
   type Leg,
 } from "../models/calendar";
+import { assignPosition } from "../models/currency";
 import { Choices, Problem, Section } from "./event-controls";
+import { LandingCurrency } from "./landing-currency";
 import { LegDetails } from "./leg-details";
 
 function Crew({
+  plane,
   options,
-  selected,
+  flight,
   change,
 }: {
+  plane: string;
   options: Access["crew"];
-  selected: string[];
-  change: (ids: string[]) => void;
+  flight: Flight;
+  change: (next: Flight) => void;
 }) {
   const [term, setTerm] = useState("");
-  const matches = options.filter((c) =>
+  const selected = flight.crew;
+  const pilots = options.filter(c => c.aircraft !== null);
+  const additional = options.filter(c => c.id !== flight.pic && c.id !== flight.sic);
+  const matches = additional.filter((c) =>
     [c.name, ...c.roles].join(" ").toLowerCase().includes(term.trim().toLowerCase()),
   );
   const names = options.filter((c) => selected.includes(c.id)).map((c) => c.name);
@@ -49,9 +57,24 @@ function Crew({
       {names.length < selected.length && (
         <p className="text-xs text-muted">Existing assignments outside your crew list will be preserved.</p>
       )}
-      {options.length > 0 && (
+      {!!plane && (pilots.length || flight.pic || flight.sic) ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(["pic", "sic"] as const).map(seat => {
+            const current = flight[seat];
+            const other = flight[seat === "pic" ? "sic" : "pic"];
+            const choices = pilots.filter(p => p.id !== other);
+            const labels = Object.fromEntries(choices.map(p => [p.id, p.name]));
+            if (current && !labels[current]) labels[current] = "Existing pilot unavailable";
+            return <FormSelect key={seat} label={seat === "pic" ? "Pilot in command (PIC)" : "Second in command (SIC)"}
+              options={["none", ...Object.keys(labels)]} optionLabels={{ none: "Unassigned", ...labels }}
+              value={current ?? "none"}
+              onChange={key => { if (key) change(assignPosition(flight, seat, key === "none" ? null : String(key))); }} />;
+          })}
+        </div>
+      ) : plane && <p className="text-sm text-muted">No pilots assigned to this aircraft.</p>}
+      {additional.length > 0 && (
         <SearchField variant="secondary" value={term} onChange={setTerm} aria-label="Search crew">
-          <Label className="sr-only">Search crew</Label>
+          <Label>Additional crew</Label>
           <SearchField.Group className="rounded-field border border-border bg-field shadow-none">
             <SearchField.SearchIcon />
             <SearchField.Input className="min-w-0 flex-1" placeholder="Search by name or role" />
@@ -60,16 +83,17 @@ function Crew({
         </SearchField>
       )}
       <div className="grid max-h-48 gap-2 overflow-y-auto p-1 sm:grid-cols-2">
-        {!matches.length && (
+        {!matches.length && (!plane || !!additional.length) && (
           <span className="text-sm text-muted">
-            {options.length ? "No matching crew members." : "No available crew members."}
+            {!plane ? "Choose an aircraft to see available crew." :
+              options.length ? "No matching crew members." : "No available crew members for this aircraft."}
           </span>
         )}
         {matches.map((c) => (
           <Checkbox
             key={c.id}
             isSelected={selected.includes(c.id)}
-            onChange={(checked) => change(checked ? [...selected, c.id] : selected.filter((id) => id !== c.id))}
+            onChange={(checked) => change({ ...flight, crew: checked ? [...selected, c.id] : selected.filter((id) => id !== c.id) })}
           >
             <Checkbox.Content className="gap-2 text-sm">
               <Checkbox.Control>
@@ -268,7 +292,8 @@ export function FlightFields({ preview, flight, initialLeg = 0, plane, crew, cha
           </Button>
         )}
       </div>
-      <Crew options={crew} selected={flight.crew} change={(ids) => change({ ...flight, crew: ids })} />
+      <Crew key={plane} plane={plane} options={crew} flight={flight} change={change} />
+      <LandingCurrency plane={plane} preview={preview} flight={flight} crew={crew} />
     </>
   );
 }

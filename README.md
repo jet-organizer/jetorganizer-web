@@ -36,6 +36,26 @@ The directory uses authenticated RPCs. JetOrg can see all organizations, Account
 
 Run `node --test tests/*.test.mjs` for application tests and run `supabase/tests/users.sql` on an isolated migrated database for authorization, invitation and persistence checks. The SQL test rolls back all fixtures.
 
+## Pilot type ratings and aircraft
+
+With mock mode off, open **Users → Invite user** or **Users → Actions → Edit**. Select **Pilot** and add at least one **Aircraft type rating** for an Account or Aircraft Owner pilot. The picker suggests types from the fleet and searches the full catalog. A rating can be saved without assigning any aircraft.
+
+Choose matching registrations under **Pilot aircraft**. Directory administrators can assign an Account pilot across the account's fleet. An Aircraft Owner pilot can only be assigned to that owner's aircraft. Removing a rating previews the registrations that will be unassigned on save. Adding it back before saving restores the draft selection. Removing the Pilot role clears both ratings and assignments.
+
+Scheduling requires both the type rating and the specific registration for new pilot selections. An owner can select an assigned Account pilot without gaining directory access to that profile. Saved flights retain their crew after revocation. On databases with existing assignments, enter verified ratings before scheduling those pilots. The migration does not infer qualifications from registrations. Default aircraft and landing currency remain separate.
+
+Run `supabase/tests/pilot_aircraft.sql` and `supabase/tests/scheduling.sql` on an isolated migrated database. Both tests roll back their fixtures.
+
+## Pilot activity and landing currency
+
+With mock mode off, use **Users → Actions → Pilot activity**. Admins can manage pilots in their directory scope except Superadmins. Superadmins can manage all pilots in scope. Record the day's completed takeoffs and landings by aircraft type, UTC date and source (Account or External). Edit the existing totals to add activity for the same date, type and source. Scheduled trips never contribute activity. Deleting a profile also deletes its history.
+
+In **Scheduling → Crew members**, choose a distinct pilot for each occupied PIC or SIC position. Positions apply to the whole trip. Additional crew have no implied position. Flight details and the editor check each leg separately using its scheduled UTC date. A leg on December 28 with a two-day lookback includes December 26 and 27. Only completed activity for that pilot, account and aircraft type counts, across registrations and both sources.
+
+Combined mode adds day and night landings. Split mode evaluates each configured takeoff and landing minimum. Blank fields are omitted. If all applicable fields are blank, the result is unavailable. An explicit zero requires no activity for that metric. Passenger legs show a warning for the PIC and for an assigned SIC when the account requires it. Other results are informational. Warnings allow saving. These account checks do not certify regulatory compliance.
+
+Run `supabase/tests/landing_currency.sql` on an isolated migrated database to verify access, daily totals, time boundaries, aircraft types, seat assignments and saved trips. It rolls back its fixtures.
+
 ## Crew documents
 
 Apply the crew records migration after Users. Open **Flight Ops → Documents** or **Users → Actions → Crew documents** after creating a profile. The profile's assigned roles determine the available categories. Removing a role hides unsupported records until an eligible role is restored. Deleting a profile permanently removes its records and attachments.

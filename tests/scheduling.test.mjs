@@ -7,6 +7,7 @@ import test from "node:test";
 import { dashboardLinks, visibleLinks } from "../features/dashboard/navigation.ts";
 import {
   changeTrip,
+  crewForPlane,
   conflictingEvents,
   fullDaysBetween,
   itinerarySummary,
@@ -40,6 +41,21 @@ const journey = {
     { date: "2026-04-16", time: "02:00", from: "CCS", to: "BRM" },
   ],
 };
+
+test("Aircraft selection limits pilots by registration and other crew by owner", () => {
+  const crew = [
+    { id: "pilot", owner: null, aircraft: ["one"] },
+    { id: "unassigned", owner: "A", aircraft: [] },
+    { id: "local", owner: "A", aircraft: ["one", "two"] },
+    { id: "other", owner: "B", aircraft: ["one"] },
+    { id: "technician", owner: "A", aircraft: null },
+  ];
+  assert.deepEqual(crewForPlane(crew), []);
+  const options = id => crewForPlane(crew, { id, owner: "A" }).map(member => member.id);
+  assert.deepEqual(options("one"), ["pilot", "local", "technician"]);
+  assert.deepEqual(options("two"), ["local", "technician"]);
+  assert.deepEqual(options("three"), ["technician"]);
+});
 
 test("Scheduling does not inherit directory or aircraft visibility", () => {
   const has = (users, aircraft, schedule) =>
@@ -91,6 +107,31 @@ test("Multi-leg stays follow the last destination and never mask same-day flight
     ["02:00", "23:45"],
   );
   assert.equal(itemsForDay("2026-04-14", [trip], planes)[0].label, "AM900 located at MIA");
+});
+
+test("Untouched multi-leg times produce visible noon departures and a full day in Boston", () => {
+  const airports = ["JFK", "MIA", "BOS", "JFK"].map(iata_code => ({ id: iata_code, iata_code }));
+  const legs = ["28", "29", "31"].map((day, i) => ({
+    ...newLeg("2026-12-" + day), from: airports[i], to: airports[i + 1],
+  }));
+  const payload = { kind: "Flight", details: { trip: "Multi-leg", crew: [], legs } };
+  assert.equal(validate(payload), null);
+  assert.equal(itinerarySummary(legs), "JFK → MIA → BOS → JFK");
+  const entry = {
+    ...journey, start: legs[0].date, end: legs[2].date,
+    legs: legs.map(leg => ({ ...leg, from: leg.from.iata_code, to: leg.to.iata_code })),
+  };
+  for (const leg of legs) {
+    assert.equal(leg.time, "12:00");
+    assert.deepEqual(itemsForDay(leg.date, [entry], planes).map(item => item.time), ["12:00"]);
+  }
+  assert.equal(itemsForDay("2026-12-30", [entry], planes)[0].label, "AM900 located at BOS");
+  for (const time of ["", "12:17"]) {
+    legs[1].time = time;
+    assert.match(validate(payload), /Leg 2 .*15-minute/);
+  }
+  legs[1].time = "12:15";
+  assert.equal(validate(payload), null);
 });
 
 test("Round trips mirror airports and preserve return timing and optional details", () => {

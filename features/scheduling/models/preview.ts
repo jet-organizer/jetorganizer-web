@@ -6,8 +6,8 @@ export function sampleSchedule(today: string): { access: Access; entries: Entry[
     account: "sample",
     isAccount: true,
     crew: [
-      { id: "sample-pilot", name: "Jordan Lee", roles: ["Pilot"], owner: null },
-      { id: "sample-copilot", name: "Sam Rivera", roles: ["Co-pilot"], owner: null },
+      { id: "sample-pilot", name: "Jordan Lee", roles: ["Pilot"], owner: null, aircraft: ["one", "two"] },
+      { id: "sample-copilot", name: "Sam Rivera", roles: ["Co-pilot"], owner: null, aircraft: ["two"] },
     ],
     planes: [
       { id: "one", registration: "N100EX", type: "C172", color: "#2864B1", owner: "a", ownerName: "Example Air" },
@@ -71,6 +71,8 @@ export function sampleEvent(entry: Entry): Target & Payload {
     id, plane, revision, kind: "Flight",
     details: {
       trip: entry.legs.length === 1 ? "One way" : "Round trip",
+      pic: "sample-pilot",
+      sic: id === "trip" ? "sample-copilot" : null,
       crew: id === "trip" ? ["sample-pilot", "sample-copilot"] : ["sample-pilot"],
       legs: entry.legs.map((leg, index) => ({
         ...leg, from: sampleAirport(leg.from), to: sampleAirport(leg.to),

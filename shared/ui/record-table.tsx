@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Chip, Dropdown, Table, type SortDescriptor } from "@heroui/react";
-import { CircleCheck, CircleMinus, Download, Ellipsis, Eye, Files, ListFilter, Pencil, Plus, Search, Trash2, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleMinus, Download, Ellipsis, Eye, Files, ListFilter, Pencil, PlaneLanding, Plus, Search, Trash2, type LucideIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { EmptyState } from "./empty-state";
 import { ModuleLoading } from "./module-loading";
@@ -228,8 +228,9 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
   );
 }
 
-export function RecordTableActions({ name, onEdit, onDelete, onDocuments, onView, download, readOnly }: {
+export function RecordTableActions({ name, onEdit, onDelete, onDocuments, onActivity, onView, download, readOnly }: {
   name: string;
+  onActivity?: () => void;
   onDocuments?: () => void;
   onView?: () => void;
   download?: { href: string; name: string };
@@ -260,6 +261,10 @@ export function RecordTableActions({ name, onEdit, onDelete, onDocuments, onView
           {onDocuments && <Dropdown.Item id="documents" textValue="Crew documents" onAction={onDocuments}>
             <Files aria-hidden="true" size={14} />
             Crew documents
+          </Dropdown.Item>}
+          {onActivity && !readOnly && <Dropdown.Item id="activity" textValue="Pilot activity" onAction={onActivity}>
+            <PlaneLanding aria-hidden="true" size={14} />
+            Pilot activity
           </Dropdown.Item>}
           {!readOnly && <Dropdown.Item id="edit" textValue="Edit" isDisabled={!onEdit} onAction={onEdit}>
             <Pencil aria-hidden="true" size={14} />

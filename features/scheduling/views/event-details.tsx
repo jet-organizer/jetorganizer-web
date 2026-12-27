@@ -169,6 +169,8 @@ export function EventDetails({ selection, aircraft, access, preview, today, clos
         ) : event ? (
           <FlightDetails
             flight={event.details}
+            plane={aircraft.id}
+            preview={preview}
             selected={selected}
             select={(segment) => setChoice({ item, segment })}
             crew={access.crew.filter((c) => !c.owner || c.owner === aircraft.owner)}

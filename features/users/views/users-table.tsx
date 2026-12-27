@@ -9,6 +9,7 @@ import { formatRecordDate, RecordTable, RecordTableActions } from "@/shared/ui/r
 import { typeLabels, type Access, type Directory, type Profile } from "../models/directory";
 import { sampleUsers, type User } from "../models/user";
 import { UserDialog, type DialogState } from "./user-dialog";
+import { PilotActivityDialog } from "./pilot-activity-dialog";
 
 const columns = [
   { id: "name", label: "Contact name", icon: UserRound, isRowHeader: true },
@@ -27,6 +28,7 @@ export function UsersTable({ actor, directory, crewIds = [] }: { actor?: Access;
   const router = useRouter();
   const mock = useMockMode();
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [activity, setActivity] = useState<Profile | null>(null);
   const [message, setMessage] = useState("");
   const superadmin = actor?.level === "superadmin";
   const manager = !mock && directory && (superadmin || actor?.level === "admin");
@@ -60,6 +62,7 @@ export function UsersTable({ actor, directory, crewIds = [] }: { actor?: Access;
           if (readOnly && !crew) return null;
           return <div className="flex justify-end">
             <RecordTableActions name={name} readOnly={readOnly}
+              onActivity={profile.account && profile.codes.includes("pilot") ? () => setActivity(profile) : undefined}
               onDocuments={crew ? () => router.push("/app/documents?user=" + profile.id) : undefined}
               onEdit={() => open({ operation: "edit", profile })}
               onDelete={superadmin && profile.id !== actor?.id ? () => open({ operation: "delete", profile }) : undefined}
@@ -67,6 +70,9 @@ export function UsersTable({ actor, directory, crewIds = [] }: { actor?: Access;
           </div>;
         }}
       />
+      {activity && manager && directory && (
+        <PilotActivityDialog pilot={activity} catalog={directory.aircraftTypes} close={() => setActivity(null)} />
+      )}
       {dialog && manager && actor && directory && (
         <UserDialog state={dialog} actor={actor} directory={directory} close={(success) => {
           setDialog(null);
