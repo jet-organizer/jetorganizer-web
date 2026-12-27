@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Spinner } from "@heroui/react";
+import { Button, Spinner, Tooltip } from "@heroui/react";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, Plane, PlaneLanding, PlaneTakeoff, Plus, UserRound, Wrench } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -14,6 +14,7 @@ import {
   period,
   views,
   type Access,
+  type CalendarItem,
   type Entry,
   type Payload,
   type Target,
@@ -22,6 +23,52 @@ import {
 import { EventDialog } from "./event-dialog";
 
 const eventIcons = { Departure: PlaneTakeoff, Arrival: PlaneLanding, Maintenance: Wrench, Location: MapPin };
+
+function EventCard({ item, onOpen, pending }: {
+  item: CalendarItem;
+  onOpen?: () => void;
+  pending: boolean;
+}) {
+  const { category, color, entry, label, registration, summary, time } = item;
+  const Icon = eventIcons[category];
+  const flight = category === "Departure" || category === "Arrival";
+  const detail = flight
+    ? [category, time + " UTC", label].join(" · ")
+    : [category, label, category === "Maintenance" ? format(entry.start) + " – " + format(entry.end) : null]
+        .filter(Boolean).join(" · ");
+  const card = {
+    "aria-label": detail,
+    className: "flex h-auto min-h-6 w-full min-w-0 flex-wrap items-center justify-start gap-x-[3px] gap-y-0 rounded-[5px] border border-black/10 px-[3px] py-0.5 text-left text-[11px] leading-[14px] font-medium tracking-[-0.025em] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus",
+    style: { backgroundColor: color, color: contrastingText(color) },
+  };
+  const content = (
+    <>
+      <span className="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
+        <Icon aria-hidden="true" className="size-[11px]!" />
+        {flight && time}
+      </span>
+      <span className={category === "Maintenance" ? "min-w-0 flex-1 truncate" : "max-w-full truncate"}>
+        {summary}
+      </span>
+      <span className="ms-auto max-w-full truncate text-[10.5px] font-semibold">{registration}</span>
+    </>
+  );
+
+  return (
+    <Tooltip delay={250} closeDelay={80}>
+      {onOpen ? (
+        <Button {...card} size="sm" variant="ghost" isDisabled={pending} onPress={onOpen}>
+          {content}
+        </Button>
+      ) : (
+        <Tooltip.Trigger {...card} role="group" tabIndex={0}>{content}</Tooltip.Trigger>
+      )}
+      <Tooltip.Content placement="top" className="max-w-72 rounded-lg px-3 py-2 text-xs break-normal wrap-anywhere">
+        {detail}
+      </Tooltip.Content>
+    </Tooltip>
+  );
+}
 
 type Props = { access: Access; entries: Entry[]; today: string; date: string; view: View; preview?: boolean };
 
@@ -187,7 +234,7 @@ export function Schedule({ access, entries, today, date, view, preview = false }
             <div
               key={day}
               className={[
-                "group min-w-0 p-1.5",
+                "group min-w-0 p-1",
                 view === "Month" ? "min-h-24" : "min-h-80",
                 index >= 7 ? "border-t border-separator" : "",
                 index % 7 ? "border-s border-separator" : "",
@@ -196,7 +243,7 @@ export function Schedule({ access, entries, today, date, view, preview = false }
                   : "",
               ].join(" ")}
             >
-              <div className="mb-1 flex items-center justify-between">
+              <div className="mb-0.5 flex items-center justify-between">
                 <Button
                   variant={day === today ? "primary" : "ghost"}
                   size="sm"
@@ -219,27 +266,16 @@ export function Schedule({ access, entries, today, date, view, preview = false }
                   </Button>
                 )}
               </div>
-              <div className="grid gap-1">
-                {items.map(({ entry, color, time, label, category }, i) => {
-                  const Icon = eventIcons[category];
-                  const locked = preview || (entry.kind === "Maintenance" && !access.isAccount);
+              <div className="grid grid-cols-1 gap-0.5">
+                {items.map((item, i) => {
+                  const locked = preview || (item.entry.kind === "Maintenance" && !access.isAccount);
                   return (
-                    <Button
-                      key={entry.id + i}
-                      size="sm"
-                      variant="ghost"
-                      isDisabled={locked || pending}
-                      onPress={() => open(entry)}
-                      aria-label={category + " · " + time + " UTC · " + label}
-                      className="h-auto w-full min-w-0 flex-wrap justify-start gap-x-1.5 gap-y-0 rounded-md border border-black/10 px-1.5 py-1 text-left text-xs leading-4 whitespace-normal enabled:hover:brightness-95 disabled:opacity-100"
-                      style={{ backgroundColor: color, color: contrastingText(color) }}
-                    >
-                      <span className="inline-flex items-center gap-1 font-medium tabular-nums">
-                        <Icon aria-hidden="true" size={14} />
-                        {time}
-                      </span>
-                      <span className="wrap-anywhere">{label}</span>
-                    </Button>
+                    <EventCard
+                      key={item.entry.id + "-" + i}
+                      item={item}
+                      pending={pending}
+                      onOpen={locked ? undefined : () => open(item.entry)}
+                    />
                   );
                 })}
               </div>

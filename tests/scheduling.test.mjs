@@ -152,3 +152,17 @@ test("Schedule text contrasts with light and dark aircraft colors and maintenanc
   assert.equal(contrastingText("#dc2626"), "#fff");
   assert.equal(contrastingText("#000000"), "#fff");
 });
+
+test("Compact cards keep registration and summary separate from the complete event label", () => {
+  const [departure] = itemsForDay(journey.start, [journey], planes);
+  assert.equal(departure.summary, "BRM–CCS");
+  assert.equal(departure.registration, "AM900");
+  assert.equal(departure.time, "02:00");
+  const [location] = itemsForDay("2026-04-14", [journey], planes);
+  assert.equal(location.summary, "CCS");
+  assert.equal(location.label, "AM900 located at CCS");
+  const work = { ...journey, kind: "Maintenance", title: "Annual inspection / Check 2" };
+  const [maintenance] = itemsForDay(work.start, [work], planes);
+  assert.equal(maintenance.summary, work.title);
+  assert.equal(maintenance.label, "AM900 / A320 / Annual inspection / Check 2");
+});

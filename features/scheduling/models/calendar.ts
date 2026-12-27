@@ -91,11 +91,14 @@ export function format(
 ) {
   return utc(date).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
 }
-type CalendarItem = {
+
+export type CalendarItem = {
   entry: Entry;
   category: "Departure" | "Arrival" | "Maintenance" | "Location";
   time: string;
   label: string;
+  registration: string;
+  summary: string;
   color: string;
 };
 
@@ -104,10 +107,12 @@ export function itemsForDay(date: string, entries: Entry[], planes: Plane[]) {
     .flatMap((entry): CalendarItem[] => {
       const plane = planes.find((p) => p.id === entry.plane);
       if (!plane || date < entry.start || date > entry.end) return [];
+      const { registration } = plane;
       if (entry.kind === "Maintenance") {
         return [{
           entry, category: "Maintenance", time: "00:00", color: "#dc2626",
-          label: [plane.registration, plane.type, entry.title].join(" / "),
+          registration, summary: entry.title || "Maintenance",
+          label: [registration, plane.type, entry.title].filter(Boolean).join(" / "),
         }];
       }
 
@@ -118,7 +123,9 @@ export function itemsForDay(date: string, entries: Entry[], planes: Plane[]) {
           category: leg.reference === "Arrival" ? "Arrival" : "Departure",
           time: leg.time,
           color: plane.color,
-          label: leg.from + "–" + leg.to + " / " + plane.registration,
+          registration,
+          summary: leg.from + "–" + leg.to,
+          label: leg.from + "–" + leg.to + " / " + registration,
         }));
       if (items.length) return items;
 
@@ -126,7 +133,8 @@ export function itemsForDay(date: string, entries: Entry[], planes: Plane[]) {
       if (!previous) return [];
       return [{
         entry, category: "Location", time: "00:00", color: "#e6f8fe",
-        label: plane.registration + " located at " + previous.to,
+        registration, summary: previous.to,
+        label: registration + " located at " + previous.to,
       }];
     })
     .sort((a, b) => a.time.localeCompare(b.time));
