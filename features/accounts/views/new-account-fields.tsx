@@ -9,9 +9,9 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode
 import { FormField, FormSection, FormSelect } from "@/shared/ui/form-fields";
 import { SelectionOption } from "@/shared/ui/selection-option";
 import { HexColorPicker } from "@/shared/ui/hex-color-picker";
-import { addressFields, currencyCodes, dispatchPlans, dispatchServices, logbookLogoSources, maxLogoBytes, type ManagedAccount } from "../models/new-account";
+import { addressFields, currencyCodes, dispatchPlans, dispatchServices, logbookLogoSources, maxLogoBytes, type ContactRecord, type ManagedAccount } from "../models/new-account";
 
-type FieldProps = { initial?: ManagedAccount };
+type FieldProps = { initial?: ContactRecord };
 
 export const accountFieldGrid = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 const labelClass = "text-sm font-medium text-foreground";
@@ -31,7 +31,7 @@ const countries = getCountries()
 const currencies = [...topCurrencies, ...currencyCodes.filter((code) => !topCurrencies.includes(code))]
   .map((code) => ({ id: code, label: `${code} · ${currencyNames.of(code) ?? code}` }));
 
-function AccountComboBox({ label, items, icon, ...props }: {
+export function AccountComboBox({ label, items, icon, ...props }: {
   icon: LucideIcon;
   label: string;
   items: typeof currencies;
@@ -115,7 +115,7 @@ function AddressFields({ initial, prefix = "" }: FieldProps & { prefix?: "billin
   );
 }
 
-export function AccountInformationFields({ initial }: FieldProps) {
+export function AccountInformationFields({ initial, accountField }: FieldProps & { accountField?: ReactNode }) {
   const [accountType, setAccountType] = useState(initial?.account.is_person ? "Person" : "Company");
   const [company, setCompany] = useState(initial?.account.company_name ?? "");
   const [firstName, setFirstName] = useState(initial?.account.first_name ?? "");
@@ -146,13 +146,14 @@ export function AccountInformationFields({ initial }: FieldProps) {
   );
 
   return (
-    <FormSection title="Account information">
+    <FormSection title={accountField ? "Aircraft owner information" : "Account information"}>
       <div className="space-y-4">
         <div className={accountFieldGrid}>
-          <FormField label="Account name" name="account_name_preview" value={accountName} isReadOnly />
+          <FormField label={accountField ? "Aircraft owner name" : "Account name"} name="account_name_preview" value={accountName} isReadOnly />
+          {accountField}
         </div>
         <AccountTabs
-          label="Account type"
+          label={accountField ? "Owner type" : "Account type"}
           name="account_type"
           options={["Company", "Person"]}
           value={accountType}
@@ -174,14 +175,14 @@ export function AccountInformationFields({ initial }: FieldProps) {
   );
 }
 
-export function BillingAddressFields({ initial }: FieldProps) {
+export function BillingAddressFields({ initial, forOwner = false }: FieldProps & { forOwner?: boolean }) {
   const [sameAddress, setSameAddress] = useState(initial?.account.billing_same_as_address ?? false);
 
   return (
     <FormSection title="Billing address">
       <div className={accountFieldGrid}>
         <AccountCheckbox
-          label="Use the same address as the account"
+          label={forOwner ? "Use the aircraft owner’s address for billing" : "Use the same address as the account"}
           name="billing_same_as_address"
           isSelected={sameAddress}
           onChange={setSameAddress}
@@ -194,11 +195,11 @@ export function BillingAddressFields({ initial }: FieldProps) {
   );
 }
 
-export function MainContactFields({ initial }: FieldProps) {
+export function MainContactFields({ initial, lockEmail = false }: FieldProps & { lockEmail?: boolean }) {
   return (
     <FormSection title="Main contact information">
       <div className={accountFieldGrid}>
-        <FormField label="Email" name="contact_email" defaultValue={initial?.account.contact_email ?? ""} type="email" isRequired />
+        <FormField label="Email" name="contact_email" isReadOnly={lockEmail} defaultValue={initial?.account.contact_email ?? ""} type="email" isRequired />
         <FormField label="First name" name="contact_first_name" defaultValue={initial?.account.contact_first_name ?? ""} isRequired />
         <FormField label="Last name" name="contact_last_name" defaultValue={initial?.account.contact_last_name ?? ""} isRequired />
       </div>
@@ -206,7 +207,7 @@ export function MainContactFields({ initial }: FieldProps) {
   );
 }
 
-function AccountLogoField({ initial }: FieldProps) {
+export function AccountLogoField({ initial }: FieldProps) {
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [upload, setUpload] = useState<string | null>(null);
@@ -279,7 +280,7 @@ function AccountLogoField({ initial }: FieldProps) {
   );
 }
 
-export function AccountSettingsFields({ initial }: FieldProps) {
+export function AccountSettingsFields({ initial }: { initial?: ManagedAccount }) {
   const settings = initial?.settings;
   const [invoices, setInvoices] = useState(settings?.invoices ?? false);
   const service = dispatchServices.find((item) => item.toLowerCase().replace(" ", "_") === settings?.dispatch_service);
@@ -336,7 +337,7 @@ export function AccountSettingsFields({ initial }: FieldProps) {
   );
 }
 
-export function LandingControlFields({ initial }: FieldProps) {
+export function LandingControlFields({ initial }: { initial?: ManagedAccount }) {
   const settings = initial?.settings;
   const [separateLandings, setSeparateLandings] = useState(settings?.separate_day_night ?? false);
   const [sicRequired, setSicRequired] = useState(settings?.sic_landing_currency ?? false);

@@ -31,6 +31,10 @@ type DashboardGroup = {
 
 export const aircraftPath = "/app/aircraft";
 export const accountsPath = "/app/accounts";
+export const aircraftOwnersPath = `${accountsPath}/aircraft-owners`;
+export const aircraftUsersPath = `${accountsPath}/aircraft-users`;
+export type OwnerMenu = "owners" | "users" | "hidden";
+
 export const usersPath = "/app/accounts/users";
 export const newAircraftPath = `${aircraftPath}/new`;
 export const newAircraftTitle = "Add aircraft";
@@ -49,7 +53,7 @@ export const dashboardNavigation: DashboardGroup[] = [
     label: "Accounts",
     items: [
       { label: "Accounts", href: accountsPath, icon: Building2 },
-      { label: "Aircraft Owners", href: "/app/accounts/aircraft-owners", icon: Send },
+      { label: "Aircraft Owners", href: aircraftOwnersPath, icon: Send },
       { label: "Users", href: usersPath, icon: Users },
     ],
   },
@@ -98,9 +102,19 @@ export const dashboardLinks: DashboardLink[] = [
   dashboardSettings,
 ];
 
-export const dashboardSections = dashboardLinks.filter(({ href }) => href !== "/app");
+const aircraftUsersLink: DashboardLink = { label: "Aircraft Users", href: aircraftUsersPath, icon: Users };
+
+export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T[], menu: OwnerMenu) {
+  return items.flatMap((item): (T | typeof aircraftUsersLink)[] => {
+    if (!("href" in item) || item.href !== aircraftOwnersPath || menu === "owners") return [item];
+    return menu === "users" ? [aircraftUsersLink] : [];
+  });
+}
+
+export const dashboardSections = [...dashboardLinks, aircraftUsersLink].filter(({ href }) => href !== "/app");
 
 export function getDashboardSectionPath(pathname: string) {
+  if (pathname.startsWith(`${aircraftOwnersPath}/`)) return aircraftOwnersPath;
   if (pathname === newAircraftPath) return aircraftPath;
   if (pathname === newAccountPath || /^\/app\/accounts\/[^/]+\/edit$/.test(pathname)) return accountsPath;
   return pathname;

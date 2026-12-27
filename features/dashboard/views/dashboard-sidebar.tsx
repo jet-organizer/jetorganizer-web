@@ -5,7 +5,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
-import { dashboardNavigation, getDashboardSectionPath } from "@/features/dashboard/navigation";
+import { dashboardNavigation, getDashboardSectionPath, visibleLinks, type OwnerMenu } from "@/features/dashboard/navigation";
 import { AccountBrand } from "@/features/settings/views/account-brand";
 import { DashboardSearch } from "./dashboard-search";
 import { SidebarChats } from "./sidebar-chats";
@@ -15,11 +15,13 @@ import { SidebarTooltip } from "./sidebar-tooltip";
 const sidebarLabelClass = "shrink-0 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:md:transition-opacity motion-safe:md:duration-150";
 
 export function DashboardSidebar({
+  ownerMenu,
   collapsed,
   onCollapsedChange,
   logoUrl,
   brandName,
 }: {
+  ownerMenu: OwnerMenu;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   logoUrl?: string;
@@ -49,7 +51,7 @@ export function DashboardSidebar({
           <AccountBrand logoUrl={logoUrl} name={brandName} />
         </div>
         {showHeaderSearch && (
-          <DashboardSearch compact={false} iconOnly onNavigate={() => setMenuOpen(false)} />
+          <DashboardSearch ownerMenu={ownerMenu} compact={false} iconOnly onNavigate={() => setMenuOpen(false)} />
         )}
         <SidebarTooltip enabled={collapsed} label={collapseLabel} nativeTrigger={false}>
           <Button
@@ -89,7 +91,7 @@ export function DashboardSidebar({
       >
         <div className="space-y-4 md:min-h-0 md:flex-1 md:overflow-x-hidden md:overflow-y-auto md:pb-3">
           {!showHeaderSearch && (
-            <DashboardSearch compact={collapsed} onNavigate={() => setMenuOpen(false)} />
+            <DashboardSearch ownerMenu={ownerMenu} compact={collapsed} onNavigate={() => setMenuOpen(false)} />
           )}
           {dashboardNavigation.map(({ label, items }) => (
             <div key={label}>
@@ -97,7 +99,7 @@ export function DashboardSidebar({
                 {label}
               </p>
               <ul>
-                {items.map((item) => (
+                {visibleLinks(items, ownerMenu).map((item) => (
                   <li key={item.label}>
                     {"children" in item ? (
                       <SidebarSubmenu

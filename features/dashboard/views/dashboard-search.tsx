@@ -5,16 +5,18 @@ import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { dashboardLinks } from "@/features/dashboard/navigation";
+import { dashboardLinks, visibleLinks, type OwnerMenu } from "@/features/dashboard/navigation";
 import { SidebarTooltip } from "./sidebar-tooltip";
 
 const searchLabelClass = "shrink-0 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:md:transition-opacity motion-safe:md:duration-150";
 
 export function DashboardSearch({
+  ownerMenu,
   compact,
   iconOnly = false,
   onNavigate,
 }: {
+  ownerMenu: OwnerMenu;
   compact: boolean;
   iconOnly?: boolean;
   onNavigate: () => void;
@@ -23,7 +25,7 @@ export function DashboardSearch({
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchTerm = query.trim().toLowerCase();
-  const results = dashboardLinks.filter(({ label, title }) =>
+  const results = visibleLinks(dashboardLinks, ownerMenu).filter(({ label, title }) =>
     (title ?? label).toLowerCase().includes(searchTerm),
   );
 

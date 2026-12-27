@@ -21,24 +21,17 @@ export const logoExtensions: Readonly<Record<string, string>> = {
 };
 export const maxLogoBytes = 768 * 1024;
 
-export function readNewAccount(formData: FormData) {
+export function readContactDetails(formData: FormData, entity: "account" | "owner") {
   const text = (name: string) => String(formData.get(name) ?? "").trim();
   const optionalText = (name: string) => text(name) || null;
   const checked = (name: string) => formData.get(name) === "on";
-  const count = (name: string, min = 0) => {
-    const value = text(name);
-    if (!value) return null;
-    const number = Number(value);
-    if (!/^\d+$/.test(value) || number < min || number > 2147483647) return NaN;
-    return number;
-  };
   const hasCompany = text("account_type") === "Company";
   const hasPerson = text("account_type") === "Person";
   const firstName = hasPerson ? optionalText("first_name") : null;
   const lastName = hasPerson ? optionalText("last_name") : null;
   const companyName = hasCompany ? optionalText("company_name") : null;
   if ((!hasCompany && !hasPerson) || (hasCompany && !companyName) || (hasPerson && (!firstName || !lastName))) {
-    return { error: "Enter the name for the selected account type." } as const;
+    return { error: `Enter the name for the selected ${entity} type.` } as const;
   }
 
   const contactFirstName = text("contact_first_name");
@@ -71,6 +64,57 @@ export function readNewAccount(formData: FormData) {
   const billingAddress = Object.fromEntries(addressFields.map(({ key }) => [
     `billing_${key}`, optionalText(sameBilling ? key : `billing_${key}`),
   ]));
+  return {
+    file,
+    account: {
+      account_name: companyName ?? `${firstName} ${lastName}`,
+      company_name: companyName,
+      first_name: firstName,
+      last_name: lastName,
+      is_company: hasCompany,
+      is_person: hasPerson,
+      contact_first_name: contactFirstName,
+      contact_last_name: contactLastName,
+      contact_email: email,
+      phone_country_code: `+${phone.countryCallingCode}`,
+      phone_international_number: phone.number,
+      phone_national_number: phone.nationalNumber,
+      ...address,
+      billing_same_as_address: sameBilling,
+      ...billingAddress,
+      brand_color: brandColor?.toUpperCase() ?? null,
+    },
+  } as const;
+}
+
+export function readAircraftOwner(formData: FormData) {
+  const accountId = String(formData.get("account_id") ?? "");
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(accountId)) {
+    return { error: "Select an account for this aircraft owner." } as const;
+  }
+  const contact = readContactDetails(formData, "owner");
+  if (contact.error) return contact;
+  const { account_name, ...fields } = contact.account;
+  return {
+    accountId,
+    details: { ...fields, aircraft_owner_name: account_name },
+    file: contact.file,
+  } as const;
+}
+
+export function readNewAccount(formData: FormData) {
+  const text = (name: string) => String(formData.get(name) ?? "").trim();
+  const optionalText = (name: string) => text(name) || null;
+  const checked = (name: string) => formData.get(name) === "on";
+  const count = (name: string, min = 0) => {
+    const value = text(name);
+    if (!value) return null;
+    const number = Number(value);
+    if (!/^\d+$/.test(value) || number < min || number > 2147483647) return NaN;
+    return number;
+  };
+  const contact = readContactDetails(formData, "account");
+  if (contact.error) return contact;
   const dispatchService = dispatchServices.find((value) => value === text("dispatch_service"));
   const dispatchPlan = dispatchPlans.find((value) => value === text("dispatch_plan"));
   const logoSource = logbookLogoSources.find((value) => value === text("logbook_logo_source"));
@@ -113,38 +157,20 @@ export function readNewAccount(formData: FormData) {
     return { error: "Enter whole numbers for the invoice and landing settings." } as const;
   }
 
-  return {
-    file,
-    account: {
-      account_name: companyName ?? `${firstName} ${lastName}`,
-      company_name: companyName,
-      first_name: firstName,
-      last_name: lastName,
-      is_company: hasCompany,
-      is_person: hasPerson,
-      contact_first_name: contactFirstName,
-      contact_last_name: contactLastName,
-      contact_email: email,
-      phone_country_code: `+${phone.countryCallingCode}`,
-      phone_international_number: phone.number,
-      phone_national_number: phone.nationalNumber,
-      ...address,
-      billing_same_as_address: sameBilling,
-      ...billingAddress,
-      brand_color: brandColor?.toUpperCase() ?? null,
-    },
-    settings,
-  } as const;
+  return { ...contact, settings } as const;
 }
 
 export type NewAccount = Extract<ReturnType<typeof readNewAccount>, { account: unknown }>;
 
 type AddressKey = (typeof addressFields)[number]["key"];
 
-export type ManagedAccount = {
+export type ContactRecord = {
   account: NewAccount["account"] & { id: string; logo_path: string | null }
     & Record<AddressKey | `billing_${AddressKey}`, string | null>;
+  logoUrl?: string;
+};
+
+export type ManagedAccount = ContactRecord & {
   settings: NewAccount["settings"];
   revision: string;
-  logoUrl?: string;
 };
