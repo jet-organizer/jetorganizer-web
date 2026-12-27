@@ -6,10 +6,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useAgentChat } from "@/features/agent/view-models/agent-chat";
 import { useMessageDraft } from "@/features/agent/view-models/use-message-draft";
 import { examples } from "../assistant-examples";
-import { dashboardLinks, visibleLinks, type OwnerMenu } from "../navigation";
+import { dashboardLinks, visibleLinks, type LogbookMenu, type OwnerMenu } from "../navigation";
 import "./quick-chat.css";
 
-export function QuickChat({ pageContext, showScheduling, showAircraft, showUsers, ownerMenu }: { pageContext: string; showScheduling: boolean; showAircraft: boolean; showUsers: boolean; ownerMenu: OwnerMenu }) {
+export function QuickChat({ pageContext, logbooks, showScheduling, showAircraft, showUsers, ownerMenu }: { pageContext: string; logbooks: LogbookMenu; showScheduling: boolean; showAircraft: boolean; showUsers: boolean; ownerMenu: OwnerMenu }) {
   const [state, setState] = useState<"closed" | "minimized" | "open">("closed");
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -41,7 +41,7 @@ export function QuickChat({ pageContext, showScheduling, showAircraft, showUsers
       </Button>
       {state !== "closed" && (
         <QuickChatPanel
-          ownerMenu={ownerMenu} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers}
+          ownerMenu={ownerMenu} logbooks={logbooks} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers}
           pageContext={pageContext}
           id={panelId}
           minimized={state === "minimized"}
@@ -55,7 +55,7 @@ export function QuickChat({ pageContext, showScheduling, showAircraft, showUsers
 
 type PanelProps = {
   ownerMenu: OwnerMenu;
-  showScheduling: boolean; showAircraft: boolean; showUsers: boolean;
+  logbooks: LogbookMenu; showScheduling: boolean; showAircraft: boolean; showUsers: boolean;
   pageContext: string;
   id: string;
   minimized: boolean;
@@ -63,7 +63,7 @@ type PanelProps = {
   onClose: () => void;
 };
 
-function QuickChatPanel({ pageContext, showScheduling, showAircraft, showUsers, ownerMenu, id, minimized, onMinimize, onClose }: PanelProps) {
+function QuickChatPanel({ pageContext, logbooks, showScheduling, showAircraft, showUsers, ownerMenu, id, minimized, onMinimize, onClose }: PanelProps) {
   const { conversation, sendMessage } = useAgentChat();
   const [expanded, setExpanded] = useState(false);
   const [selectedContext, setContext] = useState<string | null>(null);
@@ -204,7 +204,7 @@ function QuickChatPanel({ pageContext, showScheduling, showAircraft, showUsers, 
                       setIncludeContext(true);
                     }}
                   >
-                    {visibleLinks(dashboardLinks, ownerMenu, showUsers, showAircraft, showScheduling).map(({ href, label, title, icon: Icon }) => (
+                    {visibleLinks(dashboardLinks, ownerMenu, showUsers, showAircraft, showScheduling, logbooks).map(({ href, label, title, icon: Icon }) => (
                       <Dropdown.Item key={href} id={title ?? label} textValue={title ?? label}>
                         {Icon && <Icon aria-hidden="true" className="size-4" />}
                         {title ?? label}

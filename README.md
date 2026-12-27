@@ -46,11 +46,21 @@ Scheduling requires both the type rating and the specific registration for new p
 
 Run `supabase/tests/pilot_aircraft.sql` and `supabase/tests/scheduling.sql` on an isolated migrated database. Both tests roll back their fixtures.
 
+## Aircraft Logbooks and pilot activity
+
+Open **Flight Ops → Logbooks → Aircraft**. Flights on aircraft with JetOrganizer logbooks enabled appear as pending legs. Choose **Fill logbook**, select the pilot flying at landing and record that pilot’s actual UTC date and day/night counts. PIC and SIC positions alone do not grant credit. Only completed legs contribute to **Users → Pilot activity** and **Scheduling**. Edit or delete a completed leg from Aircraft Logbooks. Removing the logbook restores a pending row if its plan still exists.
+
+Account and Aircraft Owner sessions follow the Scheduling visibility rules. Writes require pilot activity management access and a pilot on the leg’s crew with a current type rating and registration assignment. These are provisional permissions pending further Bubble role checks. The activity-only form covers one pilot per leg. It does not change aircraft or maintenance counters, numbering, fuel or receipts.
+
+A manual Account total and completed logbooks cannot coexist for the same account, pilot, aircraft type and UTC day. Review the manual total before replacing it with all corresponding legs. External activity remains additive. Multiple completed legs on one day count independently. A completed row retains the original plan and crew even after a calendar change or deletion. The link uses trip ID, airport pair and occurrence within the trip. Review repeated routes after reordering or removing identical legs.
+
+Run `supabase/tests/aircraft_logbooks.sql` with the airport catalog on an isolated migrated database. It rolls back all fixtures.
+
 ## Pilot activity and landing currency
 
 With mock mode off, use **Users → Actions → Pilot activity**. Admins can manage pilots in their directory scope except Superadmins. Superadmins can manage all pilots in scope. Record the day's completed takeoffs and landings by aircraft type, UTC date and source (Account or External). Edit the existing totals to add activity for the same date, type and source. Scheduled trips never contribute activity. Deleting a profile also deletes its history.
 
-In **Scheduling → Crew members**, choose a distinct pilot for each occupied PIC or SIC position. Positions apply to the whole trip. Additional crew have no implied position. Flight details and the editor check each leg separately using its scheduled UTC date. A leg on December 28 with a two-day lookback includes December 26 and 27. Only completed activity for that pilot, account and aircraft type counts, across registrations and both sources.
+In **Scheduling → Crew members**, choose a distinct pilot for each occupied PIC or SIC position. Positions apply to the whole trip. Additional crew have no implied position. Flight details and the editor check each leg separately using its scheduled UTC date. A leg on December 28 with a two-day lookback includes December 26 and 27. Only completed activity for that pilot, account and aircraft type counts, across registrations, manual totals and completed logbook legs.
 
 Combined mode adds day and night landings. Split mode evaluates each configured takeoff and landing minimum. Blank fields are omitted. If all applicable fields are blank, the result is unavailable. An explicit zero requires no activity for that metric. Passenger legs show a warning for the PIC and for an assigned SIC when the account requires it. Other results are informational. Warnings allow saving. These account checks do not certify regulatory compliance.
 

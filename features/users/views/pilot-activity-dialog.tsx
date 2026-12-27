@@ -11,6 +11,7 @@ import { activityFields, countKeys, readActivity, type ActivityRecord } from "..
 
 type Mode = { action: "list" | "create"; row?: never } | { action: "edit" | "delete"; row: ActivityRecord };
 const sources = { internal: "Account", external: "External" };
+const sourceLabels = { ...sources, logbook: "Aircraft logbook" };
 const unavailable = "Unable to reach pilot activity. Reopen this window to refresh the records.";
 
 export function PilotActivityDialog({ pilot, catalog, close }: { pilot: Profile; catalog: string[]; close: () => void }) {
@@ -82,17 +83,21 @@ export function PilotActivityDialog({ pilot, catalog, close }: { pilot: Profile;
                     {rows?.map(item => (
                       <div key={item.id} className="flex items-center justify-between gap-2 border-b border-separator pb-3">
                         <div>
-                          <p className="font-medium">{formatRecordDate(item.flown)} · {item.aircraft_type} · {sources[item.source]}</p>
+                          <p className="font-medium">{formatRecordDate(item.flown)} · {item.aircraft_type} · {sourceLabels[item.source]}{item.source === "logbook" && " · " + item.registration}</p>
                           <p className="text-xs text-muted">Takeoffs · {item.takeoff_day} day, {item.takeoff_night} night</p>
                           <p className="text-xs text-muted">Landings · {item.landing_day} day, {item.landing_night} night</p>
                         </div>
-                        <RecordTableActions name={item.aircraft_type + " " + item.flown + " " + item.source}
-                          onEdit={() => open({ action: "edit", row: item })} onDelete={() => open({ action: "delete", row: item })} />
+                        {item.source === "logbook" ? (
+                          <p className="text-xs text-muted">Managed in Aircraft Logbooks</p>
+                        ) : (
+                          <RecordTableActions name={item.aircraft_type + " " + item.flown + " " + item.source}
+                            onEdit={() => open({ action: "edit", row: item })} onDelete={() => open({ action: "delete", row: item })} />
+                        )}
                       </div>
                     ))}
                   </>
                 ) : action === "delete" && row ? (
-                  <p>Delete the {sources[row.source].toLowerCase()} totals for {row.aircraft_type} on {formatRecordDate(row.flown)}?
+                  <p>Delete the {sourceLabels[row.source].toLowerCase()} totals for {row.aircraft_type} on {formatRecordDate(row.flown)}?
                     This changes landing currency checks and cannot be undone.</p>
                 ) : (
                   <>

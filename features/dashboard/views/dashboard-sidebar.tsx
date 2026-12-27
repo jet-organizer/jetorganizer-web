@@ -5,7 +5,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
-import { dashboardNavigation, getDashboardSectionPath, visibleLinks, type OwnerMenu } from "@/features/dashboard/navigation";
+import { dashboardNavigation, getDashboardSectionPath, visibleLinks, type LogbookMenu, type OwnerMenu } from "@/features/dashboard/navigation";
 import { AccountBrand } from "@/features/settings/views/account-brand";
 import { DashboardSearch } from "./dashboard-search";
 import { SidebarChats } from "./sidebar-chats";
@@ -16,14 +16,14 @@ const sidebarLabelClass = "shrink-0 md:group-data-[collapsed=true]/sidebar:opaci
 
 export function DashboardSidebar({
   ownerMenu,
-  showScheduling, showAircraft, showUsers,
+  logbooks, showScheduling, showAircraft, showUsers,
   collapsed,
   onCollapsedChange,
   logoUrl,
   brandName,
 }: {
   ownerMenu: OwnerMenu;
-  showScheduling: boolean; showAircraft: boolean; showUsers: boolean;
+  logbooks: LogbookMenu; showScheduling: boolean; showAircraft: boolean; showUsers: boolean;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   logoUrl?: string;
@@ -53,7 +53,7 @@ export function DashboardSidebar({
           <AccountBrand logoUrl={logoUrl} name={brandName} />
         </div>
         {showHeaderSearch && (
-          <DashboardSearch ownerMenu={ownerMenu} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers} compact={false} iconOnly onNavigate={() => setMenuOpen(false)} />
+          <DashboardSearch ownerMenu={ownerMenu} logbooks={logbooks} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers} compact={false} iconOnly onNavigate={() => setMenuOpen(false)} />
         )}
         <SidebarTooltip enabled={collapsed} label={collapseLabel} nativeTrigger={false}>
           <Button
@@ -93,7 +93,7 @@ export function DashboardSidebar({
       >
         <div className="space-y-4 md:min-h-0 md:flex-1 md:overflow-x-hidden md:overflow-y-auto md:pb-3">
           {!showHeaderSearch && (
-            <DashboardSearch ownerMenu={ownerMenu} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers} compact={collapsed} onNavigate={() => setMenuOpen(false)} />
+            <DashboardSearch ownerMenu={ownerMenu} logbooks={logbooks} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers} compact={collapsed} onNavigate={() => setMenuOpen(false)} />
           )}
           {dashboardNavigation.map(({ label, items }) => (
             <div key={label}>
@@ -101,7 +101,7 @@ export function DashboardSidebar({
                 {label}
               </p>
               <ul>
-                {visibleLinks(items, ownerMenu, showUsers, showAircraft, showScheduling).map((item) => (
+                {visibleLinks(items, ownerMenu, showUsers, showAircraft, showScheduling, logbooks).map((item) => (
                   <li key={item.label}>
                     {"children" in item ? (
                       <SidebarSubmenu

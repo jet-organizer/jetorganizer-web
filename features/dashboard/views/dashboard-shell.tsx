@@ -6,7 +6,7 @@ import { contrastingText } from "@/shared/ui/contrasting-text";
 import { agentPath } from "@/features/agent/models/conversation";
 import { AgentChatProvider } from "@/features/agent/view-models/agent-chat";
 import { ChatHistory } from "@/features/agent/views/chat-history";
-import { dashboardLinks, getDashboardSectionPath, visibleLinks, type OwnerMenu } from "../navigation";
+import { dashboardLinks, getDashboardSectionPath, visibleLinks, type LogbookMenu, type OwnerMenu } from "../navigation";
 import { QuickChat } from "./quick-chat";
 import { DashboardHelp } from "./dashboard-help";
 import { DashboardSidebar } from "./dashboard-sidebar";
@@ -15,6 +15,7 @@ import "./home.css";
 type DashboardShellProps = {
   children: ReactNode;
   ownerMenu?: OwnerMenu;
+  logbooks?: LogbookMenu;
   showScheduling?: boolean;
   showAircraft?: boolean;
   showUsers?: boolean;
@@ -27,11 +28,11 @@ function getAccentStyle(color: string): CSSProperties {
   return { "--accent": color, "--accent-foreground": contrastingText(color) } as CSSProperties;
 }
 
-function DashboardShellContent({ children, brandColor, logoUrl, brandName, ownerMenu = "owners", showScheduling = true, showAircraft = true, showUsers = true }: DashboardShellProps) {
+function DashboardShellContent({ children, brandColor, logoUrl, brandName, ownerMenu = "owners", logbooks = "hidden", showScheduling = true, showAircraft = true, showUsers = true }: DashboardShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const sectionPath = getDashboardSectionPath(pathname);
-  const section = visibleLinks(dashboardLinks, ownerMenu, showUsers, showAircraft, showScheduling).find(({ href }) => href === sectionPath);
+  const section = visibleLinks(dashboardLinks, ownerMenu, showUsers, showAircraft, showScheduling, logbooks).find(({ href }) => href === sectionPath);
   const isHome = pathname === "/app";
   const isAgent = pathname === agentPath;
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -42,7 +43,7 @@ function DashboardShellContent({ children, brandColor, logoUrl, brandName, owner
       style={brandColor ? getAccentStyle(brandColor) : undefined}
     >
       <DashboardSidebar
-        ownerMenu={ownerMenu} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers}
+        ownerMenu={ownerMenu} logbooks={logbooks} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers}
         collapsed={sidebarCollapsed}
         onCollapsedChange={setSidebarCollapsed}
         logoUrl={logoUrl}
@@ -59,7 +60,7 @@ function DashboardShellContent({ children, brandColor, logoUrl, brandName, owner
           </div>
           {!isAgent && (
             <>
-              <QuickChat ownerMenu={ownerMenu} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers} pageContext={section?.title ?? section?.label ?? "Home"} />
+              <QuickChat ownerMenu={ownerMenu} logbooks={logbooks} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers} pageContext={section?.title ?? section?.label ?? "Home"} />
               <ChatHistory onSelect={() => router.push(agentPath)} />
             </>
           )}

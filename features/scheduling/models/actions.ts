@@ -55,6 +55,7 @@ export async function changeEvent(
   }
   if (error) return "Unable to save this change. Check your event details and try again.";
   revalidatePath("/app/scheduling");
+  revalidatePath("/app/logbooks/aircraft");
   return null;
 }
 

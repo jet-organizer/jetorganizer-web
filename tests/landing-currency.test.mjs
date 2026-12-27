@@ -61,7 +61,7 @@ test("Daily totals accept completed external activity and reject invalid dates, 
   assert.equal(entry.aircraft_type, "A320");
   assert.equal(entry.landing_day, 1);
   assert.equal(entry.source, "external");
-  for (const [key,value] of [["flown","2026-12-29"],["flown","2026-02-29"],["source","plan"],
+  for (const [key,value] of [["flown","2026-12-29"],["flown","2026-02-29"],["source","plan"],["source","logbook"],
     ["landing_day","0"],["landing_day","-1"],["landing_day","1.5"],["takeoff_night",""]]) {
     const previous = form.get(key);
     form.set(key,value);

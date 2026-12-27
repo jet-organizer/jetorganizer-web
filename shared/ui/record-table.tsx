@@ -46,12 +46,14 @@ type RecordTableProps<Id extends string, Row extends Record<Id, string> & TableR
   isLoading: boolean;
   emptyDescription: string;
   onAdd?: () => void;
-  addLabel?: string;
+  addLabel?: string | null;
+  statusOptions?: readonly { label: string; icon: LucideIcon }[];
+  positiveStatus?: string;
   newestFirst?: boolean;
   renderRowActions: (row: Row) => ReactNode;
 };
 
-type TableRecord = { id: string; status: "Active" | "Inactive" };
+type TableRecord = { id: string; status: string };
 
 export function RecordTable<Id extends string, Row extends Record<Id, string> & TableRecord>(
   props: RecordTableProps<Id, Row>,
@@ -64,7 +66,7 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
   if (isLoading) return <ModuleLoading label={`Loading ${itemPlural}`} />;
 
   const isEmpty = rows.length === 0;
-  const addButton = props.addLabel && !onAdd ? null : (
+  const addButton = props.addLabel === null || (props.addLabel && !onAdd) ? null : (
     <Button
       size={isEmpty ? "md" : "sm"}
       variant="primary"
@@ -100,7 +102,7 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
 }
 
 function RecordTableContent<Id extends string, Row extends Record<Id, string> & TableRecord>({
-  headingId, itemName, itemPlural = itemName, rows, columns, defaultSort, newestFirst, renderRowActions,
+  headingId, itemName, itemPlural = itemName, rows, columns, defaultSort, newestFirst, renderRowActions, statusOptions = statuses, positiveStatus = "Active",
 }: RecordTableProps<Id, Row>) {
   const itemTitle = itemPlural.charAt(0).toUpperCase() + itemPlural.slice(1);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -135,7 +137,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
   function renderValue(row: Row, column: RecordColumn<Id>) {
     if (column.id === "status") {
       return (
-        <Chip color={row.status === "Active" ? "success" : "default"} size="sm" variant="soft" className="gap-1.5 px-2">
+        <Chip color={row.status === positiveStatus ? "success" : "default"} size="sm" variant="soft" className="gap-1.5 px-2">
           <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
           {row.status}
         </Chip>
@@ -161,7 +163,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
       <RecordToolbar itemPlural={itemPlural} search={search} inputRef={searchInput}
         onSearch={value => { setSearch(value); setPage(1); }}
         columns={columns} sort={sort} onSort={changeSort}>
-        <RecordFilter label="status" menuLabel={`${itemTitle} status`} placeholder="Filter" options={statuses}
+        <RecordFilter label="status" menuLabel={`${itemTitle} status`} placeholder="Filter" options={statusOptions}
           value={status} onChange={value => { setStatus(value); setPage(1); }} />
       </RecordToolbar>
 

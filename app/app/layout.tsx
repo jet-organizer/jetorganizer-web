@@ -33,6 +33,7 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
   }
   return (
     <DashboardShell
+      logbooks={scheduling?.mode === "live" ? (scheduling.session.access.isAccount ? "account" : "owner") : "hidden"}
       showScheduling={Boolean(scheduling)}
       showAircraft={Boolean(aircraft)}
       showUsers={directory.actor.level !== "denied"}

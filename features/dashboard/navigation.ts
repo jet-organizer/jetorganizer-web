@@ -33,6 +33,7 @@ export const aircraftPath = "/app/aircraft";
 export const accountsPath = "/app/accounts";
 export const aircraftOwnersPath = `${accountsPath}/aircraft-owners`;
 export const aircraftUsersPath = `${accountsPath}/aircraft-users`;
+export type LogbookMenu = "account" | "owner" | "hidden";
 export type OwnerMenu = "owners" | "users" | "hidden";
 
 export const usersPath = "/app/accounts/users";
@@ -104,8 +105,14 @@ export const dashboardLinks: DashboardLink[] = [
 
 const aircraftUsersLink: DashboardLink = { label: "Aircraft Users", href: aircraftUsersPath, icon: Users };
 
-export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T[], menu: OwnerMenu, showUsers = true, showAircraft = true, showScheduling = true) {
+export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T[], menu: OwnerMenu, showUsers = true, showAircraft = true, showScheduling = true, logbooks: LogbookMenu = "account") {
   return items.flatMap((item): (T | typeof aircraftUsersLink)[] => {
+    if ("children" in item && item.label === "Logbooks") {
+      if (logbooks === "hidden") return [];
+      if (logbooks === "owner") return [{ ...item, children: item.children.filter(child => child.href === "/app/logbooks/aircraft") }];
+    }
+    if ("href" in item && item.href.startsWith("/app/logbooks/") &&
+      (logbooks === "hidden" || (logbooks === "owner" && item.href !== "/app/logbooks/aircraft"))) return [];
     if ("href" in item && item.href === "/app/scheduling" && !showScheduling) return [];
     if ("href" in item && item.href === aircraftPath && !showAircraft) return [];
     if ("href" in item && (item.href === usersPath || item.href === "/app/documents") && !showUsers) return [];

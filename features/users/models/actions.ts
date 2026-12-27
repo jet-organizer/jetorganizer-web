@@ -96,6 +96,7 @@ export async function manageActivity(
     target, operation, record_id: record?.id ?? null, expected_revision: record?.revision ?? null, payload,
   });
   if (error) {
+    if (error.code === "23P01") return { error: "Aircraft Logbooks already covers this date and type. Review the completed legs there before adding Account totals." };
     if (error.code === "23505") return { error: "Activity already exists for this date, type and source. Edit the existing totals." };
     if (error.code === "40001") return { error: "This entry changed. Reopen pilot activity before trying again." };
     if (error.code === "23503") return { error: "Choose an aircraft type from the catalog." };
