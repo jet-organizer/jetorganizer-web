@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getScheduleSession } from "@/features/scheduling/models/access";
+import { getSchedulePage } from "@/features/scheduling/models/access";
 import { dateKey, period, validDate, views } from "@/features/scheduling/models/calendar";
+import { sampleSchedule } from "@/features/scheduling/models/preview";
 import { Schedule } from "@/features/scheduling/views/schedule";
 import { ModuleLoading } from "@/shared/ui/module-loading";
 import { isDashboardPreview } from "@/shared/supabase/config";
@@ -12,8 +13,8 @@ export const metadata: Metadata = { title: "Scheduling | JetOrganizer" };
 type Props = { searchParams: Promise<{ date?: string; view?: string }> };
 
 async function CalendarContent({ searchParams }: Props) {
-  const session = await getScheduleSession(true);
-  if (!session && !isDashboardPreview()) notFound();
+  const page = await getSchedulePage(true);
+  if (!page && !isDashboardPreview()) notFound();
   const params = await searchParams;
   const today = dateKey(new Date());
   const date =
@@ -25,8 +26,12 @@ async function CalendarContent({ searchParams }: Props) {
       : today;
   const preference = params.view ?? (await cookies()).get("schedule-view")?.value;
   const view = views.find((v) => v === preference) ?? "Month";
-  const result = await session?.client.rpc("read_schedule", { first_day: period(date, view)[0] });
-  if (result?.error)
+  if (page?.mode !== "live") {
+    return <Schedule {...sampleSchedule(today)} today={today} date={date} view={view} preview />;
+  }
+  const { session } = page;
+  const result = await session.client.rpc("read_schedule", { first_day: period(date, view)[0] });
+  if (result.error)
     return (
       <p role="alert" className="p-6">
         Scheduling could not be loaded. Reload the calendar to try again.
@@ -34,8 +39,8 @@ async function CalendarContent({ searchParams }: Props) {
     );
   return (
     <Schedule
-      access={session?.access ?? { account: "", planes: [], isAccount: true, crew: [] }}
-      entries={result?.data ?? []}
+      access={session.access}
+      entries={result.data ?? []}
       today={today}
       date={date}
       view={view}

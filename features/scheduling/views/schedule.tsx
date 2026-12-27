@@ -20,9 +20,9 @@ import {
 } from "../models/calendar";
 import { EventDialog } from "./event-dialog";
 
-type Props = { access: Access; entries: Entry[]; today: string; date: string; view: View };
+type Props = { access: Access; entries: Entry[]; today: string; date: string; view: View; preview?: boolean };
 
-export function Schedule({ access, entries, today, date, view }: Props) {
+export function Schedule({ access, entries, today, date, view, preview = false }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [owner, setOwner] = useState("all");
@@ -65,15 +65,19 @@ export function Schedule({ access, entries, today, date, view }: Props) {
           <CalendarDays size={19} className="text-(--home-secondary)" />
           Scheduling
         </h1>
-        <Button
-          size="sm"
-          className="rounded-lg"
-          isDisabled={!visible.length || pending}
-          onPress={() => setEditor({ date: includesToday ? today : date })}
-        >
-          <Plus size={16} />
-          Add event
-        </Button>
+        {preview ? (
+          <span className="text-sm text-muted">Sample · Read only</span>
+        ) : (
+          <Button
+            size="sm"
+            className="rounded-lg"
+            isDisabled={!visible.length || pending}
+            onPress={() => setEditor({ date: includesToday ? today : date })}
+          >
+            <Plus size={16} />
+            Add event
+          </Button>
+        )}
       </header>
       <div className="flex flex-wrap items-end gap-3">
         {access.isAccount && (
@@ -199,7 +203,7 @@ export function Schedule({ access, entries, today, date, view }: Props) {
                 >
                   {format(day, view === "Month" ? { day: "numeric" } : { month: "short", day: "numeric" })}
                 </Button>
-                {visible.length > 0 && (
+                {!preview && visible.length > 0 && (
                   <Button
                     size="sm"
                     variant="ghost"
@@ -214,7 +218,7 @@ export function Schedule({ access, entries, today, date, view }: Props) {
               </div>
               <div className="grid gap-1">
                 {items.map(({ entry, color, time, label, located }, i) => {
-                  const locked = entry.kind === "Maintenance" && !access.isAccount;
+                  const locked = preview || (entry.kind === "Maintenance" && !access.isAccount);
                   return (
                     <Button
                       key={entry.id + i}
@@ -240,7 +244,7 @@ export function Schedule({ access, entries, today, date, view }: Props) {
           ))}
         </div>
       </div>
-      {editor && (
+      {!preview && editor && (
         <EventDialog
           access={{ ...access, planes }}
           initial={editor.event}

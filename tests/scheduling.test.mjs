@@ -1,3 +1,4 @@
+import { canPreviewSchedule } from "../features/scheduling/models/visibility.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dashboardLinks, visibleLinks } from "../features/dashboard/navigation.ts";
@@ -109,4 +110,14 @@ test("Maintenance spans midnight and uses the aircraft's color", () => {
   assert.equal(itemsForDay("2026-12-29", [work], planes)[0].color, "#123456");
   assert.deepEqual(itemsForDay("2026-12-31", [work], planes), []);
   assert.ok(validate({ kind: work.kind, details: { title: "QA", start: work.start, days: "0" } }));
+});
+
+test("Only a JetOrg superadmin can preview Scheduling in an authenticated development session", () => {
+  const admin = { type: "jetorg", level: "superadmin" };
+  assert.equal(canPreviewSchedule(admin, "development"), true);
+  assert.equal(canPreviewSchedule(admin, "production"), false);
+  assert.equal(canPreviewSchedule({ ...admin, level: "reader" }, "development"), false);
+  assert.equal(canPreviewSchedule({ type: "account", level: "denied" }, "development"), false);
+  assert.equal(canPreviewSchedule({ type: "aircraft_owner", level: "denied" }, "development"), false);
+  assert.equal(canPreviewSchedule(undefined, "development"), false);
 });
