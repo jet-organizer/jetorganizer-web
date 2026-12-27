@@ -3,7 +3,7 @@
 import { Button, Spinner } from "@heroui/react";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, Plane, PlaneLanding, PlaneTakeoff, Plus, UserRound, Wrench } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { contrastingText } from "@/shared/ui/contrasting-text";
 import { FormSelect } from "@/shared/ui/form-fields";
 import { openEvent } from "../models/actions";
@@ -20,9 +20,11 @@ import {
   type Target,
   type View,
 } from "../models/calendar";
+import { sampleEvent } from "../models/preview";
 import { AircraftGrid, type AircraftSegment } from "./aircraft-grid";
 import { DayGrid } from "./day-grid";
 import { EventTrigger } from "./event-trigger";
+import { EventDetails, type SelectedEvent } from "./event-details";
 import { EventDialog } from "./event-dialog";
 
 const eventIcons = { Departure: PlaneTakeoff, Arrival: PlaneLanding, Maintenance: Wrench, Location: MapPin };
@@ -30,7 +32,7 @@ const eventIcons = { Departure: PlaneTakeoff, Arrival: PlaneLanding, Maintenance
 function EventCard({ item, onOpen, pending, segment }: {
   segment: AircraftSegment;
   item: CalendarItem;
-  onOpen?: () => void;
+  onOpen: (trigger: HTMLElement) => void;
   pending: boolean;
 }) {
   const { category, color, entry, label, summary, time } = item;
@@ -77,12 +79,14 @@ export function Schedule({ access, entries, today, date, view, preview = false }
   const [pending, startTransition] = useTransition();
   const [owner, setOwner] = useState("all");
   const [plane, setPlane] = useState("all");
-  const [editor, setEditor] = useState<{ date: string; event?: Target & Payload } | null>(null);
-  const [error, setError] = useState("");
+  const [editor, setEditor] = useState<{ date: string; event?: Target & Payload; leg?: number } | null>(null);
+  const [selection, setSelection] = useState<SelectedEvent>();
+  const trigger = useRef<HTMLElement | null>(null);
   const days = period(date, view);
   const includesToday = view === "Month" ? date.slice(0, 7) === today.slice(0, 7) : days.includes(today);
   const planes = access.planes.filter((p) => owner === "all" || p.owner === owner);
   const visible = planes.filter((p) => plane === "all" || plane === p.id);
+  const selectedAircraft = visible.find(p => p.id === selection?.item.entry.plane);
   const cells = days.map((day) => ({ day, items: itemsForDay(day, entries, visible) }));
   const title =
     view === "Month"
@@ -91,21 +95,32 @@ export function Schedule({ access, entries, today, date, view, preview = false }
         ? format(days[0], { month: "short", day: "numeric" }) + " – " + format(days[6])
         : format(date, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
   function show(next: string, mode = view) {
+    setSelection(undefined);
     if (mode !== view) rememberView(mode);
     startTransition(() => router.replace("/app/scheduling?date=" + next + "&view=" + mode, { scroll: false }));
   }
-  function open(entry: Entry) {
-    setError("");
-    startTransition(async () => {
-      try {
-        const event = await openEvent(entry.id);
-        if (event) {
-          setEditor({ event, date: entry.start });
-          return;
-        }
-      } catch {}
-      setError("This event is no longer available. Reload the calendar.");
-    });
+  function closeDetails() {
+    setSelection(undefined);
+    trigger.current?.focus({ preventScroll: true });
+  }
+  function openHandler(item: CalendarItem) {
+    return async (button: HTMLElement) => {
+      trigger.current = button;
+      const { entry } = item;
+      const request: SelectedEvent = { item };
+      const summaryOnly = entry.kind === "Maintenance" && !access.isAccount;
+      if (summaryOnly) return setSelection(request);
+      if (preview) return setSelection({ item, event: sampleEvent(entry) });
+      if (selection?.event?.id === entry.id && selection.event.revision === entry.revision)
+        return setSelection({ item, event: selection.event });
+      setSelection(request);
+      const event = await openEvent(entry.id).catch(() => null);
+      // A slower response must never replace another event or reopen a dismissed panel.
+      setSelection(current => current !== request ? current :
+        event && event.id === entry.id && event.revision === entry.revision && event.plane === entry.plane && event.kind === entry.kind
+          ? { item, event }
+          : { item, failed: true });
+    };
   }
   function renderDate(day: string) {
     return (
@@ -134,10 +149,6 @@ export function Schedule({ access, entries, today, date, view, preview = false }
       </div>
     );
   }
-  function openHandler(item: CalendarItem) {
-    if (preview || (item.entry.kind === "Maintenance" && !access.isAccount)) return undefined;
-    return () => open(item.entry);
-  }
   function renderItem(item: CalendarItem, index: number, segment: AircraftSegment) {
     return (
       <EventCard
@@ -150,158 +161,187 @@ export function Schedule({ access, entries, today, date, view, preview = false }
     );
   }
   return (
-    <section aria-labelledby="schedule-heading" className="flex min-h-full flex-col gap-5 p-[clamp(16px,2vw,32px)] text-foreground">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="flex items-center gap-2.5 text-xl font-medium tracking-[-0.01em]" id="schedule-heading">
-          <CalendarDays size={19} className="text-(--home-secondary)" />
-          Scheduling
-        </h1>
-        <div className="flex items-center gap-3">
-          {preview && <span className="text-xs text-muted">Preview</span>}
-          <Button
-            size="sm"
-            className="rounded-lg"
-            isDisabled={!visible.length || pending}
-            onPress={() => setEditor({ date: includesToday ? today : date })}
-          >
-            <Plus size={16} />
-            Add event
-          </Button>
-        </div>
-      </header>
-      <div className="flex flex-wrap items-end gap-3">
-        {access.isAccount && (
-          <div className="w-full sm:w-60">
+    <div className="relative flex h-full min-w-0" onKeyDown={e => {
+      if (e.key === "Escape" && selection && !editor && !e.defaultPrevented && e.currentTarget.contains(e.target as Node))
+        closeDetails();
+    }}>
+      <section
+        aria-labelledby="schedule-heading"
+        className="flex min-w-0 flex-1 flex-col gap-5 overflow-auto p-[clamp(16px,2vw,32px)] text-foreground [&>*]:shrink-0"
+        onPointerDownCapture={(e) => {
+          if (selection && e.target instanceof Element && !e.target.closest("[data-schedule-event]"))
+            setSelection(undefined);
+        }}
+      >
+        <header className="flex items-center justify-between gap-2">
+          <h1 className="flex items-center gap-2.5 text-xl font-medium tracking-[-0.01em]" id="schedule-heading">
+            <CalendarDays size={19} className="text-(--home-secondary)" />
+            Scheduling
+          </h1>
+          <div className="flex items-center gap-3">
+            {preview && <span className="text-xs text-muted">Preview</span>}
+            <Button
+              size="sm"
+              className="rounded-lg"
+              isDisabled={!visible.length || pending}
+              onPress={() => setEditor({ date: includesToday ? today : date })}
+            >
+              <Plus size={16} />
+              Add event
+            </Button>
+          </div>
+        </header>
+        <div className="flex flex-wrap items-end gap-3">
+          {access.isAccount && (
+            <div className="w-full sm:w-60">
+              <FormSelect
+                label="Aircraft owner"
+                icon={UserRound}
+                value={owner}
+                options={["all", ...new Set(access.planes.map((p) => p.owner))]}
+                optionLabels={{
+                  all: "All owners",
+                  ...Object.fromEntries(access.planes.map((p) => [p.owner, p.ownerName])),
+                }}
+                onChange={(key) => {
+                  setSelection(undefined);
+                  setOwner(String(key));
+                  setPlane("all");
+                }}
+              />
+            </div>
+          )}
+          <div className="w-full sm:w-56">
             <FormSelect
-              label="Aircraft owner"
-              icon={UserRound}
-              value={owner}
-              options={["all", ...new Set(access.planes.map((p) => p.owner))]}
+              label="Aircraft"
+              icon={Plane}
+              value={plane}
+              options={["all", ...planes.map((p) => p.id)]}
               optionLabels={{
-                all: "All owners",
-                ...Object.fromEntries(access.planes.map((p) => [p.owner, p.ownerName])),
+                all: "All aircraft",
+                ...Object.fromEntries(planes.map((p) => [p.id, p.registration])),
               }}
-              onChange={(key) => {
-                setOwner(String(key));
-                setPlane("all");
-              }}
+              onChange={(key) => { setSelection(undefined); setPlane(String(key)); }}
             />
+          </div>
+          <span className="mb-2 ms-auto text-xs text-muted">All times in UTC</span>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1">
+            <Button variant="outline" size="sm" className="me-2 rounded-lg" onPress={() => show(today)}>
+              Today
+            </Button>
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              aria-label={"Previous " + view.toLowerCase()}
+              onPress={() => show(move(date, view, -1))}
+            >
+              <ChevronLeft size={16} />
+            </Button>
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              aria-label={"Next " + view.toLowerCase()}
+              onPress={() => show(move(date, view, 1))}
+            >
+              <ChevronRight size={16} />
+            </Button>
+            <h2 className="ms-1 font-medium" aria-live="polite">
+              {title}
+            </h2>
+            {pending && <Spinner size="sm" aria-label="Loading" />}
+          </div>
+          <div
+            role="group"
+            aria-label="Calendar view"
+            className="flex gap-1 rounded-[9px] border border-border p-0.5"
+          >
+            {views.map((mode) => (
+              <Button
+                key={mode}
+                variant={view === mode ? "secondary" : "ghost"}
+                size="sm"
+                className="rounded-md"
+                aria-pressed={mode === view}
+                onPress={() => show(date, mode)}
+              >
+                {mode}
+              </Button>
+            ))}
+          </div>
+        </div>
+        {!cells.some((c) => c.items.length > 0) && (
+          <p role="status" className="text-sm text-muted">
+            {!access.planes.length ? "No aircraft are available for scheduling." : "No events in this period."}
+          </p>
+        )}
+        {view === "Day" ? (
+          <DayGrid
+            date={date}
+            planes={visible}
+            items={cells[0].items}
+            pending={pending}
+            openHandler={openHandler}
+          />
+        ) : (
+          <div className="overflow-x-auto scroll-ps-[88px] rounded-[9px] border border-border" aria-busy={pending}>
+            <div className="grid min-w-[920px] grid-cols-[88px_repeat(7,minmax(0,1fr))]">
+              <div className="sticky left-0 z-10 border-b border-separator bg-(--sidebar-background) px-2 py-2 text-xs font-medium text-(--home-secondary)">
+                Aircraft
+              </div>
+              {days.slice(0, 7).map((day) => (
+                <div
+                  key={day}
+                  className="border-b border-separator bg-(--sidebar-background) py-2 text-center text-xs font-medium text-(--home-secondary)"
+                >
+                  {format(day, { weekday: "short" })}
+                </div>
+              ))}
+              <AircraftGrid
+                cells={cells}
+                month={view === "Month" ? date.slice(0, 7) : undefined}
+                planes={visible}
+                renderDate={renderDate}
+                renderItem={renderItem}
+              />
+            </div>
           </div>
         )}
-        <div className="w-full sm:w-56">
-          <FormSelect
-            label="Aircraft"
-            icon={Plane}
-            value={plane}
-            options={["all", ...planes.map((p) => p.id)]}
-            optionLabels={{
-              all: "All aircraft",
-              ...Object.fromEntries(planes.map((p) => [p.id, p.registration])),
-            }}
-            onChange={(key) => setPlane(String(key))}
-          />
-        </div>
-        <span className="mb-2 ms-auto text-xs text-muted">All times in UTC</span>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1">
-          <Button variant="outline" size="sm" className="me-2 rounded-lg" onPress={() => show(today)}>
-            Today
-          </Button>
-          <Button
-            isIconOnly
-            size="sm"
-            variant="ghost"
-            aria-label={"Previous " + view.toLowerCase()}
-            onPress={() => show(move(date, view, -1))}
-          >
-            <ChevronLeft size={16} />
-          </Button>
-          <Button
-            isIconOnly
-            size="sm"
-            variant="ghost"
-            aria-label={"Next " + view.toLowerCase()}
-            onPress={() => show(move(date, view, 1))}
-          >
-            <ChevronRight size={16} />
-          </Button>
-          <h2 className="ms-1 font-medium" aria-live="polite">
-            {title}
-          </h2>
-          {pending && <Spinner size="sm" aria-label="Loading" />}
-        </div>
-        <div
-          role="group"
-          aria-label="Calendar view"
-          className="flex gap-1 rounded-[9px] border border-border p-0.5"
-        >
-          {views.map((mode) => (
-            <Button
-              key={mode}
-              variant={view === mode ? "secondary" : "ghost"}
-              size="sm"
-              className="rounded-md"
-              aria-pressed={mode === view}
-              onPress={() => show(date, mode)}
-            >
-              {mode}
-            </Button>
-          ))}
-        </div>
-      </div>
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      {!cells.some((c) => c.items.length > 0) && (
-        <p role="status" className="text-sm text-muted">
-          {!access.planes.length ? "No aircraft are available for scheduling." : "No events in this period."}
-        </p>
-      )}
-      {view === "Day" ? (
-        <DayGrid
-          date={date}
-          planes={visible}
-          items={cells[0].items}
-          pending={pending}
-          openHandler={openHandler}
+      </section>
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-25 hidden bg-black/10 motion-safe:transition-opacity motion-safe:duration-150 lg:block dark:bg-black/25 ${
+          selection && selectedAircraft ? "opacity-100" : "opacity-0"
+        }`}
+      />
+      {selection && selectedAircraft && (
+        <EventDetails
+          key={[selection.item.entry.id, selection.item.category, selection.item.legIndex].join("-")}
+          selection={selection}
+          aircraft={selectedAircraft}
+          access={access}
+          preview={preview}
+          today={today}
+          close={closeDetails}
+          retry={() => { closeDetails(); router.refresh(); }}
+          edit={(event, leg) => setEditor({ date: selection.item.entry.start, event, leg })}
         />
-      ) : (
-        <div className="overflow-x-auto rounded-[9px] border border-border" aria-busy={pending}>
-          <div className="grid min-w-[920px] grid-cols-[88px_repeat(7,minmax(0,1fr))]">
-            <div className="sticky left-0 z-10 border-b border-separator bg-(--sidebar-background) px-2 py-2 text-xs font-medium text-(--home-secondary)">
-              Aircraft
-            </div>
-            {days.slice(0, 7).map((day) => (
-              <div
-                key={day}
-                className="border-b border-separator bg-(--sidebar-background) py-2 text-center text-xs font-medium text-(--home-secondary)"
-              >
-                {format(day, { weekday: "short" })}
-              </div>
-            ))}
-            <AircraftGrid
-              cells={cells}
-              month={view === "Month" ? date.slice(0, 7) : undefined}
-              planes={visible}
-              renderDate={renderDate}
-              renderItem={renderItem}
-            />
-          </div>
-        </div>
       )}
       {editor && (
         <EventDialog
           access={{ ...access, planes }}
           preview={preview}
           initial={editor.event}
+          initialLeg={editor.leg}
+          saved={() => { setEditor(null); setSelection(undefined); }}
           date={editor.date}
           preferred={visible.length === 1 ? visible[0].id : ""}
           close={() => setEditor(null)}
         />
       )}
-    </section>
+    </div>
   );
 }

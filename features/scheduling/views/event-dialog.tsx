@@ -24,10 +24,10 @@ import { ConflictDetails } from "./conflict-details";
 import { FlightFields } from "./flight-fields";
 import { MaintenanceFields } from "./maintenance-fields";
 
-type Props = { preview: boolean; access: Access; initial?: Target & Payload; date: string; preferred: string; close: () => void };
+type Props = { preview: boolean; access: Access; initial?: Target & Payload; date: string; preferred: string; initialLeg?: number; close: () => void; saved: () => void };
 type Prompt = { title: string; body: ReactNode; action: string; accept: () => void; danger?: boolean };
 
-export function EventDialog({ preview, access, initial, date, preferred, close }: Props) {
+export function EventDialog({ preview, access, initial, date, preferred, initialLeg, close, saved }: Props) {
   const [plane, setPlane] = useState(initial?.plane ?? preferred);
   const aircraft = access.planes.find((p) => p.id === plane);
   const owners = [...new Set(access.planes.map((p) => p.owner))];
@@ -112,7 +112,7 @@ export function EventDialog({ preview, access, initial, date, preferred, close }
       });
     } else apply();
   }
-  async function submit(mode: "save" | "delete" | "overlap" = "save") {
+  async function submit(mode: "save" | "overlap" = "save") {
     if (preview || pending || !plane) return;
     setError("");
     if (mode === "save") {
@@ -128,8 +128,8 @@ export function EventDialog({ preview, access, initial, date, preferred, close }
     setPending(true);
     try {
       const target = initial ? { id: initial.id, revision: initial.revision, plane } : null;
-      const result = await changeEvent(plane, target, mode === "delete" ? null : payload, mode === "overlap");
-      if (!result) close();
+      const result = await changeEvent(plane, target, payload, mode === "overlap");
+      if (!result) saved();
       else if (typeof result === "string") setError(result);
       else
         setPrompt({
@@ -238,6 +238,7 @@ export function EventDialog({ preview, access, initial, date, preferred, close }
                   )}
                   {kind === "Flight" ? (
                     <FlightFields
+                      initialLeg={initialLeg}
                       plane={plane}
                       preview={preview}
                       flight={flight}
@@ -285,25 +286,6 @@ export function EventDialog({ preview, access, initial, date, preferred, close }
                     </span>
                   )}
                 </div>
-                {initial && !preview && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-danger max-sm:me-auto"
-                    isDisabled={pending}
-                    onPress={() =>
-                      setPrompt({
-                        title: `Delete ${kind.toLowerCase()}?`,
-                        action: "Confirm deletion",
-                        danger: true,
-                        body: `Permanently delete ${kind === "Flight" ? "the entire flight, including all legs and related details" : work.title} for ${aircraft?.registration}? This cannot be undone.`,
-                        accept: () => void submit("delete"),
-                      })
-                    }
-                  >
-                    Delete<span className="max-sm:hidden">{kind.toLowerCase()}</span>
-                  </Button>
-                )}
                 <Button size="sm" variant="outline" isDisabled={pending} onPress={requestClose}>
                   Cancel
                 </Button>

@@ -94,6 +94,8 @@ export function format(
 
 export type CalendarItem = {
   entry: Entry;
+  // A stay belongs to the leg that brought the aircraft to that airport.
+  legIndex?: number;
   category: "Departure" | "Arrival" | "Maintenance" | "Location";
   time: string;
   label: string;
@@ -117,22 +119,22 @@ export function itemsForDay(date: string, entries: Entry[], planes: Plane[]) {
       }
 
       const items = entry.legs
-        .filter((leg) => leg.date === date)
-        .map((leg): CalendarItem => ({
-          entry,
+        .flatMap((leg, legIndex): CalendarItem[] => leg.date !== date ? [] : [{
+          entry, legIndex,
           category: leg.reference === "Arrival" ? "Arrival" : "Departure",
           time: leg.time,
           color: plane.color,
           registration,
           summary: leg.from + "–" + leg.to,
           label: leg.from + "–" + leg.to + " / " + registration,
-        }));
+        }]);
       if (items.length) return items;
 
-      const previous = entry.legs.filter((leg) => leg.date < date).at(-1);
+      const legIndex = entry.legs.findLastIndex((leg) => leg.date < date);
+      const previous = entry.legs[legIndex];
       if (!previous) return [];
       return [{
-        entry, category: "Location", time: "00:00", color: "#e6f8fe",
+        entry, legIndex, category: "Location", time: "00:00", color: "#e6f8fe",
         registration, summary: previous.to,
         label: registration + " located at " + previous.to,
       }];
@@ -258,4 +260,22 @@ export function conflictingEvents(entries: Entry[], plane: string, id: string | 
       start: e.start, end: e.end,
       title: e.kind === "Maintenance" ? e.title || "Maintenance" : e.legs.map(l => l.from + "–" + l.to).join(", ") || "Flight",
     }));
+}
+
+export function itineraryRows(legs: Leg[]) {
+  return legs.flatMap((leg, index) => {
+    const rows = [{ index, start: leg.date, end: leg.date, stayDays: 0 }];
+    const next = legs[index + 1];
+    const stayDays = next && fullDaysBetween(leg.date, next.date);
+    if (stayDays) rows.push({ index, start: shift(leg.date, 1), end: shift(next.date, -1), stayDays });
+    return rows;
+  });
+}
+
+export function maintenanceProgress(start: string, end: string, today: string) {
+  const through = (date: string) => 1 + (+utc(date) - +utc(start)) / 86400000;
+  const days = through(end);
+  const day = Math.min(days, Math.max(0, through(today)));
+  const label = today < start ? "Upcoming" : today > end ? "Past" : `Day ${day} of ${days}`;
+  return { day, days, label };
 }

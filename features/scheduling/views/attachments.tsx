@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { AttachmentRow } from "@/features/crew/views/attachment-row";
 import type { FileData } from "../models/calendar";
 
-export function Attachments({ files, change }: { files: FileData[]; change: (files: FileData[]) => void }) {
+export function Attachments({ files, change }: { files: FileData[]; change?: (files: FileData[]) => void }) {
   const previews = useMemo(
     () =>
       files.map((file) => {
@@ -19,6 +19,7 @@ export function Attachments({ files, change }: { files: FileData[]; change: (fil
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   async function add(list: File[]) {
+    if (!change) return;
     setError("");
     try {
       const added = await Promise.all(
@@ -41,30 +42,34 @@ export function Attachments({ files, change }: { files: FileData[]; change: (fil
   }
   return (
     <div className="grid gap-1">
-      <input
-        hidden
-        ref={input}
-        type="file"
-        multiple
-        accept="application/pdf,image/jpeg,image/png"
-        onChange={(e) => {
-          void add(Array.from(e.target.files ?? []));
-          e.target.value = "";
-        }}
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" onPress={() => input.current?.click()}>
-          <Paperclip size={14} />
-          Attach files
-        </Button>
-        <span className="text-xs text-muted">PDF, JPG or PNG up to 150 KB each</span>
-      </div>
+      {change && (
+        <>
+          <input
+            hidden
+            ref={input}
+            type="file"
+            multiple
+            accept="application/pdf,image/jpeg,image/png"
+            onChange={(e) => {
+              void add(Array.from(e.target.files ?? []));
+              e.target.value = "";
+            }}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onPress={() => input.current?.click()}>
+              <Paperclip size={14} />
+              Attach files
+            </Button>
+            <span className="text-xs text-muted">PDF, JPG or PNG up to 150 KB each</span>
+          </div>
+        </>
+      )}
       {previews.map((_, i) => (
         <AttachmentRow
           key={i}
           files={previews}
           index={i}
-          onToggleRemove={() => change(files.filter((_, j) => j !== i))}
+          onToggleRemove={change ? () => change(files.filter((_, j) => j !== i)) : undefined}
         />
       ))}
       {error && (

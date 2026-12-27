@@ -89,6 +89,7 @@ function Crew({
 type Props = {
   preview: boolean;
   flight: Flight;
+  initialLeg?: number;
   plane: string;
   crew: Access["crew"];
   attempted: boolean;
@@ -96,7 +97,7 @@ type Props = {
   confirm: (message: string, accept: () => void) => void;
 };
 
-export function FlightFields({ preview, flight, plane, crew, change, attempted, confirm }: Props) {
+export function FlightFields({ preview, flight, initialLeg = 0, plane, crew, change, attempted, confirm }: Props) {
   const { trip, legs } = flight;
   const [swaps, setSwaps] = useState<Record<number, number>>({});
   function selectTrip(type: string) {
@@ -148,7 +149,7 @@ export function FlightFields({ preview, flight, plane, crew, change, attempted, 
                 </div>
               )}
               <Section
-                initial={i === 0 || (trip === "Multi-leg" && !leg.to)}
+                initial={i === initialLeg || (trip === "Multi-leg" && !leg.to)}
                 invalid={invalid}
                 title={
                   <>

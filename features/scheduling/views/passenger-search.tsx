@@ -6,11 +6,7 @@ import { useEffect, useState } from "react";
 import { SelectionOption } from "@/shared/ui/selection-option";
 import { findPassengers } from "../models/actions";
 import type { Contact } from "../models/calendar";
-
-const sampleContacts: Contact[] = [
-  { first: "Alex", middle: "", last: "Taylor", email: "alex@example.com" },
-  { first: "Casey", middle: "", last: "Davis", email: "casey@example.com" },
-];
+import { sampleContacts } from "../models/preview";
 
 function label(p: Contact) {
   return [p.first, p.middle, p.last, p.email].filter(Boolean).join(" ");

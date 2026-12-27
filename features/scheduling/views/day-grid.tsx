@@ -1,7 +1,7 @@
 import { MapPin, Plane, PlaneLanding, PlaneTakeoff, Wrench } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { contrastingText } from "@/shared/ui/contrasting-text";
-import { format, utc, type CalendarItem, type Plane as Aircraft } from "../models/calendar";
+import { format, maintenanceProgress, type CalendarItem, type Plane as Aircraft } from "../models/calendar";
 import { dailySchedule, dayPosition } from "../models/day";
 import { EventTrigger } from "./event-trigger";
 
@@ -10,7 +10,7 @@ type Props = {
   planes: Aircraft[];
   items: CalendarItem[];
   pending: boolean;
-  openHandler: (item: CalendarItem) => (() => void) | undefined;
+  openHandler: (item: CalendarItem) => (trigger: HTMLElement) => void;
 };
 
 const hours = Array.from({ length: 25 }, (_, hour) => hour);
@@ -57,11 +57,6 @@ function TimeScale({ date }: { date: string }) {
       )}
     </div>
   );
-}
-
-function maintenanceProgress(date: string, item: CalendarItem) {
-  const days = (end: string) => 1 + Math.round((+utc(end) - +utc(item.entry.start)) / 86400000);
-  return `Day ${days(date)} of ${days(item.entry.end)}`;
 }
 
 export function DayGrid({ date, planes, items, pending, openHandler }: Props) {
@@ -126,7 +121,7 @@ export function DayGrid({ date, planes, items, pending, openHandler }: Props) {
                   const color = maintenance ? item.color : plane.color;
                   const Icon = maintenance ? Wrench : MapPin;
                   const title = maintenance ? item.summary : `Located at ${item.summary}`;
-                  const subtitle = maintenance ? maintenanceProgress(date, item) : "All day";
+                  const subtitle = maintenance ? maintenanceProgress(item.entry.start, item.entry.end, date).label : "All day";
                   const range = maintenance ? `${format(item.entry.start)} – ${format(item.entry.end)}` : format(date);
                   return (
                     <div key={item.entry.id} className="relative mx-1.5">

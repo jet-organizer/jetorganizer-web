@@ -10,6 +10,8 @@ import {
   conflictingEvents,
   fullDaysBetween,
   itinerarySummary,
+  itineraryRows,
+  maintenanceProgress,
   maintenanceEnd,
   passengerIssue,
   passengersToCopy,
@@ -349,4 +351,37 @@ test("Conflict details exclude unrelated aircraft, flights without maintenance a
     ["BRM–CCS, CCS–BRM"],
   );
   assert.deepEqual(conflictingEvents(entries, "jet", undefined, "Maintenance", "2026-04-17", "2026-04-20"), []);
+});
+
+test("Details preserve the exact leg for identical times, stays and returns", () => {
+  const legs = [
+    { ...journey.legs[0], reference: "Departure" },
+    { ...journey.legs[0], from: "CCS", to: "MIA", reference: "Departure" },
+    { ...journey.legs[1], from: "MIA", reference: "Arrival" },
+  ];
+  const read = day => itemsForDay(day, [{ ...journey, legs }], planes).map(i => [i.category, i.legIndex]);
+  assert.deepEqual(read(journey.start), [["Departure", 0], ["Departure", 1]]);
+  assert.deepEqual(read("2026-04-15"), [["Location", 1]]);
+  assert.deepEqual(read(journey.end), [["Arrival", 2]]);
+  assert.deepEqual(itineraryRows(legs), [
+    { index: 0, start: journey.start, end: journey.start, stayDays: 0 },
+    { index: 1, start: journey.start, end: journey.start, stayDays: 0 },
+    { index: 1, start: "2026-04-14", end: "2026-04-15", stayDays: 2 },
+    { index: 2, start: journey.end, end: journey.end, stayDays: 0 },
+  ]);
+});
+
+test("Itinerary shows only full intervening UTC days across year boundaries", () => {
+  const rows = itineraryRows([{ date: "2026-12-31" }, { date: "2027-01-02" }, { date: "2027-01-03" }]);
+  assert.deepEqual(rows.filter(row => row.stayDays), [
+    { index: 0, start: "2027-01-01", end: "2027-01-01", stayDays: 1 },
+  ]);
+});
+
+test("Maintenance counts both dates and distinguishes future and past schedules", () => {
+  const progress = day => maintenanceProgress("2026-03-07", "2026-03-09", "2026-03-" + day);
+  assert.deepEqual(progress("06"), { day: 0, days: 3, label: "Upcoming" });
+  assert.deepEqual(progress("08"), { day: 2, days: 3, label: "Day 2 of 3" });
+  assert.deepEqual(progress("09"), { day: 3, days: 3, label: "Day 3 of 3" });
+  assert.deepEqual(progress("10"), { day: 3, days: 3, label: "Past" });
 });
