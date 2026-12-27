@@ -44,6 +44,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Before designing a new JetOrganizer screen or changing the design of an existing one, always read the latest version of [the JetOrganizer Web design specification](https://linear.app/jetorg/document/especificacion-de-diseno-de-jetorganizer-web-c1e1369e91db) in Linear and follow its guidelines.
 - Always use HeroUI v3 (`@heroui/react`) components for the interface. Consult the v3 documentation before implementing them.
+- Avoid colored left borders and decorative side stripes on cards. Use a uniform border, background tint, or icon to communicate status.
 - Keep form fields shadow-free, including search inputs and select triggers. Preserve visible keyboard focus indicators.
 - Use English for all app copy, accessibility labels, page titles, and route names. Use U.S. English for locale-sensitive display.
 - Use English for source code identifiers, file and directory names, comments, and repository documentation.

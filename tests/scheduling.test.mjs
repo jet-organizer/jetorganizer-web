@@ -1,3 +1,5 @@
+import { dailySchedule, dayPosition, flightMarkers } from "../features/scheduling/models/day.ts";
+import { aircraftRows } from "../features/scheduling/models/aircraft-rows.ts";
 import { contrastingText } from "../shared/ui/contrasting-text.ts";
 import { canPreviewSchedule } from "../features/scheduling/models/visibility.ts";
 import assert from "node:assert/strict";
@@ -165,4 +167,117 @@ test("Compact cards keep registration and summary separate from the complete eve
   const [maintenance] = itemsForDay(work.start, [work], planes);
   assert.equal(maintenance.summary, work.title);
   assert.equal(maintenance.label, "AM900 / A320 / Annual inspection / Check 2");
+});
+
+function weekRows(date, entries, fleet = planes) {
+  const cells = period(date, "Week").map((day) => ({ day, items: itemsForDay(day, entries, fleet) }));
+  return aircraftRows(cells, fleet);
+}
+
+test("The aircraft grid keeps the fleet order despite changing daily times and merges full days away", () => {
+  const fleet = [{ id: "other", registration: "N100EX" }, ...planes, { id: "idle" }];
+  const inspection = {
+    id: "service", kind: "Maintenance", plane: "other", start: journey.start, end: "2026-04-14",
+  };
+  const rows = weekRows(journey.start, [
+    { ...journey, id: "trip" }, inspection,
+    { ...journey, id: "local", plane: "other", start: journey.end, legs: [journey.legs[1]] },
+  ], fleet);
+  assert.deepEqual(rows.map((row) => row.plane.id), ["other", "jet"]);
+  assert.deepEqual(rows[0].bars.map((bar) => [bar.entry.id, bar.start, bar.end]), [
+    ["service", 1, 2], ["local", 4, 4],
+  ]);
+  assert.equal(rows[0].bars[0].segments.length, 1);
+  assert.deepEqual(rows[1].bars[0].segments.map((s) => [s.start, s.end, s.items[0].summary]), [
+    [1, 1, "BRM–CCS"], [2, 3, "CCS"], [4, 4, "CCS–BRM"],
+  ]);
+  assert.deepEqual(weekRows(journey.start, [inspection], planes), []);
+});
+
+test("The aircraft grid stacks same-day legs and keeps overlapping and adjacent trips separate", () => {
+  const leg = journey.legs[0];
+  const local = { ...journey, id: "local", end: leg.date, legs: [leg, { ...leg, time: "16:00" }] };
+  const nextDay = shift(leg.date, 1);
+  const [row] = weekRows(leg.date, [
+    local,
+    { ...local, id: "overlap", legs: [{ ...leg, time: "18:30" }] },
+    { ...local, id: "next", start: nextDay, end: nextDay, legs: [{ ...leg, date: nextDay }] },
+  ]);
+  assert.deepEqual(row.bars.map((bar) => bar.entry.id), ["local", "overlap", "next"]);
+  assert.deepEqual(row.bars[0].segments[0].items.map((item) => item.time), ["02:00", "16:00"]);
+});
+
+test("The aircraft grid splits a continuous trip at the week boundary without losing the destination", () => {
+  const end = "2026-04-21";
+  const trip = { ...journey, id: "trip", end, legs: [journey.legs[0], { ...journey.legs[1], date: end }] };
+  const [first] = weekRows(trip.start, [trip]);
+  const [second] = weekRows(end, [trip]);
+  assert.deepEqual(first.bars[0].segments.map((s) => [s.start, s.end]), [[1, 1], [2, 6]]);
+  assert.deepEqual(second.bars[0].segments.map((s) => [s.start, s.end]), [[0, 1], [2, 2]]);
+  assert.equal(second.bars[0].segments[0].items[0].summary, "CCS");
+  assert.equal(first.bars[0].entry.id, second.bars[0].entry.id);
+});
+
+test("Week and Month show the same aircraft rows across New Year's Day", () => {
+  const start = "2026-12-30";
+  const end = "2027-01-02";
+  const trip = {
+    ...journey, id: "new-year", start, end,
+    legs: [{ ...journey.legs[0], date: start }, { ...journey.legs[1], date: end, reference: "Arrival" }],
+  };
+  const week = weekRows("2027-01-01", [trip]);
+  const month = period(start, "Month");
+  const sunday = month.indexOf("2026-12-27");
+  const cells = month.slice(sunday, sunday + 7).map((day) => ({ day, items: itemsForDay(day, [trip], planes) }));
+  assert.deepEqual(week, aircraftRows(cells, planes));
+  assert.deepEqual(week[0].bars[0].segments.map((s) => [s.start, s.end, s.items[0].category]), [
+    [3, 3, "Departure"], [4, 5, "Location"], [6, 6, "Arrival"],
+  ]);
+});
+
+test("Day pins flights to their UTC reference time and keeps late labels inside the day", () => {
+  assert.equal(dayPosition("00:00"), 0);
+  assert.equal(dayPosition("12:00"), 50);
+  assert.equal(dayPosition("15:30"), 15.5 / 24 * 100);
+  const markers = flightMarkers(["00:00", "08:00", "08:15", "08:15", "19:30", "23:45"].map((time) => ({ time })));
+  for (const marker of markers) {
+    assert.equal(marker.pin, dayPosition(marker.item.time));
+    assert.ok(marker.left >= 0 && marker.left + marker.width <= 100);
+    for (const other of markers) {
+      if (marker === other || marker.track !== other.track) continue;
+      assert.ok(marker.left + marker.width <= other.left || other.left + other.width <= marker.left);
+    }
+  }
+  assert.equal(markers[0].track, markers[1].track);
+  assert.equal(markers[5].left + markers[5].width, markers[5].pin);
+});
+
+test("Daily totals follow the selected fleet and keep inactive aircraft visible", () => {
+  const fleet = [...planes, { id: "second", registration: "N100EX" }, { id: "idle" }];
+  const entries = [
+    { ...journey, id: "trip", legs: [journey.legs[0], { ...journey.legs[1], reference: "Arrival" }] },
+    { ...journey, id: "work", plane: "second", kind: "Maintenance", title: "Inspection" },
+  ];
+  const schedule = (day, selected = fleet) => dailySchedule(selected, itemsForDay(day, entries, fleet));
+  const start = schedule(journey.start);
+  assert.deepEqual(start.counts, { Departure: 1, Arrival: 0, Maintenance: 1, Location: 0 });
+  assert.equal(start.rows.length, 3);
+  assert.equal(start.rows[0].markers[0].item.summary, "BRM–CCS");
+  assert.equal(start.rows[1].allDay[0].summary, "Inspection");
+  assert.deepEqual(start.rows[2], { plane: fleet[2], markers: [], allDay: [] });
+  const stay = schedule("2026-04-15", planes);
+  assert.deepEqual(stay.counts, { Departure: 0, Arrival: 0, Maintenance: 0, Location: 1 });
+  assert.equal(stay.rows[0].allDay[0].summary, "CCS");
+  assert.equal(stay.rows[0].markers.length, 0);
+  assert.equal(schedule(journey.end).counts.Arrival, 1);
+  assert.deepEqual(schedule(journey.start, []).rows, []);
+});
+
+test("A midnight departure remains a timed event during overlapping maintenance", () => {
+  const flight = { ...journey, id: "trip", legs: [{ ...journey.legs[0], time: "00:00" }] };
+  const work = { ...journey, id: "work", kind: "Maintenance", title: "Inspection" };
+  const items = itemsForDay(journey.start, [flight, work], planes);
+  const [row] = dailySchedule(planes, items).rows;
+  assert.equal(row.markers[0].pin, 0);
+  assert.deepEqual(row.allDay.map((item) => item.category), ["Maintenance"]);
 });

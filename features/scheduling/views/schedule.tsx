@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Spinner, Tooltip } from "@heroui/react";
+import { Button, Spinner } from "@heroui/react";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, Plane, PlaneLanding, PlaneTakeoff, Plus, UserRound, Wrench } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -20,57 +20,57 @@ import {
   type Target,
   type View,
 } from "../models/calendar";
+import { AircraftGrid, type AircraftSegment } from "./aircraft-grid";
+import { DayGrid } from "./day-grid";
+import { EventTrigger } from "./event-trigger";
 import { EventDialog } from "./event-dialog";
 
 const eventIcons = { Departure: PlaneTakeoff, Arrival: PlaneLanding, Maintenance: Wrench, Location: MapPin };
 
-function EventCard({ item, onOpen, pending }: {
+function EventCard({ item, onOpen, pending, segment }: {
+  segment: AircraftSegment;
   item: CalendarItem;
   onOpen?: () => void;
   pending: boolean;
 }) {
-  const { category, color, entry, label, registration, summary, time } = item;
+  const { category, color, entry, label, summary, time } = item;
   const Icon = eventIcons[category];
   const flight = category === "Departure" || category === "Arrival";
-  const detail = flight
+  const description = flight
     ? [category, time + " UTC", label].join(" · ")
     : [category, label, category === "Maintenance" ? format(entry.start) + " – " + format(entry.end) : null]
         .filter(Boolean).join(" · ");
-  const card = {
-    "aria-label": detail,
-    className: "flex h-auto min-h-6 w-full min-w-0 flex-wrap items-center justify-start gap-x-[3px] gap-y-0 rounded-[5px] border border-black/10 px-[3px] py-0.5 text-left text-[11px] leading-[14px] font-medium tracking-[-0.025em] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus",
-    style: { backgroundColor: color, color: contrastingText(color) },
-  };
-  const content = (
-    <>
+  const stay = category === "Location";
+  const detail = category !== "Maintenance"
+    ? description + " · " + format(segment.start) + (segment.days > 1 ? " – " + format(segment.end) : "")
+    : description;
+  return (
+    <EventTrigger
+      detail={detail}
+      pending={pending}
+      onOpen={onOpen}
+      className="flex h-auto min-h-7 w-full min-w-0 flex-wrap items-center justify-center gap-x-1 gap-y-0 rounded-none px-1 py-1 text-[11px] leading-[14px] font-medium tracking-tight focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+      style={stay
+        ? { backgroundColor: `color-mix(in srgb, ${segment.color} 17%, var(--surface))`, color: "var(--foreground)" }
+        : { backgroundColor: color, color: contrastingText(color) }}
+    >
       <span className="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
         <Icon aria-hidden="true" className="size-[11px]!" />
         {flight && time}
       </span>
       <span className={category === "Maintenance" ? "min-w-0 flex-1 truncate" : "max-w-full truncate"}>
         {summary}
+        {stay && segment.days > 1 && ` · ${segment.days} days`}
       </span>
-      <span className="ms-auto max-w-full truncate text-[10.5px] font-semibold">{registration}</span>
-    </>
-  );
-
-  return (
-    <Tooltip delay={250} closeDelay={80}>
-      {onOpen ? (
-        <Button {...card} size="sm" variant="ghost" isDisabled={pending} onPress={onOpen}>
-          {content}
-        </Button>
-      ) : (
-        <Tooltip.Trigger {...card} role="group" tabIndex={0}>{content}</Tooltip.Trigger>
-      )}
-      <Tooltip.Content placement="top" className="max-w-72 rounded-lg px-3 py-2 text-xs break-normal wrap-anywhere">
-        {detail}
-      </Tooltip.Content>
-    </Tooltip>
+    </EventTrigger>
   );
 }
 
 type Props = { access: Access; entries: Entry[]; today: string; date: string; view: View; preview?: boolean };
+
+function rememberView(mode: View) {
+  document.cookie = "schedule-view=" + mode + "; Max-Age=31536000; Path=/app/scheduling; SameSite=Lax";
+}
 
 export function Schedule({ access, entries, today, date, view, preview = false }: Props) {
   const router = useRouter();
@@ -89,10 +89,9 @@ export function Schedule({ access, entries, today, date, view, preview = false }
       ? format(date, { month: "long", year: "numeric" })
       : view === "Week"
         ? format(days[0], { month: "short", day: "numeric" }) + " – " + format(days[6])
-        : format(date);
+        : format(date, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
   function show(next: string, mode = view) {
-    if (mode !== view)
-      document.cookie = "schedule-view=" + mode + "; Max-Age=31536000; Path=/app/scheduling; SameSite=Lax";
+    if (mode !== view) rememberView(mode);
     startTransition(() => router.replace("/app/scheduling?date=" + next + "&view=" + mode, { scroll: false }));
   }
   function open(entry: Entry) {
@@ -107,6 +106,48 @@ export function Schedule({ access, entries, today, date, view, preview = false }
       } catch {}
       setError("This event is no longer available. Reload the calendar.");
     });
+  }
+  function renderDate(day: string) {
+    return (
+      <div className="mb-0.5 flex items-center justify-between">
+        <Button
+          variant={day === today ? "primary" : "ghost"}
+          size="sm"
+          aria-label={format(day)}
+          className="h-7 min-w-7 px-1 text-xs"
+          onPress={() => show(day, "Day")}
+        >
+          {format(day, view === "Month" ? { day: "numeric" } : { month: "short", day: "numeric" })}
+        </Button>
+        {!preview && visible.length > 0 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            isIconOnly
+            aria-label={"Add event on " + format(day)}
+            className="size-6 text-muted md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+            onPress={() => setEditor({ date: day })}
+          >
+            <Plus size={14} />
+          </Button>
+        )}
+      </div>
+    );
+  }
+  function openHandler(item: CalendarItem) {
+    if (preview || (item.entry.kind === "Maintenance" && !access.isAccount)) return undefined;
+    return () => open(item.entry);
+  }
+  function renderItem(item: CalendarItem, index: number, segment: AircraftSegment) {
+    return (
+      <EventCard
+        key={item.entry.id + "-" + index}
+        item={item}
+        segment={segment}
+        pending={pending}
+        onOpen={openHandler(item)}
+      />
+    );
   }
   return (
     <section aria-labelledby="schedule-heading" className="flex min-h-full flex-col gap-5 p-[clamp(16px,2vw,32px)] text-foreground">
@@ -220,69 +261,38 @@ export function Schedule({ access, entries, today, date, view, preview = false }
           {!access.planes.length ? "No aircraft are available for scheduling." : "No events in this period."}
         </p>
       )}
-      <div className="overflow-x-auto rounded-[9px] border border-border" aria-busy={pending}>
-        <div className={view === "Day" ? "grid grid-cols-1" : "grid min-w-[760px] grid-cols-7"}>
-          {days.slice(0, 7).map((day) => (
-            <div
-              key={day}
-              className="border-b border-separator bg-(--sidebar-background) py-2 text-center text-xs font-medium text-(--home-secondary)"
-            >
-              {format(day, { weekday: "short" })}
+      {view === "Day" ? (
+        <DayGrid
+          date={date}
+          planes={visible}
+          items={cells[0].items}
+          pending={pending}
+          openHandler={openHandler}
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-[9px] border border-border" aria-busy={pending}>
+          <div className="grid min-w-[920px] grid-cols-[88px_repeat(7,minmax(0,1fr))]">
+            <div className="sticky left-0 z-10 border-b border-separator bg-(--sidebar-background) px-2 py-2 text-xs font-medium text-(--home-secondary)">
+              Aircraft
             </div>
-          ))}
-          {cells.map(({ day, items }, index) => (
-            <div
-              key={day}
-              className={[
-                "group min-w-0 p-1",
-                view === "Month" ? "min-h-24" : "min-h-80",
-                index >= 7 ? "border-t border-separator" : "",
-                index % 7 ? "border-s border-separator" : "",
-                view === "Month" && day.slice(0, 7) !== date.slice(0, 7)
-                  ? "bg-(--sidebar-background) text-muted"
-                  : "",
-              ].join(" ")}
-            >
-              <div className="mb-0.5 flex items-center justify-between">
-                <Button
-                  variant={day === today ? "primary" : "ghost"}
-                  size="sm"
-                  aria-label={format(day)}
-                  className="h-7 min-w-7 px-1 text-xs"
-                  onPress={() => show(day, "Day")}
-                >
-                  {format(day, view === "Month" ? { day: "numeric" } : { month: "short", day: "numeric" })}
-                </Button>
-                {!preview && visible.length > 0 && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    isIconOnly
-                    aria-label={"Add event on " + format(day)}
-                    className="size-6 text-muted md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-                    onPress={() => setEditor({ date: day })}
-                  >
-                    <Plus size={14} />
-                  </Button>
-                )}
+            {days.slice(0, 7).map((day) => (
+              <div
+                key={day}
+                className="border-b border-separator bg-(--sidebar-background) py-2 text-center text-xs font-medium text-(--home-secondary)"
+              >
+                {format(day, { weekday: "short" })}
               </div>
-              <div className="grid grid-cols-1 gap-0.5">
-                {items.map((item, i) => {
-                  const locked = preview || (item.entry.kind === "Maintenance" && !access.isAccount);
-                  return (
-                    <EventCard
-                      key={item.entry.id + "-" + i}
-                      item={item}
-                      pending={pending}
-                      onOpen={locked ? undefined : () => open(item.entry)}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+            ))}
+            <AircraftGrid
+              cells={cells}
+              month={view === "Month" ? date.slice(0, 7) : undefined}
+              planes={visible}
+              renderDate={renderDate}
+              renderItem={renderItem}
+            />
+          </div>
         </div>
-      </div>
+      )}
       {!preview && editor && (
         <EventDialog
           access={{ ...access, planes }}
