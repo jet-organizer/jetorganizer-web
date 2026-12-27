@@ -2,6 +2,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
+  /* Resolve hover here so it follows the account's accent, too. */
+  --accent-hover: color-mix(in oklab, var(--accent) 90%, var(--accent-foreground) 10%);
   --sidebar-background: color-mix(in srgb, var(--surface-secondary) 75%, var(--surface));
   --sidebar-item-background: color-mix(in srgb, var(--foreground) 6%, var(--sidebar-background));
   --home-secondary: color-mix(in srgb, var(--foreground) 30%, var(--muted));

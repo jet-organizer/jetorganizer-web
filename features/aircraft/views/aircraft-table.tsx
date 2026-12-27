@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Tooltip } from "@heroui/react";
-import { Hash, Info, Plane, Plus, Radio, UserRound } from "lucide-react";
+import { Hash, Info, Plane, Radio, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { newAircraftPath } from "@/features/dashboard/navigation";
 import { useMockMode } from "@/features/settings/view-models/use-mock-mode";
@@ -43,18 +43,8 @@ function AircraftActions({ aircraft }: { aircraft: Aircraft }) {
   );
 }
 
-function AddAircraftButton({ size }: { size: "sm" | "md" }) {
-  const router = useRouter();
-
-  return (
-    <Button size={size} variant="primary" className="rounded-lg" onPress={() => router.push(newAircraftPath)}>
-      <Plus aria-hidden="true" size={16} />
-      Add aircraft
-    </Button>
-  );
-}
-
 export function AircraftTable({ aircraft }: { aircraft?: readonly Aircraft[] }) {
+  const router = useRouter();
   const mockMode = useMockMode();
   const previewAircraft = usePreviewAircraft();
   const samples = mockMode ? sampleAircraft.filter(
@@ -74,7 +64,7 @@ export function AircraftTable({ aircraft }: { aircraft?: readonly Aircraft[] }) 
       rows={rows}
       isLoading={isLoading}
       emptyDescription="Add your first aircraft to start building your fleet."
-      renderAddButton={(size) => <AddAircraftButton size={size} />}
+      onAdd={() => router.push(newAircraftPath)}
       renderRowActions={(aircraft) => <AircraftActions aircraft={aircraft} />}
     />
   );

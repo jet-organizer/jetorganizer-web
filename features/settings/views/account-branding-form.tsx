@@ -18,7 +18,7 @@ function BrandColorField({ color }: { color: string | null }) {
       <HexColorPicker
         label="Accent color"
         name="brandColor"
-        defaultColor={color ?? "#2684FF"}
+        defaultColor={color ?? "#202020"}
         isDisabled={useDefaultColor}
       />
     </div>

@@ -1,5 +1,8 @@
 .record-table-view {
   container: records / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
   padding: clamp(16px, 2vw, 32px);
 }
 

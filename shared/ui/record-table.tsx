@@ -1,8 +1,9 @@
 "use client";
 
 import { Button, Chip, Dropdown, Label, ListBox, Pagination, SearchField, Select, Spinner, Table, type SortDescriptor } from "@heroui/react";
-import { ArrowDown, ArrowUp, ArrowUpDown, CircleCheck, CircleMinus, Ellipsis, ListFilter, Pencil, Rows3, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CircleCheck, CircleMinus, Ellipsis, ListFilter, Pencil, Plus, Rows3, Search, Trash2, type LucideIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { EmptyState } from "./empty-state";
 import { SelectionOption } from "./selection-option";
 import "./record-table.css";
 
@@ -43,8 +44,8 @@ type RecordTableProps<Id extends string, Row extends Record<Id, string> & TableR
   defaultSort: NoInfer<Id>;
   rows: readonly Row[];
   isLoading: boolean;
-  emptyDescription?: string;
-  renderAddButton: (size: "sm" | "md") => ReactNode;
+  emptyDescription: string;
+  onAdd?: () => void;
   renderRowActions: (row: Row) => ReactNode;
 };
 
@@ -54,36 +55,54 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
   props: RecordTableProps<Id, Row>,
 ) {
   const {
-    headingId, title, icon: Icon, itemPlural = props.itemName, rows, isLoading,
-    emptyDescription, renderAddButton,
+    headingId, title, icon: Icon, itemName, itemPlural = itemName, rows, isLoading,
+    emptyDescription, onAdd,
   } = props;
+
+  const isEmpty = !isLoading && rows.length === 0;
+  const addButton = (
+    <Button
+      size={isEmpty ? "md" : "sm"}
+      variant="primary"
+      className={isEmpty ? "rounded-full" : "rounded-lg"}
+      isDisabled={!onAdd}
+      onPress={onAdd}
+    >
+      {!isEmpty && <Plus aria-hidden="true" size={16} />}
+      Add {itemName}
+    </Button>
+  );
 
   return (
     <section aria-labelledby={headingId} className="record-table-view text-foreground" data-wide={props.columns.length > 4}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 id={headingId} className="flex items-center gap-2.5 text-xl leading-7 font-medium tracking-[-0.01em]">
-          <Icon aria-hidden="true" size={19} strokeWidth={1.75} className="text-(--home-secondary)" />
-          {title}
-        </h1>
-        {rows.length > 0 && renderAddButton("sm")}
-      </div>
-      {isLoading ? (
-        <div className="grid place-items-center py-12">
-          <Spinner aria-label={`Loading ${itemPlural}`} />
-        </div>
-      ) : rows.length > 0 ? (
-        <RecordTableContent {...props} />
+      {isEmpty ? (
+        <EmptyState headingId={headingId} icon={Icon} title={title} description={emptyDescription}>
+          {addButton}
+        </EmptyState>
       ) : (
-        <RecordTableEmptyState icon={Icon} title={`No ${itemPlural} yet`} description={emptyDescription}>
-          {renderAddButton("md")}
-        </RecordTableEmptyState>
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 id={headingId} className="flex items-center gap-2.5 text-xl leading-7 font-medium tracking-[-0.01em]">
+              <Icon aria-hidden="true" size={19} strokeWidth={1.75} className="text-(--home-secondary)" />
+              {title}
+            </h1>
+            {!isLoading && addButton}
+          </div>
+          {isLoading ? (
+            <div className="grid flex-1 place-items-center py-12">
+              <Spinner aria-label={`Loading ${itemPlural}`} />
+            </div>
+          ) : (
+            <RecordTableContent {...props} />
+          )}
+        </>
       )}
     </section>
   );
 }
 
 function RecordTableContent<Id extends string, Row extends Record<Id, string> & TableRecord>({
-  headingId, icon, itemName, itemPlural = itemName, rows, columns, defaultSort, renderRowActions,
+  headingId, itemName, itemPlural = itemName, rows, columns, defaultSort, renderRowActions,
 }: RecordTableProps<Id, Row>) {
   const itemTitle = itemPlural.charAt(0).toUpperCase() + itemPlural.slice(1);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -215,11 +234,11 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
       </div>
 
       {filteredRows.length === 0 ? (
-        <RecordTableEmptyState icon={icon} title={`No matching ${itemPlural}`} description="Try a different search or clear your filters.">
-          <Button size="sm" variant="outline" onPress={clearSearchAndFilters}>
+        <EmptyState icon={Search} title={`No matching ${itemPlural}`} description="Try a different search or clear your filters.">
+          <Button variant="primary" className="rounded-full" onPress={clearSearchAndFilters}>
             Clear search and filters
           </Button>
-        </RecordTableEmptyState>
+        </EmptyState>
       ) : (
         <Table variant="secondary">
           <ul className="record-list" aria-labelledby={headingId}>
@@ -320,31 +339,6 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
         </Table>
       )}
     </>
-  );
-}
-
-function RecordTableEmptyState({
-  icon: Icon,
-  title,
-  description,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  description?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center px-4 py-12 text-center sm:py-20">
-      <div aria-hidden="true" className="mb-4 grid size-12 place-items-center rounded-full bg-surface-secondary text-muted">
-        <Icon size={22} strokeWidth={1.5} />
-      </div>
-      <div role="status" className="max-w-sm">
-        <h2 className="text-lg font-medium tracking-tight">{title}</h2>
-        {description && <p className="mt-2 text-sm leading-6 text-muted">{description}</p>}
-      </div>
-      <div className="mt-5">{children}</div>
-    </div>
   );
 }
 

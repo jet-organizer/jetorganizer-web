@@ -25,7 +25,7 @@ async function SectionContent({ params }: SectionPageProps) {
   }
 
   return (
-    <DashboardSectionView title={item.title ?? item.label}>
+    <DashboardSectionView title={item.title ?? item.label} icon={item.icon}>
       {href === dashboardSettings.href ? (
         <>
           <AccountSettings />

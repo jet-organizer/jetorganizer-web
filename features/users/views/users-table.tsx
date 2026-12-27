@@ -1,7 +1,6 @@
 "use client";
 
-import { Button } from "@heroui/react";
-import { CalendarDays, Mail, Plus, Radio, ShieldCheck, UserRound, Users } from "lucide-react";
+import { CalendarDays, Mail, Radio, ShieldCheck, UserRound, Users } from "lucide-react";
 import { useMockMode } from "@/features/settings/view-models/use-mock-mode";
 import { formatRecordDate, RecordTable, RecordTableActions } from "@/shared/ui/record-table";
 import { sampleUsers } from "../models/user";
@@ -29,12 +28,7 @@ export function UsersTable() {
       defaultSort="name"
       rows={mockMode ? sampleUsers : []}
       isLoading={mockMode === null}
-      renderAddButton={(size) => (
-        <Button size={size} variant="primary" className="rounded-lg" isDisabled>
-          <Plus aria-hidden="true" size={16} />
-          Add user
-        </Button>
-      )}
+      emptyDescription="People with access to your account will appear here with their roles and status."
       renderRowActions={(user) => (
         <div className="flex items-center justify-end">
           <RecordTableActions name={user.name} />

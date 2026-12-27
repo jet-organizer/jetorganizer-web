@@ -1,7 +1,6 @@
 "use client";
 
-import { Button } from "@heroui/react";
-import { Building2, CalendarDays, Mail, Plus, Radio, Tags, UserRound } from "lucide-react";
+import { Building2, CalendarDays, Mail, Radio, Tags, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { newAccountPath } from "@/features/dashboard/navigation";
 import { useMockMode } from "@/features/settings/view-models/use-mock-mode";
@@ -38,19 +37,10 @@ export function AccountsTable({ accounts = [], canCreate = false, directoryUnava
       defaultSort="company"
       rows={mockMode ? [...previews, ...sampleAccounts] : accounts}
       isLoading={mockMode === null}
-      emptyDescription={!mockMode && directoryUnavailable ? "The accounts list is unavailable. Try reloading the page." : undefined}
-      renderAddButton={(size) => (
-        <Button
-          size={size}
-          variant="primary"
-          className="rounded-lg"
-          isDisabled={!mockMode && !canCreate}
-          onPress={() => router.push(newAccountPath)}
-        >
-          <Plus aria-hidden="true" size={16} />
-          Add account
-        </Button>
-      )}
+      emptyDescription={!mockMode && directoryUnavailable
+        ? "The accounts list is unavailable. Try reloading the page."
+        : "Your accounts will appear here with their contact details and status."}
+      onAdd={mockMode || canCreate ? () => router.push(newAccountPath) : undefined}
       renderRowActions={(account) => (
         <div className="flex items-center justify-end">
           <RecordTableActions name={account.company} />
