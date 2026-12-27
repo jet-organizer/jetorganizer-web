@@ -82,6 +82,12 @@ export function readNewAccount(formData: FormData) {
   const invoices = checked("invoices");
   const separatesLandings = checked("separate_day_night");
   const sicRequired = checked("sic_landing_currency");
+  if (!separatesLandings && !text("total_landings")) {
+    return { error: "Enter the total number of landings." } as const;
+  }
+  if (!text("landing_window_days")) {
+    return { error: "Enter the lookback period in days." } as const;
+  }
   const settings = {
     logbook_logo_source: logoSource === "Account" ? "account" : "aircraft_owner",
     currency,
@@ -94,7 +100,7 @@ export function readNewAccount(formData: FormData) {
     invoice_remark: invoices ? optionalText("invoice_remark") : null,
     passengers_logbook: checked("passengers_logbook"),
     separate_day_night: separatesLandings,
-    landing_window_days: count("landing_window_days", 1) ?? 90,
+    landing_window_days: count("landing_window_days", 1) ?? NaN,
     total_landings: separatesLandings ? null : count("total_landings"),
     takeoff_day: separatesLandings ? count("takeoff_day") : null,
     takeoff_night: separatesLandings ? count("takeoff_night") : null,
@@ -132,3 +138,13 @@ export function readNewAccount(formData: FormData) {
 }
 
 export type NewAccount = Extract<ReturnType<typeof readNewAccount>, { account: unknown }>;
+
+type AddressKey = (typeof addressFields)[number]["key"];
+
+export type ManagedAccount = {
+  account: NewAccount["account"] & { id: string; logo_path: string | null }
+    & Record<AddressKey | `billing_${AddressKey}`, string | null>;
+  settings: NewAccount["settings"];
+  revision: string;
+  logoUrl?: string;
+};

@@ -19,6 +19,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Bubble migration principles
 
 - Use Bubble as a functional reference. Identify the business rules and expected outcomes of each workflow, then verify them in the new app with representative scenarios and edge cases.
+- For each CRUD module, use Ardia to exercise the full workflow in Bubble's test version and repeat it in the new app with equivalent test data and permissions. Create a uniquely named test record, find and reopen it after reloading, edit it, verify the saved fields and list, then test deletion and confirm the result after reloading. Use only records created for the test.
+- Compare validation, defaults, relationships, permissions and persisted results. Document intentional improvements, discrepancies and untested steps. A mock-only run cannot verify database persistence.
 - Apply improvements directly when they preserve expected behavior. Simplify the architecture, remove duplicate logic and unnecessary steps, and make workflows easier to use and maintain.
 - Centralize permission rules and enforce them on the server. Use the assistant to automate repetitive tasks when it saves users work while preserving access controls and required confirmations.
 - If a proposed improvement would change a business rule or expected behavior, explain the impact and ask the user before implementing it.

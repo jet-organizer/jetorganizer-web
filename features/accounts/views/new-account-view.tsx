@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { useState, type SyntheticEvent } from "react";
 import { accountsPath, newAccountTitle } from "@/features/dashboard/navigation";
 import { useMockMode } from "@/features/settings/view-models/use-mock-mode";
-import { createAccount } from "../models/account-actions";
-import { readNewAccount, type NewAccount } from "../models/new-account";
+import { saveManagedAccount } from "../models/account-actions";
+import { readNewAccount, type ManagedAccount, type NewAccount } from "../models/new-account";
 import { savePreviewAccount } from "../view-models/preview-accounts";
 import { AccountInformationFields, AccountSettingsFields, BillingAddressFields, LandingControlFields, MainContactFields } from "./new-account-fields";
 import { RecordFormHeader } from "@/shared/ui/form-fields";
@@ -30,13 +30,17 @@ type AccountDraft = {
   isPreview: boolean;
 };
 
-export function NewAccountView({ canCreate }: { canCreate: boolean }) {
+export function NewAccountView({ canCreate, initial }: { canCreate: boolean; initial?: ManagedAccount }) {
   const router = useRouter();
   const mockMode = useMockMode();
   const [draft, setDraft] = useState<AccountDraft | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
+
+  if (initial && mockMode !== false) {
+    return mockMode ? <Link href={accountsPath}>Return to Accounts to leave preview mode</Link> : null;
+  }
 
   function reviewAccount(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,7 +55,7 @@ export function NewAccountView({ canCreate }: { canCreate: boolean }) {
 
     setFormError(null);
     setSaveError(null);
-    setDraft({ id: createDraftId(), formData, details, isPreview: mockMode });
+    setDraft({ id: initial?.account.id ?? createDraftId(), formData, details, isPreview: mockMode });
   }
 
   async function saveAccount() {
@@ -61,7 +65,7 @@ export function NewAccountView({ canCreate }: { canCreate: boolean }) {
     try {
       const error = draft.isPreview
         ? await savePreviewAccount(draft.id, draft.details)
-        : await createAccount(draft.id, draft.formData);
+        : await saveManagedAccount(draft.id, draft.formData, initial?.revision);
       if (error) {
         setSaveError(error);
         return;
@@ -78,14 +82,14 @@ export function NewAccountView({ canCreate }: { canCreate: boolean }) {
 
   return (
     <section aria-labelledby="new-account-heading" className="record-form-view text-foreground">
-      <RecordFormHeader id="new-account-heading" title={newAccountTitle} parent="Accounts" href={accountsPath} />
+      <RecordFormHeader id="new-account-heading" title={initial ? "Edit account" : newAccountTitle} parent="Accounts" href={accountsPath} />
       <Form className="flex flex-col gap-4" onSubmit={reviewAccount}>
         <div className="record-form-width flex flex-col gap-4">
-          <AccountInformationFields />
-          <BillingAddressFields />
-          <MainContactFields />
-          <AccountSettingsFields />
-          <LandingControlFields />
+          <AccountInformationFields initial={initial} />
+          <BillingAddressFields initial={initial} />
+          <MainContactFields initial={initial} />
+          <AccountSettingsFields initial={initial} />
+          <LandingControlFields initial={initial} />
           {formError && <p role="alert" className="text-sm text-danger">{formError}</p>}
         </div>
         <footer>
@@ -110,17 +114,17 @@ export function NewAccountView({ canCreate }: { canCreate: boolean }) {
             <Modal.CloseTrigger isDisabled={isSaving} />
             <Modal.Header>
               <Modal.Icon className="bg-surface-secondary text-muted"><Building2 aria-hidden="true" size={19} /></Modal.Icon>
-              <Modal.Heading>Create account?</Modal.Heading>
+              <Modal.Heading>{initial ? "Save changes?" : "Create account?"}</Modal.Heading>
             </Modal.Header>
             <Modal.Body>
               <p className="text-sm text-muted">
-                Add <strong className="font-medium text-foreground">{draft?.details.account.account_name}</strong> to Accounts{draft?.isPreview ? " for this browser session." : "."}
+                {initial ? "Save changes to" : "Add"} <strong className="font-medium text-foreground">{draft?.details.account.account_name}</strong>{!initial && " to Accounts"}{draft?.isPreview ? " for this browser session." : "."}
               </p>
               {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
             </Modal.Body>
             <Modal.Footer>
               <Button size="sm" variant="outline" slot="close" isDisabled={isSaving}>Keep editing</Button>
-              <Button size="sm" variant="primary" className="rounded-lg" onPress={saveAccount} isPending={isSaving}>Create account</Button>
+              <Button size="sm" variant="primary" className="rounded-lg" onPress={saveAccount} isPending={isSaving}>{initial ? "Save changes" : "Create account"}</Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

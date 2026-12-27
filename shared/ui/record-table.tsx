@@ -342,7 +342,11 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
   );
 }
 
-export function RecordTableActions({ name }: { name: string }) {
+export function RecordTableActions({ name, onEdit, onDelete }: {
+  name: string;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
   return (
     <Dropdown>
       <Button
@@ -354,12 +358,12 @@ export function RecordTableActions({ name }: { name: string }) {
         <Ellipsis aria-hidden="true" size={16} />
       </Button>
       <Dropdown.Popover placement="bottom end" className="record-actions-popover">
-        <Dropdown.Menu aria-label={`Actions for ${name}`} disabledKeys={["edit", "delete"]}>
-          <Dropdown.Item id="edit" textValue="Edit">
+        <Dropdown.Menu aria-label={`Actions for ${name}`}>
+          <Dropdown.Item id="edit" textValue="Edit" isDisabled={!onEdit} onAction={onEdit}>
             <Pencil aria-hidden="true" size={14} />
             Edit
           </Dropdown.Item>
-          <Dropdown.Item id="delete" textValue="Delete" variant="danger">
+          <Dropdown.Item id="delete" textValue="Delete" isDisabled={!onDelete} onAction={onDelete} variant="danger">
             <Trash2 aria-hidden="true" size={14} />
             Delete
           </Dropdown.Item>

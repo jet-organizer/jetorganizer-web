@@ -102,6 +102,6 @@ export const dashboardSections = dashboardLinks.filter(({ href }) => href !== "/
 
 export function getDashboardSectionPath(pathname: string) {
   if (pathname === newAircraftPath) return aircraftPath;
-  if (pathname === newAccountPath) return accountsPath;
+  if (pathname === newAccountPath || /^\/app\/accounts\/[^/]+\/edit$/.test(pathname)) return accountsPath;
   return pathname;
 }

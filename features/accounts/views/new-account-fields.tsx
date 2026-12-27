@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Checkbox, ComboBox, FieldError, Input, Label, ListBox, Tabs, TextArea } from "@heroui/react";
-import { getCountries, getCountryCallingCode, getExampleNumber, type CountryCode } from "libphonenumber-js";
+import { getCountries, getCountryCallingCode, getExampleNumber, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
 import phoneExamples from "libphonenumber-js/examples.mobile.json";
 import { Coins, Globe, Headset, ImageIcon, Trash2, type LucideIcon } from "lucide-react";
 import Image from "next/image";
@@ -9,7 +9,9 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode
 import { FormField, FormSection, FormSelect } from "@/shared/ui/form-fields";
 import { SelectionOption } from "@/shared/ui/selection-option";
 import { HexColorPicker } from "@/shared/ui/hex-color-picker";
-import { addressFields, currencyCodes, dispatchPlans, dispatchServices, logbookLogoSources, maxLogoBytes } from "../models/new-account";
+import { addressFields, currencyCodes, dispatchPlans, dispatchServices, logbookLogoSources, maxLogoBytes, type ManagedAccount } from "../models/new-account";
+
+type FieldProps = { initial?: ManagedAccount };
 
 export const accountFieldGrid = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 const labelClass = "text-sm font-medium text-foreground";
@@ -33,7 +35,7 @@ function AccountComboBox({ label, items, icon, ...props }: {
   icon: LucideIcon;
   label: string;
   items: typeof currencies;
-} & Pick<ComponentProps<typeof ComboBox>, "name" | "selectedKey" | "onSelectionChange" | "isRequired">) {
+} & Pick<ComponentProps<typeof ComboBox>, "name" | "selectedKey" | "defaultSelectedKey" | "onSelectionChange" | "isRequired">) {
   return (
     <ComboBox {...props} aria-label={label} defaultItems={items} className="min-w-0" menuTrigger="focus">
       <Label className={labelClass}>{label}</Label>
@@ -57,14 +59,15 @@ function AccountComboBox({ label, items, icon, ...props }: {
   );
 }
 
-function AccountCheckbox({ label, name, isSelected, onChange }: {
+function AccountCheckbox({ label, name, isSelected, defaultSelected, onChange }: {
   label: string;
   name: string;
   isSelected?: boolean;
+  defaultSelected?: boolean;
   onChange?: (checked: boolean) => void;
 }) {
   return (
-    <Checkbox name={name} value="on" isSelected={isSelected} onChange={onChange}>
+    <Checkbox name={name} value="on" defaultSelected={defaultSelected} isSelected={isSelected} onChange={onChange}>
       <Checkbox.Content className={`${inputClass} min-h-9 gap-2 px-3 py-2 text-xs font-normal`}>
         <Checkbox.Control className="bg-default [--field-border:var(--muted)]"><Checkbox.Indicator /></Checkbox.Control>
         {label}
@@ -104,21 +107,23 @@ function AccountTabs({ label, name, options, value, onChange, children }: {
   );
 }
 
-function AddressFields({ prefix = "" }: { prefix?: "billing_" | "" }) {
+function AddressFields({ initial, prefix = "" }: FieldProps & { prefix?: "billing_" | "" }) {
   return (
     <div className={accountFieldGrid}>
-      {addressFields.map(({ key, label }) => <FormField key={key} name={`${prefix}${key}`} label={label} />)}
+      {addressFields.map(({ key, label }) => <FormField key={key} name={`${prefix}${key}`} label={label} defaultValue={initial?.account[`${prefix}${key}`] ?? ""} />)}
     </div>
   );
 }
 
-export function AccountInformationFields() {
-  const [accountType, setAccountType] = useState("Company");
-  const [company, setCompany] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [phoneCountry, setPhoneCountry] = useState<CountryCode>("US");
-  const [phone, setPhone] = useState("");
+export function AccountInformationFields({ initial }: FieldProps) {
+  const [accountType, setAccountType] = useState(initial?.account.is_person ? "Person" : "Company");
+  const [company, setCompany] = useState(initial?.account.company_name ?? "");
+  const [firstName, setFirstName] = useState(initial?.account.first_name ?? "");
+  const [lastName, setLastName] = useState(initial?.account.last_name ?? "");
+  const [phoneCountry, setPhoneCountry] = useState<CountryCode>(() =>
+    parsePhoneNumberFromString(initial?.account.phone_international_number ?? "")?.country ?? "US"
+  );
+  const [phone, setPhone] = useState<string>(initial?.account.phone_national_number ?? "");
   const accountName = accountType === "Company"
     ? company.trim()
     : [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
@@ -163,14 +168,14 @@ export function AccountInformationFields() {
             {phoneFields}
           </Tabs.Panel>
         </AccountTabs>
-        <AddressFields />
+        <AddressFields initial={initial} />
       </div>
     </FormSection>
   );
 }
 
-export function BillingAddressFields() {
-  const [sameAddress, setSameAddress] = useState(false);
+export function BillingAddressFields({ initial }: FieldProps) {
+  const [sameAddress, setSameAddress] = useState(initial?.account.billing_same_as_address ?? false);
 
   return (
     <FormSection title="Billing address">
@@ -183,41 +188,45 @@ export function BillingAddressFields() {
         />
       </div>
       <fieldset hidden={sameAddress} disabled={sameAddress} className="mt-3 min-w-0">
-        <AddressFields prefix="billing_" />
+        <AddressFields initial={initial} prefix="billing_" />
       </fieldset>
     </FormSection>
   );
 }
 
-export function MainContactFields() {
+export function MainContactFields({ initial }: FieldProps) {
   return (
     <FormSection title="Main contact information">
       <div className={accountFieldGrid}>
-        <FormField label="Email" name="contact_email" type="email" isRequired />
-        <FormField label="First name" name="contact_first_name" isRequired />
-        <FormField label="Last name" name="contact_last_name" isRequired />
+        <FormField label="Email" name="contact_email" defaultValue={initial?.account.contact_email ?? ""} type="email" isRequired />
+        <FormField label="First name" name="contact_first_name" defaultValue={initial?.account.contact_first_name ?? ""} isRequired />
+        <FormField label="Last name" name="contact_last_name" defaultValue={initial?.account.contact_last_name ?? ""} isRequired />
       </div>
     </FormSection>
   );
 }
 
-function AccountLogoField() {
+function AccountLogoField({ initial }: FieldProps) {
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [upload, setUpload] = useState<string | null>(null);
+  const [removed, setRemoved] = useState(false);
+  const preview = upload ?? (removed ? null : initial?.logoUrl);
 
   useEffect(() => {
-    if (preview) return () => URL.revokeObjectURL(preview);
-  }, [preview]);
+    if (upload) return () => URL.revokeObjectURL(upload);
+  }, [upload]);
 
   function removeLogo() {
     if (!input.current) return;
     input.current.value = "";
-    setPreview(null);
+    setUpload(null);
+    setRemoved(true);
   }
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
+      {removed && <input type="hidden" name="remove_logo" value="on" />}
       <Label htmlFor={inputId} className={labelClass}>Logo</Label>
       <Input
         ref={input}
@@ -230,7 +239,7 @@ function AccountLogoField() {
         className="sr-only"
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
-          setPreview(file ? URL.createObjectURL(file) : null);
+          setUpload(file ? URL.createObjectURL(file) : null);
         }}
       />
       <div className="rounded-md border border-border bg-field">
@@ -256,7 +265,7 @@ function AccountLogoField() {
             fullWidth
             variant="ghost"
             aria-label="Remove logo"
-            isDisabled={!preview}
+            isDisabled={!preview && (!initial?.account.logo_path || removed)}
             className="rounded-t-none rounded-b-md text-xs text-muted focus-visible:-outline-offset-2"
             onPress={removeLogo}
           >
@@ -270,19 +279,21 @@ function AccountLogoField() {
   );
 }
 
-export function AccountSettingsFields() {
-  const [invoices, setInvoices] = useState(false);
-  const [dispatchPlan, setDispatchPlan] = useState("Pay per use");
+export function AccountSettingsFields({ initial }: FieldProps) {
+  const settings = initial?.settings;
+  const [invoices, setInvoices] = useState(settings?.invoices ?? false);
+  const service = dispatchServices.find((item) => item.toLowerCase().replace(" ", "_") === settings?.dispatch_service);
+  const [dispatchPlan, setDispatchPlan] = useState(settings?.dispatch_plan === "all_inclusive" ? "All inclusive" : "Pay per use");
   const remarkId = useId();
 
   return (
     <FormSection title="Account settings">
       <div className="space-y-5">
         <div className={accountFieldGrid}>
-          <AccountLogoField />
-          <HexColorPicker label="Color" name="brand_color" defaultColor="#000000" />
-          <FormSelect icon={ImageIcon} label="Logbook logo" name="logbook_logo_source" options={logbookLogoSources} defaultValue="Account" />
-          <AccountComboBox icon={Coins} label="Currency" name="currency" items={currencies} />
+          <AccountLogoField initial={initial} />
+          <HexColorPicker label="Color" name="brand_color" defaultColor={initial?.account.brand_color ?? "#000000"} />
+          <FormSelect icon={ImageIcon} label="Logbook logo" name="logbook_logo_source" options={logbookLogoSources} defaultValue={settings?.logbook_logo_source === "aircraft_owner" ? "Aircraft Owner" : "Account"} />
+          <AccountComboBox icon={Coins} label="Currency" name="currency" items={currencies} defaultSelectedKey={settings?.currency} />
         </div>
         <div className="space-y-3 border-t border-border pt-4">
           <h3 className="text-sm font-semibold">Dispatch</h3>
@@ -292,24 +303,24 @@ export function AccountSettingsFields() {
             name="dispatch_service"
             options={dispatchServices}
             optionLabels={dispatchServiceLabels}
-            defaultValue="Nothing"
+            defaultValue={service ?? "Platform"}
           />
           <AccountTabs label="Service type" name="dispatch_plan" options={dispatchPlans} value={dispatchPlan} onChange={setDispatchPlan}>
             <Tabs.Panel id="All inclusive" className="mt-0 text-xs text-muted">Dispatch services are included in the plan.</Tabs.Panel>
             <Tabs.Panel id="Pay per use" className="mt-0 text-xs text-muted">Dispatch services are billed as used.</Tabs.Panel>
           </AccountTabs>
           <div className={accountFieldGrid}>
-            <AccountCheckbox label="Aircraft management company" name="aircraft_management_company" />
-            <AccountCheckbox label="Do you charter?" name="charter" />
+            <AccountCheckbox label="Aircraft management company" name="aircraft_management_company" defaultSelected={settings?.aircraft_management_company} />
+            <AccountCheckbox label="Do you charter?" name="charter" defaultSelected={settings?.charter} />
             <AccountCheckbox label="Do you issue invoices?" name="invoices" isSelected={invoices} onChange={setInvoices} />
           </div>
           <fieldset hidden={!invoices} disabled={!invoices} className="min-w-0 space-y-3">
             <legend className="text-sm font-semibold">Invoice</legend>
             <div className="mt-2 grid gap-4 sm:grid-cols-2">
-              <FormField label="Current invoice number" name="current_invoice_number" type="number" min={1} defaultValue="1" />
+              <FormField label="Current invoice number" name="current_invoice_number" type="number" min={1} defaultValue={String(settings?.current_invoice_number ?? 1)} />
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={remarkId} className={labelClass}>Remark</Label>
-                <TextArea id={remarkId} name="invoice_remark" rows={2} className={inputClass} />
+                <TextArea id={remarkId} name="invoice_remark" defaultValue={settings?.invoice_remark ?? ""} rows={2} className={inputClass} />
               </div>
             </div>
           </fieldset>
@@ -317,7 +328,7 @@ export function AccountSettingsFields() {
         <div className="space-y-2 border-t border-border pt-4">
           <h3 className="text-sm font-semibold">Logbook</h3>
           <div className={accountFieldGrid}>
-            <AccountCheckbox label="Passenger logbook" name="passengers_logbook" />
+            <AccountCheckbox label="Passenger logbook" name="passengers_logbook" defaultSelected={settings?.passengers_logbook} />
           </div>
         </div>
       </div>
@@ -325,9 +336,10 @@ export function AccountSettingsFields() {
   );
 }
 
-export function LandingControlFields() {
-  const [separateLandings, setSeparateLandings] = useState(false);
-  const [sicRequired, setSicRequired] = useState(false);
+export function LandingControlFields({ initial }: FieldProps) {
+  const settings = initial?.settings;
+  const [separateLandings, setSeparateLandings] = useState(settings?.separate_day_night ?? false);
+  const [sicRequired, setSicRequired] = useState(settings?.sic_landing_currency ?? false);
 
   return (
     <FormSection title="Landing control settings for pilots">
@@ -339,17 +351,17 @@ export function LandingControlFields() {
           onChange={setSeparateLandings}
         />
         <div className="max-w-xs">
-          <FormField label="Lookback period (days)" name="landing_window_days" type="number" defaultValue="90" min={1} isRequired />
+          <FormField label="Lookback period (days)" name="landing_window_days" type="number" defaultValue={String(settings?.landing_window_days ?? 90)} min={1} isRequired />
         </div>
         <fieldset hidden={separateLandings} disabled={separateLandings} className="min-w-0">
-          <FormField label="Total landings" name="total_landings" type="number" min={0} />
+          <FormField label="Total landings" name="total_landings" defaultValue={String(settings?.total_landings ?? "")} type="number" isRequired={!separateLandings} min={0} />
         </fieldset>
         <fieldset hidden={!separateLandings} disabled={!separateLandings} className="min-w-0">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <FormField label="Daytime takeoffs" name="takeoff_day" type="number" min={0} />
-            <FormField label="Nighttime takeoffs" name="takeoff_night" type="number" min={0} />
-            <FormField label="Daytime landings" name="landing_day" type="number" min={0} />
-            <FormField label="Nighttime landings" name="landing_night" type="number" min={0} />
+            <FormField label="Daytime takeoffs" name="takeoff_day" defaultValue={String(settings?.takeoff_day ?? "")} type="number" min={0} />
+            <FormField label="Nighttime takeoffs" name="takeoff_night" defaultValue={String(settings?.takeoff_night ?? "")} type="number" min={0} />
+            <FormField label="Daytime landings" name="landing_day" defaultValue={String(settings?.landing_day ?? "")} type="number" min={0} />
+            <FormField label="Nighttime landings" name="landing_night" defaultValue={String(settings?.landing_night ?? "")} type="number" min={0} />
           </div>
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -360,7 +372,7 @@ export function LandingControlFields() {
             onChange={setSicRequired}
           />
           <fieldset hidden={sicRequired} disabled={sicRequired}>
-            <AccountCheckbox label="Can act as pilot flying" name="can_act_as_pilot_flying" />
+            <AccountCheckbox label="Can act as pilot flying" name="can_act_as_pilot_flying" defaultSelected={settings?.can_act_as_pilot_flying} />
           </fieldset>
         </div>
       </div>
