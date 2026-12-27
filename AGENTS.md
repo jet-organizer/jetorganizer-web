@@ -16,6 +16,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - The app uses Supabase Auth for user authentication.
 - JetOrganizer is moving toward an agentic experience. Home is the entry point to the assistant for managing operations.
 
+## User types, roles, and sidebar permissions
+
+- JetOrg, Account, and Aircraft Owner are user types. Users of the same type may have different assigned roles and see different sidebar entries.
+- Treat the Bubble sidebar inventories in [JET-5](https://linear.app/jetorg/issue/JET-5), [JET-16](https://linear.app/jetorg/issue/JET-16), and [JET-19](https://linear.app/jetorg/issue/JET-19) as provisional observations from individual sessions. Avoid hardcoding a menu by user type alone.
+- As each module is migrated, verify sidebar visibility, direct route access, allowed actions, and data scope separately for each relevant combination of user type and assigned roles. Enforce access on the server and in Supabase independently of menu visibility.
+- Track confirmed rules and unresolved combinations in [JET-6](https://linear.app/jetorg/issue/JET-6). Update the affected module issues as the rules evolve.
+
 ## Linear
 
 - Track this repository in [JetOrganizer Web](https://linear.app/jetorg/project/jetorganizer-web-287134d063e7) under the [JetOrganizer team (JET)](https://linear.app/jetorg/team/JET/all).
