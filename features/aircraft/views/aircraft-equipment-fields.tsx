@@ -2,7 +2,7 @@
 
 import { Accordion, Label, Switch, TextArea, TextField } from "@heroui/react";
 import { LifeBuoy, Palette, Plane, Radar, Wind } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react";
 import {
   acarsEquipment,
   adsEquipment,
@@ -14,7 +14,20 @@ import {
   transponderTypes,
   wakeTurbulenceCategories,
 } from "./aircraft-equipment-options";
-import { FormField, FormSection, FormSelect } from "@/shared/ui/form-fields";
+import type { Fields } from "../models/aircraft-data";
+import { FormField as Field, FormSection, FormSelect as Select } from "@/shared/ui/form-fields";
+
+const EquipmentDefaults = createContext<Fields>({});
+
+function FormField(props: React.ComponentProps<typeof Field> & { name: string }) {
+  const defaults = useContext(EquipmentDefaults);
+  return <Field {...props} defaultValue={defaults[props.name]} />;
+}
+
+function FormSelect(props: React.ComponentProps<typeof Select> & { name: string }) {
+  const defaults = useContext(EquipmentDefaults);
+  return <Select {...props} defaultValue={defaults[props.name] || undefined} />;
+}
 
 const fieldGrid = "grid gap-4 sm:grid-cols-2";
 const optionGrid = "grid gap-4 sm:grid-cols-2";
@@ -47,7 +60,7 @@ function EquipmentSwitch({
   onChange?: (selected: boolean) => void;
 }) {
   return (
-    <Switch size="sm" name={name} value="true" onChange={onChange}>
+    <Switch defaultSelected={useContext(EquipmentDefaults)[name] === "true"} size="sm" name={name} value="true" onChange={onChange}>
       <Switch.Content>
         <Switch.Control><Switch.Thumb /></Switch.Control>
         <Label className="text-sm text-foreground">{label}</Label>
@@ -67,7 +80,7 @@ function EquipmentGroup({ title, children }: { title: string; children: ReactNod
 
 function EquipmentTextArea({ name, label, placeholder }: { name: string; label: string; placeholder?: string }) {
   return (
-    <TextField name={name} aria-label={label}>
+    <TextField defaultValue={useContext(EquipmentDefaults)[name]} name={name} aria-label={label}>
       <Label className="text-sm font-medium text-foreground">{label}</Label>
       <TextArea fullWidth rows={2} placeholder={placeholder} className="rounded-field border border-border bg-field" />
     </TextField>
@@ -85,8 +98,8 @@ function EquipmentOptions({ name, options }: { name: string; options: readonly (
 }
 
 function DinghyFields({ number }: { number: number }) {
-  const [isAvailable, setIsAvailable] = useState(false);
   const name = `equipment.dinghies.${number}`;
+  const [isAvailable, setIsAvailable] = useState(useContext(EquipmentDefaults)[name + ".available"] === "true");
 
   return (
     <div className="min-w-0 space-y-2">
@@ -107,7 +120,7 @@ function DinghyFields({ number }: { number: number }) {
 }
 
 function DinghiesFields() {
-  const [areAvailable, setAreAvailable] = useState(false);
+  const [areAvailable, setAreAvailable] = useState(useContext(EquipmentDefaults)["equipment.dinghiesAvailable"] === "true");
 
   return (
     <EquipmentGroup title="Dinghies">
@@ -159,7 +172,8 @@ function SurvivalFields() {
 const adsCodesRequiringModeS = new Set<string>(["B1", "B2", "U1", "U2"]);
 
 function CapabilitiesFields() {
-  const [modeSRequirements, setModeSRequirements] = useState<Set<string>>(() => new Set());
+  const defaults = useContext(EquipmentDefaults);
+  const [modeSRequirements, setModeSRequirements] = useState<Set<string>>(() => new Set([...adsCodesRequiringModeS].filter(code => defaults["equipment.ads." + code] === "true")));
 
   function updateModeSRequirement(code: string, selected: boolean) {
     setModeSRequirements((previous) => {
@@ -217,7 +231,7 @@ function CapabilitiesFields() {
   );
 }
 
-export function AircraftEquipmentFields() {
+export function AircraftEquipmentFields({ initial = {} }: { initial?: Fields }) {
   const [expandedPanels, setExpandedPanels] = useState<Set<string | number>>(() => new Set());
 
   function revealInvalidField(event: FormEvent<HTMLDivElement>) {
@@ -231,6 +245,7 @@ export function AircraftEquipmentFields() {
   }
 
   return (
+    <EquipmentDefaults.Provider value={initial}>
     <FormSection title="Equipment">
       <div onInvalidCapture={revealInvalidField}>
         <Accordion
@@ -276,5 +291,6 @@ export function AircraftEquipmentFields() {
         </Accordion>
       </div>
     </FormSection>
+    </EquipmentDefaults.Provider>
   );
 }

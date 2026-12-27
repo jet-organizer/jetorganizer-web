@@ -2,6 +2,7 @@ export type AircraftStatus = "Active" | "Inactive";
 
 export type Aircraft = {
   id: string;
+  revision?: string;
   owner: string;
   registration: string;
   type: string;

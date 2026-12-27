@@ -104,8 +104,9 @@ export const dashboardLinks: DashboardLink[] = [
 
 const aircraftUsersLink: DashboardLink = { label: "Aircraft Users", href: aircraftUsersPath, icon: Users };
 
-export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T[], menu: OwnerMenu, showUsers = true) {
+export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T[], menu: OwnerMenu, showUsers = true, showAircraft = true) {
   return items.flatMap((item): (T | typeof aircraftUsersLink)[] => {
+    if ("href" in item && item.href === aircraftPath && !showAircraft) return [];
     if ("href" in item && (item.href === usersPath || item.href === "/app/documents") && !showUsers) return [];
     if (!("href" in item) || item.href !== aircraftOwnersPath || menu === "owners") return [item];
     return menu === "users" ? [aircraftUsersLink] : [];
@@ -116,7 +117,7 @@ export const dashboardSections = [...dashboardLinks, aircraftUsersLink].filter((
 
 export function getDashboardSectionPath(pathname: string) {
   if (pathname.startsWith(`${aircraftOwnersPath}/`)) return aircraftOwnersPath;
-  if (pathname === newAircraftPath) return aircraftPath;
+  if (pathname.startsWith(`${aircraftPath}/`)) return aircraftPath;
   if (pathname === newAccountPath || /^\/app\/accounts\/[^/]+\/edit$/.test(pathname)) return accountsPath;
   return pathname;
 }

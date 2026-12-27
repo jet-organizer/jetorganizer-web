@@ -9,7 +9,7 @@ import { examples } from "../assistant-examples";
 import { dashboardLinks, visibleLinks, type OwnerMenu } from "../navigation";
 import "./quick-chat.css";
 
-export function QuickChat({ pageContext, showUsers, ownerMenu }: { pageContext: string; showUsers: boolean; ownerMenu: OwnerMenu }) {
+export function QuickChat({ pageContext, showAircraft, showUsers, ownerMenu }: { pageContext: string; showAircraft: boolean; showUsers: boolean; ownerMenu: OwnerMenu }) {
   const [state, setState] = useState<"closed" | "minimized" | "open">("closed");
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -41,7 +41,7 @@ export function QuickChat({ pageContext, showUsers, ownerMenu }: { pageContext: 
       </Button>
       {state !== "closed" && (
         <QuickChatPanel
-          ownerMenu={ownerMenu} showUsers={showUsers}
+          ownerMenu={ownerMenu} showAircraft={showAircraft} showUsers={showUsers}
           pageContext={pageContext}
           id={panelId}
           minimized={state === "minimized"}
@@ -55,7 +55,7 @@ export function QuickChat({ pageContext, showUsers, ownerMenu }: { pageContext: 
 
 type PanelProps = {
   ownerMenu: OwnerMenu;
-  showUsers: boolean;
+  showAircraft: boolean; showUsers: boolean;
   pageContext: string;
   id: string;
   minimized: boolean;
@@ -63,7 +63,7 @@ type PanelProps = {
   onClose: () => void;
 };
 
-function QuickChatPanel({ pageContext, showUsers, ownerMenu, id, minimized, onMinimize, onClose }: PanelProps) {
+function QuickChatPanel({ pageContext, showAircraft, showUsers, ownerMenu, id, minimized, onMinimize, onClose }: PanelProps) {
   const { conversation, sendMessage } = useAgentChat();
   const [expanded, setExpanded] = useState(false);
   const [selectedContext, setContext] = useState<string | null>(null);
@@ -204,7 +204,7 @@ function QuickChatPanel({ pageContext, showUsers, ownerMenu, id, minimized, onMi
                       setIncludeContext(true);
                     }}
                   >
-                    {visibleLinks(dashboardLinks, ownerMenu, showUsers).map(({ href, label, title, icon: Icon }) => (
+                    {visibleLinks(dashboardLinks, ownerMenu, showUsers, showAircraft).map(({ href, label, title, icon: Icon }) => (
                       <Dropdown.Item key={href} id={title ?? label} textValue={title ?? label}>
                         {Icon && <Icon aria-hidden="true" className="size-4" />}
                         {title ?? label}

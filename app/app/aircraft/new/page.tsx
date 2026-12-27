@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
-import aircraftCatalog from "@/docs/aircraft-types.json";
-import { NewAircraftView } from "@/features/aircraft/views/new-aircraft-view";
-import { newAircraftTitle } from "@/features/dashboard/navigation";
+import { Suspense } from "react";
+import { AircraftEditor } from "@/features/aircraft/views/aircraft-editor";
+import { ModuleLoading } from "@/shared/ui/module-loading";
 
-export const metadata: Metadata = { title: `${newAircraftTitle} | JetOrganizer` };
-
-const aircraftTypes = [...new Set(aircraftCatalog.map(({ aircraftType }) => aircraftType.trim().toUpperCase()))]
-  .sort((first, second) => first.localeCompare(second, "en-US"));
+export const metadata: Metadata = { title: "Add aircraft | JetOrganizer" };
 
 export default function NewAircraftPage() {
-  return <NewAircraftView aircraftTypes={aircraftTypes} />;
+  return <Suspense fallback={<ModuleLoading label="Loading aircraft" />}><AircraftEditor /></Suspense>;
 }

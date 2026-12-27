@@ -10,19 +10,21 @@ import { RecordDateField } from "@/shared/ui/record-date-field";
 import { FormField, FormSection } from "@/shared/ui/form-fields";
 import { HexColorPicker } from "@/shared/ui/hex-color-picker";
 
+import { timeGroups, type AircraftSpec, type Fields } from "../models/aircraft-data";
+
 const labelClass = "text-sm font-medium text-foreground";
 
-export function SchedulingColorField() {
-  return <HexColorPicker label="Scheduling color" name="schedulingColor" defaultColor="#000000" />;
+export function SchedulingColorField({ initial }: { initial?: string }) {
+  return <HexColorPicker label="Scheduling color" name="schedulingColor" defaultColor={initial ?? "#000000"} />;
 }
 
-export function MaintenanceDueDateField() {
-  return <RecordDateField label="Next maintenance due date" name="nextMaintenanceDate" />;
+export function MaintenanceDueDateField({ initial }: { initial?: string }) {
+  return <RecordDateField label="Next maintenance due date" name="nextMaintenanceDate" initial={initial} />;
 }
 
-export function LogbookNumberFields({ label, name, isDisabled }: { label: string; name: string; isDisabled: boolean }) {
-  const [prefix, setPrefix] = useState("LOG");
-  const [number, setNumber] = useState("1");
+export function LogbookNumberFields({ label, name, isDisabled, initial }: { initial?: Fields; label: string; name: string; isDisabled: boolean }) {
+  const [prefix, setPrefix] = useState(initial?.[name + "Prefix"] ?? "LOG");
+  const [number, setNumber] = useState(initial?.[name + "Number"] ?? "1");
   const preview = `${prefix.trim().toUpperCase()}-${number.padStart(5, "0")}`;
 
   return (
@@ -38,15 +40,29 @@ export function LogbookNumberFields({ label, name, isDisabled }: { label: string
 }
 
 const timeFormats = ["HH:MM", "Decimals"];
-const timeGroups = [
-  { name: "airframe", title: "Airframe", countLabel: "Total landings" },
-  { name: "engine1", title: "Engine 1", countLabel: "Engine 1 cycles" },
-  { name: "apu", title: "APU", countLabel: "APU cycles" },
-] as const;
-
-export function AircraftTimeFields() {
-  const [format, setFormat] = useState("HH:MM");
+export function AircraftTimeFields({ spec, initial }: { spec: AircraftSpec; initial?: Fields }) {
+  const [format, setFormat] = useState(initial?.timeFormat ?? "HH:MM");
   const useDecimals = format === "Decimals";
+  const [times, setTimes] = useState<Fields>(initial ?? {});
+
+  function timeInput(name: string, unit: "Hours" | "Minutes" | "DecimalHours") {
+    const key = name + unit;
+    return {
+      value: times[key] ?? "0",
+      onChange(value: string) {
+        const next = { ...times, [key]: value };
+        if (unit === "DecimalHours") {
+          const minutes = Math.round(Number(value) * 60);
+          next[name + "Hours"] = String(Math.floor(minutes / 60));
+          next[name + "Minutes"] = String(minutes % 60);
+        } else {
+          const hours = Number(next[name + "Hours"] ?? 0) + Number(next[name + "Minutes"] ?? 0) / 60;
+          next[name + "DecimalHours"] = hours.toFixed(2);
+        }
+        setTimes(next);
+      },
+    };
+  }
 
   return (
     <FormSection title="Aircraft time and cycles">
@@ -64,20 +80,20 @@ export function AircraftTimeFields() {
         </div>
       </RadioGroup>
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
-        {timeGroups.map(({ name, title, countLabel }) => (
-          <fieldset key={name} className="min-w-0 rounded-lg border border-border p-3">
+        {timeGroups(spec).map(({ name, title, countLabel }) => (
+          <fieldset disabled={Boolean(initial)} key={name} className="min-w-0 rounded-lg border border-border p-3">
             <legend className="px-1 text-sm font-medium text-foreground">{title}</legend>
             <div className="grid gap-3">
               <div hidden={useDecimals}>
                 <div className="grid grid-cols-2 gap-2">
-                  <FormField label="Hours" name={`${name}Hours`} type="number" min={0} defaultValue="0" isDisabled={useDecimals} />
-                  <FormField label="Minutes" name={`${name}Minutes`} type="number" min={0} max={59} defaultValue="0" isDisabled={useDecimals} />
+                  <FormField label="Hours" name={`${name}Hours`} type="number" min={0} isDisabled={useDecimals} {...timeInput(name, "Hours")} />
+                  <FormField label="Minutes" name={`${name}Minutes`} type="number" min={0} max={59} isDisabled={useDecimals} {...timeInput(name, "Minutes")} />
                 </div>
               </div>
               <div hidden={!useDecimals}>
-                <FormField label="Total hours" name={`${name}DecimalHours`} type="number" min={0} step={0.01} defaultValue="0" isDisabled={!useDecimals} />
+                <FormField label="Total hours" name={`${name}DecimalHours`} type="number" min={0} step={0.01} isDisabled={!useDecimals} {...timeInput(name, "DecimalHours")} />
               </div>
-              <FormField label={countLabel} name={`${name}Cycles`} type="number" min={0} />
+              <FormField label={countLabel} name={`${name}Cycles`} type="number" min={0} defaultValue={initial?.[name + "Cycles"] ?? ""} />
             </div>
           </fieldset>
         ))}

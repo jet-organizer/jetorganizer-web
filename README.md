@@ -22,7 +22,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/getting-started/font
 
 `/` redirects to `/auth`. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local` using [`.env.example`](.env.example) as a reference. Users sign in with their email and password, land on `/app`, and can sign out from Settings.
 
-Provision the initial JetOrg superadmin with a confirmed Auth identity, matching active profile and role. Use **Accounts → Users → Invite user** for subsequent identities. Enable the email provider and turn off **Allow new users to sign up** in the hosted project's Auth settings to match the local configuration. Account identities live in `auth.users`. Existing Clerk or Bubble users need Supabase accounts before they can sign in. If any aircraft rows are owned by Clerk IDs, map those owner IDs to the corresponding Supabase user IDs before the cutover.
+Provision the initial JetOrg superadmin with a confirmed Auth identity, matching active profile and role. Use **Accounts → Users → Invite user** for subsequent identities. Enable the email provider and turn off **Allow new users to sign up** in the hosted project's Auth settings to match the local configuration. Account identities live in `auth.users`. Existing Clerk or Bubble users need Supabase accounts before they can sign in. Legacy aircraft without account membership remain private. Before cutover, reconcile their account and aircraft owner with the source records.
 
 In development, if the Supabase credentials are missing, `/auth` offers a link to preview the dashboard. In production, the dashboard requires a Supabase Auth session. The HeroUI demo is available at `/demo`.
 
@@ -43,6 +43,14 @@ Apply the crew records migration after Users. Open **Flight Ops → Documents** 
 Directory readers can view and download records in their existing scope. Admins can manage records for non-superadmins and Superadmins can manage all in-scope records. The page, server actions and authenticated database functions check access. Previews and downloads use the same session-checked endpoint. The browser displays images and renders PDF pages locally without sending files to an external viewer. JPG, PNG and PDF files are limited to 150 KB each. The form accepts up to 900 KB per save to stay under the server action body limit. Edit the record to attach more.
 
 Expiration warnings appear in the list from 30 days before expiration through the expiration date. Licenses may have no expiration. The module does not send reminder emails. Run `supabase/tests/crew_records.sql` in an isolated migrated database to check authorization, attachment handling, stale updates and deletion. All fixtures roll back.
+
+## Aircraft
+
+Apply the manage_aircraft migration after Users. Turn off **Mock mode** in Settings to manage real records under **Flight Ops → Aircrafts**. Each active Account user with access can add, edit and delete aircraft within their account. Dispatcher blocks access unless Pilot is also assigned. JetOrg and Aircraft Owner have no access to this directory. The linked owner must be active and belong to the same account.
+
+The database derives membership from the authenticated session. Registrations are unique per account. Initial counters use seconds regardless of display format. Registration, type, initial counters, fuel unit, initial unit price and logbook setup are locked on edit. A revision check protects edits and deletions against stale forms.
+
+Run `node --test tests/aircraft.test.mjs` for field mappings and validation. Run `supabase/tests/aircraft.sql` against a migrated test database for account isolation, role combinations and protected columns. The SQL transaction rolls back its fixtures.
 
 ## Supabase database
 
@@ -73,7 +81,7 @@ Each feature uses the layers it needs.
 | `view-models/` | Prepare data for the view and manage its state and actions. Use a React hook for interactive state, such as `use-aircraft-list-view-model.ts`. |
 | `models/` | Define the feature's entities, business rules, and data operations. Modules that require credentials or access to private data run on the server. |
 
-When migrating the aircraft list, its route can load the initial data on the server. The view receives the data as props, and the view model manages the filters and results. Aircraft business rules would live in `features/aircraft/models/`.
+The aircraft route loads the fleet on the server. The shared record table handles filtering, sorting and pagination. Aircraft business rules live in `features/aircraft/models/`.
 
 The demo in `home` uses the HeroUI dialog's built-in open state, so it only needs `views/`.
 

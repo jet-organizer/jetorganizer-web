@@ -1,5 +1,6 @@
 import "server-only";
 
+import { allRows } from "@/shared/supabase/all-rows";
 import { cache } from "react";
 import { getVerifiedClient } from "@/features/auth/models/verified-client";
 import type { OwnerAccess, OwnerAccount, OwnerDetails, OwnerRow } from "./owner";
@@ -16,20 +17,6 @@ export const getOwnerSession = cache(async () => {
 });
 
 type Session = NonNullable<Awaited<ReturnType<typeof getOwnerSession>>>;
-
-// PostgREST limits each response. Never silently drop later accounts or owners.
-async function allRows<T>(query: (from: number, to: number) => PromiseLike<{
-  data: T[] | null; error: unknown;
-}>) {
-  const rows: T[] = [];
-  const size = 500;
-  while (true) {
-    const { data, error } = await query(rows.length, rows.length + size - 1);
-    if (error || !data) return null;
-    rows.push(...data);
-    if (data.length < size) return rows;
-  }
-}
 
 export async function loadOwnerAccounts({ client }: Session) {
   return allRows<OwnerAccount>((from, to) => client.rpc("aircraft_owner_accounts")

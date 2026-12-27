@@ -9,9 +9,9 @@ import { airportLabel, maximumAirportQueryLength, minimumAirportQueryLength, typ
 
 type SearchResult = { query: string; airports: Airport[]; failed: boolean };
 
-export function HomeBaseSearch() {
-  const [input, setInput] = useState("");
-  const [selected, setSelected] = useState<Airport | null>(null);
+export function HomeBaseSearch({ initial }: { initial?: Airport | null }) {
+  const [input, setInput] = useState(initial ? airportLabel(initial) : "");
+  const [selected, setSelected] = useState<Airport | null>(initial ?? null);
   const [result, setResult] = useState<SearchResult | null>(null);
   const query = input.trim();
   const currentResult = result?.query === query ? result : null;

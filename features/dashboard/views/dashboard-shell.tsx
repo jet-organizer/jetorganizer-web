@@ -14,6 +14,7 @@ import "./home.css";
 type DashboardShellProps = {
   children: ReactNode;
   ownerMenu?: OwnerMenu;
+  showAircraft?: boolean;
   showUsers?: boolean;
   brandColor?: string;
   logoUrl?: string;
@@ -29,11 +30,11 @@ function getAccentStyle(color: string): CSSProperties {
   return { "--accent": color, "--accent-foreground": luminance > 0.179 ? "#000" : "#fff" } as CSSProperties;
 }
 
-function DashboardShellContent({ children, brandColor, logoUrl, brandName, ownerMenu = "owners", showUsers = true }: DashboardShellProps) {
+function DashboardShellContent({ children, brandColor, logoUrl, brandName, ownerMenu = "owners", showAircraft = true, showUsers = true }: DashboardShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const sectionPath = getDashboardSectionPath(pathname);
-  const section = visibleLinks(dashboardLinks, ownerMenu, showUsers).find(({ href }) => href === sectionPath);
+  const section = visibleLinks(dashboardLinks, ownerMenu, showUsers, showAircraft).find(({ href }) => href === sectionPath);
   const isHome = pathname === "/app";
   const isAgent = pathname === agentPath;
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -44,7 +45,7 @@ function DashboardShellContent({ children, brandColor, logoUrl, brandName, owner
       style={brandColor ? getAccentStyle(brandColor) : undefined}
     >
       <DashboardSidebar
-        ownerMenu={ownerMenu} showUsers={showUsers}
+        ownerMenu={ownerMenu} showAircraft={showAircraft} showUsers={showUsers}
         collapsed={sidebarCollapsed}
         onCollapsedChange={setSidebarCollapsed}
         logoUrl={logoUrl}
@@ -61,7 +62,7 @@ function DashboardShellContent({ children, brandColor, logoUrl, brandName, owner
           </div>
           {!isAgent && (
             <>
-              <QuickChat ownerMenu={ownerMenu} showUsers={showUsers} pageContext={section?.title ?? section?.label ?? "Home"} />
+              <QuickChat ownerMenu={ownerMenu} showAircraft={showAircraft} showUsers={showUsers} pageContext={section?.title ?? section?.label ?? "Home"} />
               <ChatHistory onSelect={() => router.push(agentPath)} />
             </>
           )}

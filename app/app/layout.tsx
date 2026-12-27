@@ -2,6 +2,7 @@ import { Spinner } from "@heroui/react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { getAircraftSession } from "@/features/aircraft/models/access";
 import { getDirectorySession } from "@/features/users/models/access";
 import { SignOutForm } from "@/features/auth/views/sign-out-form";
 import { getOwnerSession } from "@/features/aircraft-owners/models/owner-access";
@@ -19,8 +20,8 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
     redirect("/auth");
   }
 
-  const [account, owners, directory] = await Promise.all([
-    getAccountBranding(client), getOwnerSession(), getDirectorySession(),
+  const [account, owners, directory, aircraft] = await Promise.all([
+    getAccountBranding(client), getOwnerSession(), getDirectorySession(), getAircraftSession(),
   ]);
   if (!directory) {
     return <main className="grid min-h-dvh place-content-center gap-4 p-6">
@@ -31,6 +32,7 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
   }
   return (
     <DashboardShell
+      showAircraft={Boolean(aircraft)}
       showUsers={directory.actor.level !== "denied"}
       ownerMenu={owners?.access.menu ?? "hidden"}
       brandColor={account?.brand_color ?? undefined}
