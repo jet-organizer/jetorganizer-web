@@ -16,6 +16,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - The app uses Supabase Auth for user authentication.
 - JetOrganizer is moving toward an agentic experience. Home is the entry point to the assistant for managing operations.
 
+## Bubble migration principles
+
+- Use Bubble as a functional reference. Identify the business rules and expected outcomes of each workflow, then verify them in the new app with representative scenarios and edge cases.
+- Apply improvements directly when they preserve expected behavior. Simplify the architecture, remove duplicate logic and unnecessary steps, and make workflows easier to use and maintain.
+- Centralize permission rules and enforce them on the server. Use the assistant to automate repetitive tasks when it saves users work while preserving access controls and required confirmations.
+- If a proposed improvement would change a business rule or expected behavior, explain the impact and ask the user before implementing it.
+
 ## User types, roles, and sidebar permissions
 
 - JetOrg, Account, and Aircraft Owner are user types. Users of the same type may have different assigned roles and see different sidebar entries.
