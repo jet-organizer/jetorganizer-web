@@ -1,0 +1,273 @@
+import { Button, Checkbox, Label, SearchField, TimeField } from "@heroui/react";
+import { parseTime } from "@internationalized/date";
+import { ArrowLeftRight, MapPin, Plus, UsersRound } from "lucide-react";
+import { Fragment, useState } from "react";
+import { AirportSearch } from "@/features/aircraft/views/home-base-search";
+import { RecordDateField } from "@/shared/ui/record-date-field";
+import {
+  airportCode,
+  changeTrip,
+  format,
+  fullDaysBetween,
+  legIssue,
+  mirror,
+  newLeg,
+  timingIssue,
+  tripWouldLoseData,
+  validDate,
+  type Access,
+  type Flight,
+  type Leg,
+} from "../models/calendar";
+import { Choices, Problem, Section } from "./event-controls";
+import { LegDetails } from "./leg-details";
+
+function Crew({
+  options,
+  selected,
+  change,
+}: {
+  options: Access["crew"];
+  selected: string[];
+  change: (ids: string[]) => void;
+}) {
+  const [term, setTerm] = useState("");
+  const matches = options.filter((c) =>
+    [c.name, ...c.roles].join(" ").toLowerCase().includes(term.trim().toLowerCase()),
+  );
+  const names = options.filter((c) => selected.includes(c.id)).map((c) => c.name);
+  return (
+    <Section
+      title={
+        <>
+          <UsersRound size={16} /> Crew members
+        </>
+      }
+      summary={`${selected.length} assigned · Entire trip`}
+    >
+      {!!names.length && <p className="text-xs text-(--home-secondary)">{names.join(", ")}</p>}
+      {names.length < selected.length && (
+        <p className="text-xs text-muted">Existing assignments outside your crew list will be preserved.</p>
+      )}
+      {options.length > 0 && (
+        <SearchField variant="secondary" value={term} onChange={setTerm} aria-label="Search crew">
+          <Label className="sr-only">Search crew</Label>
+          <SearchField.Group className="rounded-field border border-border bg-field shadow-none">
+            <SearchField.SearchIcon />
+            <SearchField.Input className="min-w-0 flex-1" placeholder="Search by name or role" />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+      )}
+      <div className="grid max-h-48 gap-2 overflow-y-auto p-1 sm:grid-cols-2">
+        {!matches.length && (
+          <span className="text-sm text-muted">
+            {options.length ? "No matching crew members." : "No available crew members."}
+          </span>
+        )}
+        {matches.map((c) => (
+          <Checkbox
+            key={c.id}
+            isSelected={selected.includes(c.id)}
+            onChange={(checked) => change(checked ? [...selected, c.id] : selected.filter((id) => id !== c.id))}
+          >
+            <Checkbox.Content className="gap-2 text-sm">
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <span>
+                {c.name} <span className="text-xs text-muted">{c.roles.join(", ")}</span>
+              </span>
+            </Checkbox.Content>
+          </Checkbox>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+type Props = {
+  preview: boolean;
+  flight: Flight;
+  plane: string;
+  crew: Access["crew"];
+  attempted: boolean;
+  change: (flight: Flight) => void;
+  confirm: (message: string, accept: () => void) => void;
+};
+
+export function FlightFields({ preview, flight, plane, crew, change, attempted, confirm }: Props) {
+  const { trip, legs } = flight;
+  const [swaps, setSwaps] = useState<Record<number, number>>({});
+  function selectTrip(type: string) {
+    if (type === trip) return;
+    const next = changeTrip(flight, type);
+    if (tripWouldLoseData(flight, next)) {
+      confirm(
+        `Switching to ${type} will replace the route or remove extra legs and their passengers, documents and requirements. Continue?`,
+        () => change(next),
+      );
+    } else change(next);
+  }
+  return (
+    <>
+      <Choices
+        label="Trip type"
+        options={["One way", "Round trip", "Multi-leg"]}
+        value={trip}
+        change={selectTrip}
+      />
+      <div className="grid gap-2">
+        {legs.map((leg, i) => {
+          const reversed = trip === "Round trip" && i === 1;
+          const prior = legs[i - 1];
+          const stay = prior && fullDaysBetween(prior.date, leg.date);
+          const timing = timingIssue(leg, prior);
+          const issue = legIssue(leg, prior);
+          const update = (patch: Partial<Leg>) =>
+            change(
+              mirror({
+                ...flight,
+                legs: legs.map((l, j) => (i === j ? { ...leg, ...patch } : l)),
+              }),
+            );
+          const route =
+            leg.from || leg.to
+              ? airportCode(leg.from) + " → " + airportCode(leg.to)
+              : reversed
+                ? "Mirrors outbound"
+                : "Select airports";
+          const name = trip === "Round trip" ? (reversed ? "Return" : "Outbound") : "Leg " + (i + 1);
+          const invalid = !!timing || (attempted && !!issue);
+          return (
+            <Fragment key={i}>
+              {stay > 0 && prior.to && (
+                <div className="flex items-center gap-1.5 px-4 py-0.5 text-xs text-(--home-secondary)">
+                  <MapPin size={13} /> Located at {airportCode(prior.to)} · {stay} full{" "}
+                  {stay === 1 ? "day" : "days"}
+                </div>
+              )}
+              <Section
+                initial={i === 0 || (trip === "Multi-leg" && !leg.to)}
+                invalid={invalid}
+                title={
+                  <>
+                    <span className="rounded-md bg-default/70 px-2 py-1 text-xs">{name}</span>
+                    {route}
+                  </>
+                }
+                summary={
+                  invalid
+                    ? "Check details"
+                    : [
+                        validDate(leg.date) && format(leg.date, { month: "short", day: "numeric" }),
+                        leg.reference + " " + leg.time + " UTC",
+                        !!leg.passengers.length && `${leg.passengers.length} pax`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                }
+              >
+                {!reversed && (
+                  <div key={swaps[i] ?? 0} className="grid min-w-0 gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
+                    <AirportSearch label="From" initial={leg.from} onChange={(from) => update({ from })} />
+                    <Button
+                      aria-label="Swap airports"
+                      size="sm"
+                      variant="ghost"
+                      isIconOnly
+                      isDisabled={!leg.from && !leg.to}
+                      className="justify-self-center sm:mb-1 max-sm:-my-2"
+                      onPress={() => {
+                        setSwaps((prev) => ({ ...prev, [i]: (prev[i] ?? 0) + 1 }));
+                        update({ from: leg.to, to: leg.from });
+                      }}
+                    >
+                      <ArrowLeftRight size={15} />
+                    </Button>
+                    <AirportSearch label="To" initial={leg.to} onChange={(to) => update({ to })} />
+                  </div>
+                )}
+                {attempted && (!leg.from || !leg.to) && (
+                  <Problem>
+                    {reversed ? "Select both outbound airports." : "Select both airports from the search results."}
+                  </Problem>
+                )}
+                <div className="grid min-w-0 grid-cols-1 min-[380px]:grid-cols-[minmax(0,1fr)_104px] items-start gap-3 sm:grid-cols-[1fr_1fr_126px]">
+                  <div className="col-span-full grid gap-1.5 sm:col-span-1">
+                    <span className="text-sm font-medium">Time reference</span>
+                    <Choices
+                      label="Time reference"
+                      value={leg.reference}
+                      options={["Departure", "Arrival"]}
+                      change={(reference) => update({ reference })}
+                    />
+                  </div>
+                  <RecordDateField
+                    label="Date"
+                    name={"date" + i}
+                    initial={leg.date}
+                    required
+                    onChange={(date) => update({ date })}
+                  />
+                  <TimeField
+                    aria-label="Time (UTC)"
+                    hourCycle={24}
+                    granularity="minute"
+                    isRequired
+                    value={leg.time ? parseTime(leg.time) : null}
+                    onChange={(time) => update({ time: time?.toString().slice(0, 5) ?? "" })}
+                  >
+                    <Label className="text-sm font-medium">Time (UTC)</Label>
+                    <TimeField.Group className="w-full rounded-field border border-border bg-field shadow-none focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
+                      <TimeField.Input>{(segment) => <TimeField.Segment segment={segment} />}</TimeField.Input>
+                    </TimeField.Group>
+                  </TimeField>
+                </div>
+                {timing && <Problem>{timing}</Problem>}
+                <LegDetails
+                  preview={preview}
+                  plane={plane}
+                  index={i}
+                  leg={leg}
+                  attempted={attempted}
+                  outbound={reversed ? legs[0].passengers : undefined}
+                  change={update}
+                />
+                {trip === "Multi-leg" && legs.length > 2 && i === legs.length - 1 && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="justify-self-end text-danger"
+                    onPress={() =>
+                      confirm("Remove this leg and all of its passengers, documents and requirements?", () =>
+                        change({ ...flight, legs: legs.slice(0, -1) }),
+                      )
+                    }
+                  >
+                    Remove leg
+                  </Button>
+                )}
+              </Section>
+            </Fragment>
+          );
+        })}
+        {trip === "Multi-leg" && legs.length < 10 && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="justify-self-start"
+            onPress={() => {
+              const prior = legs[legs.length - 1];
+              change({ ...flight, legs: [...legs, { ...newLeg(prior.date), from: prior.to, time: prior.time }] });
+            }}
+          >
+            <Plus size={14} />
+            Add leg
+          </Button>
+        )}
+      </div>
+      <Crew options={crew} selected={flight.crew} change={(ids) => change({ ...flight, crew: ids })} />
+    </>
+  );
+}

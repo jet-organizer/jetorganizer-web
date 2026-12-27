@@ -4,7 +4,10 @@ export function sampleSchedule(today: string): { access: Access; entries: Entry[
   const access: Access = {
     account: "sample",
     isAccount: true,
-    crew: [],
+    crew: [
+      { id: "sample-pilot", name: "Jordan Lee", roles: ["Pilot"], owner: null },
+      { id: "sample-copilot", name: "Sam Rivera", roles: ["Co-pilot"], owner: null },
+    ],
     planes: [
       { id: "one", registration: "N100EX", type: "C172", color: "#2864B1", owner: "a", ownerName: "Example Air" },
       { id: "two", registration: "N200EX", type: "F900", color: "#168461", owner: "b", ownerName: "Sample Aviation" },

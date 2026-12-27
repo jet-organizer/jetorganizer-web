@@ -6,6 +6,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dashboardLinks, visibleLinks } from "../features/dashboard/navigation.ts";
 import {
+  changeTrip,
+  conflictingEvents,
+  fullDaysBetween,
+  itinerarySummary,
+  maintenanceEnd,
+  passengerIssue,
+  passengersToCopy,
+  remainingBytes,
+  timingIssue,
+  tripWouldLoseData,
   format,
   itemsForDay,
   mirror,
@@ -280,4 +290,63 @@ test("A midnight departure remains a timed event during overlapping maintenance"
   const [row] = dailySchedule(planes, items).rows;
   assert.equal(row.markers[0].pin, 0);
   assert.deepEqual(row.allDay.map((item) => item.category), ["Maintenance"]);
+});
+
+test("The event editor warns before losing routing, passengers or additional legs", () => {
+  const out = { ...newLeg("2026-12-27"), from: { id: 1, iata_code: "JFK" }, to: { id: 2, ident: "MIA" } };
+  const back = {
+    ...newLeg("2026-12-29"),
+    from: out.to,
+    to: out.from,
+    time: "17:00",
+    passengers: [{ email: "test@example.com" }],
+  };
+  const flight = { trip: "Round trip", crew: ["pilot"], legs: [out, back] };
+  assert.equal(itinerarySummary(flight.legs), "JFK → MIA → JFK");
+  const multi = changeTrip(flight, "Multi-leg");
+  assert.equal(tripWouldLoseData(flight, multi), false);
+  assert.deepEqual(multi.legs, flight.legs);
+  assert.equal(tripWouldLoseData(multi, changeTrip(multi, "One way")), true);
+  const separate = { ...multi, legs: [out, { ...back, from: { id: 3, ident: "TEB" } }] };
+  assert.equal(itinerarySummary(separate.legs), "JFK → MIA · TEB → JFK");
+  assert.equal(tripWouldLoseData(separate, changeTrip(separate, "Round trip")), true);
+  const longer = { ...multi, legs: [out, back, newLeg("2026-12-30")] };
+  assert.equal(tripWouldLoseData(longer, changeTrip(longer, "Round trip")), true);
+  const blank = { ...flight, legs: [newLeg(out.date), newLeg(back.date)] };
+  assert.equal(tripWouldLoseData(blank, changeTrip(blank, "One way")), false);
+});
+
+test("Return passenger copy preserves documents and skips duplicates and incomplete records", () => {
+  const person = { email: "a@example.com", documents: [{ type: "ID", number: "QA", files: [] }] };
+  const incomplete = { email: "b@example.com", documents: [{ type: "ID", number: "" }] };
+  assert.deepEqual(passengersToCopy([person, person, incomplete, { email: "bad" }], []), [person]);
+  assert.deepEqual(passengersToCopy([person], [{ email: "A@example.com" }]), []);
+  assert.match(passengerIssue(incomplete), /document/);
+  assert.equal(remainingBytes({ data: "a".repeat(880000) }) < 0, true);
+});
+
+test("UTC layovers, quarter hours and maintenance dates handle day and year boundaries", () => {
+  assert.equal(fullDaysBetween("2026-12-31", "2027-01-02"), 1);
+  assert.equal(fullDaysBetween("2026-12-31", "2027-01-01"), 0);
+  assert.equal(fullDaysBetween("", "2027-01-01"), 0);
+  assert.equal(maintenanceEnd({ start: "2026-12-31", days: "2" }), "2027-01-02");
+  assert.equal(maintenanceEnd({ start: "2026-12-31", days: "1.5" }), "");
+  assert.equal(maintenanceEnd({ start: "9999-12-31", days: "1" }), "");
+  assert.ok(timingIssue({ ...newLeg("2026-12-27"), time: "13:05" }));
+  assert.equal(timingIssue({ ...newLeg("2026-12-27"), time: "13:15" }), null);
+});
+
+test("Conflict details exclude unrelated aircraft, flights without maintenance and the edited event", () => {
+  const work = { ...journey, id: "work", kind: "Maintenance", title: "Annual inspection" };
+  const entries = [work, { ...work, id: "other", plane: "other" }, { ...journey, id: "trip" }];
+  const conflicts = (kind, id) => conflictingEvents(entries, "jet", id, kind, journey.end, "2026-04-20");
+  assert.deepEqual(
+    conflicts("Flight").map((c) => c.title),
+    ["Annual inspection"],
+  );
+  assert.deepEqual(
+    conflicts("Maintenance", "work").map((c) => c.title),
+    ["BRM–CCS, CCS–BRM"],
+  );
+  assert.deepEqual(conflictingEvents(entries, "jet", undefined, "Maintenance", "2026-04-17", "2026-04-20"), []);
 });

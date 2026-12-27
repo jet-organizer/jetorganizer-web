@@ -2,7 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { getScheduleSession } from "./access";
-import { payloadSizeError, validate, type Contact, type Payload, type Target } from "./calendar";
+import {
+  conflictingEvents,
+  maintenanceEnd,
+  payloadSizeError,
+  validate,
+  validDate,
+  type Contact,
+  type Payload,
+  type Target,
+} from "./calendar";
 
 export async function openEvent(id: string): Promise<(Target & Payload) | null> {
   const session = await getScheduleSession();
@@ -38,7 +47,11 @@ export async function changeEvent(
   });
   if (error?.code === "42501") return denied;
   if (error?.code === "P0002") return "This event has changed or was deleted. Reopen the calendar.";
-  if (error?.code === "23P01") return "overlap";
+  if (error?.code === "23P01" && payload) {
+    const start = payload.kind === "Flight" ? payload.details.legs[0].date : payload.details.start;
+    const end = payload.kind === "Flight" ? payload.details.legs.at(-1)!.date : maintenanceEnd(payload.details);
+    return { start, end, conflicts: await readConflicts(session, plane, target?.id, payload.kind, start, end) };
+  }
   if (error) return "Unable to save this change. Check your event details and try again.";
   revalidatePath("/app/scheduling");
   return null;
@@ -50,4 +63,37 @@ export async function findPassengers(plane: string, term: string): Promise<Conta
   const { data, error } = await session.client.rpc("schedule_passengers", { plane_id: plane, term });
   if (error) throw new Error("Passenger search is unavailable.");
   return data;
+}
+
+async function readConflicts(
+  session: NonNullable<Awaited<ReturnType<typeof getScheduleSession>>>,
+  plane: string,
+  id: string | undefined,
+  kind: Payload["kind"],
+  start: string,
+  end: string,
+) {
+  const { data, error } = await session.client.rpc("read_schedule", { first_day: start });
+  if (error) return null;
+  return conflictingEvents(data ?? [], plane, id, kind, start, end);
+}
+
+export async function loadConflictPage(
+  plane: string,
+  id: string | undefined,
+  kind: Payload["kind"],
+  start: string,
+  end: string,
+) {
+  const session = await getScheduleSession(true);
+  if (
+    !session ||
+    !session.access.planes.some((p) => p.id === plane) ||
+    !validDate(start) ||
+    !validDate(end) ||
+    start > end ||
+    (kind !== "Flight" && !(kind === "Maintenance" && session.access.isAccount))
+  )
+    return null;
+  return readConflicts(session, plane, id, kind, start, end);
 }

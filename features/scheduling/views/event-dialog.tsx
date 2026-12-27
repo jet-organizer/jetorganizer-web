@@ -1,256 +1,45 @@
 "use client";
 
-import { Button, Checkbox, Form, Modal } from "@heroui/react";
-import { useState } from "react";
-import { AirportSearch } from "@/features/aircraft/views/home-base-search";
-import { airportLabel } from "@/features/aircraft/models/airport";
-import { FormField, FormSelect } from "@/shared/ui/form-fields";
-import { RecordDateField } from "@/shared/ui/record-date-field";
+import { Button, Form, Modal } from "@heroui/react";
+import { Plane, UserRound, X } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { FormSelect } from "@/shared/ui/form-fields";
 import { changeEvent } from "../models/actions";
 import {
+  itinerarySummary,
   format,
-  mirror,
+  maintenanceEnd,
   newLeg,
-  payloadSizeError,
+  remainingBytes,
   shift,
-  validDate,
+  validate,
   type Access,
   type Flight,
-  type Leg,
   type Maintenance,
   type Payload,
   type Target,
 } from "../models/calendar";
-import { Attachments } from "./attachments";
-import { LegDetails } from "./leg-details";
+import { Choices } from "./event-controls";
+import { ConflictDetails } from "./conflict-details";
+import { FlightFields } from "./flight-fields";
+import { MaintenanceFields } from "./maintenance-fields";
 
-const grid = "grid gap-3 sm:grid-cols-2";
-const times = Array.from(
-  { length: 96 },
-  (_, i) => String(Math.floor(i / 4)).padStart(2, "0") + ":" + ["00", "15", "30", "45"][i % 4],
-);
+type Props = { preview: boolean; access: Access; initial?: Target & Payload; date: string; preferred: string; close: () => void };
+type Prompt = { title: string; body: ReactNode; action: string; accept: () => void; danger?: boolean };
 
-function MaintenanceFields({ value: m, change }: { value: Maintenance; change: (m: Maintenance) => void }) {
-  const [reset, setReset] = useState(0);
-  const update = (patch: Partial<Maintenance>) => change({ ...m, ...patch });
-  const end =
-    validDate(m.start) && Number.isInteger(+m.days) && +m.days > 0 && +m.days < 3652059
-      ? shift(m.start, +m.days)
-      : "";
-  return (
-    <>
-      <div className={grid}>
-        <FormField label="Title" value={m.title} onChange={(title) => update({ title })} isRequired />
-        <FormField label="MRO" value={m.mro} onChange={(mro) => update({ mro })} />
-        <AirportSearch
-          label="Maintenance location"
-          initial={m.location}
-          onChange={(location) => update({ location })}
-        />
-        <FormField label="Detail" value={m.detail} onChange={(detail) => update({ detail })} />
-        <RecordDateField
-          key={reset}
-          name="start"
-          label="Start date"
-          initial={m.start}
-          required
-          onChange={(start) => update({ start })}
-        />
-        <FormField
-          label="Work scope (days)"
-          type="number"
-          min={1}
-          step={1}
-          value={m.days}
-          onChange={(days) => update({ days })}
-          isRequired
-        />
-        <FormField
-          label="Window days before"
-          type="number"
-          min={0}
-          step={1}
-          value={m.before}
-          onChange={(before) => update({ before })}
-        />
-        <FormField
-          label="Window days after"
-          type="number"
-          min={0}
-          step={1}
-          value={m.after}
-          onChange={(after) => update({ after })}
-        />
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={() => {
-            update({ start: new Date().toISOString().slice(0, 10) });
-            setReset((n) => n + 1);
-          }}
-        >
-          Start today
-        </Button>
-        <span>Estimated end date · {validDate(end) ? format(end) : "—"}</span>
-        <Button variant="ghost" size="sm" onPress={() => update({ before: "0", after: "0" })}>
-          Clear window days
-        </Button>
-      </div>
-      <Attachments files={m.files} change={(files) => update({ files })} />
-    </>
-  );
-}
-
-function FlightFields({
-  flight,
-  plane,
-  crew,
-  change,
-}: {
-  flight: Flight;
-  plane: string;
-  crew: Access["crew"];
-  change: (flight: Flight) => void;
-}) {
-  const { trip, legs } = flight;
-  function update(i: number, leg: Leg) {
-    change(mirror({ ...flight, legs: legs.map((value, j) => (i === j ? leg : value)) }));
-  }
-  return (
-    <>
-      <FormSelect
-        label="Trip type"
-        options={["Round trip", "One way", "Multi-leg"]}
-        value={trip}
-        onChange={(value) => {
-          const type = String(value);
-          if (type === trip) return;
-          change(
-            mirror({
-              ...flight,
-              trip: type,
-              legs:
-                type === "One way"
-                  ? [legs[0]]
-                  : [legs[0], legs[1] ?? { ...newLeg(legs[0].date), from: legs[0].to }],
-            }),
-          );
-        }}
-      />
-      <fieldset className="grid gap-2">
-        <legend className="mb-1 text-sm font-medium">Crew members</legend>
-        {!crew.length && <span className="text-sm text-muted">No available crew members.</span>}
-        {crew.map((c) => (
-          <Checkbox
-            key={c.id}
-            isSelected={flight.crew.includes(c.id)}
-            onChange={(selected) =>
-              change({
-                ...flight,
-                crew: selected ? [...flight.crew, c.id] : flight.crew.filter((id) => id !== c.id),
-              })
-            }
-          >
-            <Checkbox.Content className="gap-2 text-sm">
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              {c.name} · {c.roles.join(", ")}
-            </Checkbox.Content>
-          </Checkbox>
-        ))}
-        {flight.crew.some((id) => !crew.some((c) => c.id === id)) && (
-          <p className="text-xs text-muted">Existing assignments outside your crew list will be preserved.</p>
-        )}
-      </fieldset>
-      {legs.map((leg, i) => {
-        const reversed = trip === "Round trip" && i === 1;
-        return (
-          <section key={i} className="grid min-w-0 gap-3 rounded-[9px] border border-border p-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium">
-                Leg {i + 1}
-                {reversed ? " · Return" : ""}
-              </h3>
-              {trip === "Multi-leg" && legs.length > 2 && i === legs.length - 1 && (
-                <Button size="sm" variant="ghost" onPress={() => change({ ...flight, legs: legs.slice(0, -1) })}>
-                  Remove leg
-                </Button>
-              )}
-            </div>
-            <div className={grid}>
-              {(["from", "to"] as const).map((field) => {
-                const label = field === "from" ? "From" : "To";
-                const airport = leg[field];
-                return reversed ? (
-                  <FormField key={field} label={label} value={airport ? airportLabel(airport) : ""} isReadOnly />
-                ) : (
-                  <AirportSearch
-                    key={field}
-                    label={label}
-                    initial={airport}
-                    onChange={(value) => update(i, { ...leg, [field]: value })}
-                  />
-                );
-              })}
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <FormSelect
-                label="Reference"
-                options={["Departure", "Arrival"]}
-                value={leg.reference}
-                onChange={(key) => update(i, { ...leg, reference: String(key) })}
-              />
-              <RecordDateField
-                label="Date"
-                name={"date" + i}
-                initial={leg.date}
-                required
-                onChange={(date) => update(i, { ...leg, date })}
-              />
-              <FormSelect
-                label="Time (UTC)"
-                options={times}
-                value={leg.time}
-                onChange={(key) => update(i, { ...leg, time: String(key) })}
-              />
-            </div>
-            <LegDetails plane={plane} index={i} leg={leg} change={(leg) => update(i, leg)} />
-          </section>
-        );
-      })}
-      {trip === "Multi-leg" && legs.length < 10 && (
-        <Button
-          size="sm"
-          variant="outline"
-          onPress={() => {
-            const prior = legs[legs.length - 1];
-            change({ ...flight, legs: [...legs, { ...newLeg(prior.date), from: prior.to, time: prior.time }] });
-          }}
-        >
-          Add leg
-        </Button>
-      )}
-    </>
-  );
-}
-
-type Props = { access: Access; initial?: Target & Payload; date: string; preferred: string; close: () => void };
-
-export function EventDialog({ access, initial, date, preferred, close }: Props) {
+export function EventDialog({ preview, access, initial, date, preferred, close }: Props) {
   const [plane, setPlane] = useState(initial?.plane ?? preferred);
   const aircraft = access.planes.find((p) => p.id === plane);
-  const [owner, setOwner] = useState(aircraft?.owner ?? "all");
+  const owners = [...new Set(access.planes.map((p) => p.owner))];
+  const [owner, setOwner] = useState(aircraft?.owner ?? (owners.length === 1 ? owners[0] : "all"));
   const options = access.planes.filter((p) => owner === "all" || p.owner === owner);
   const [kind, setKind] = useState<Payload["kind"]>(initial?.kind ?? "Flight");
-  const [flight, setFlight] = useState<Flight>(
+  const [flight, setFlight] = useState<Flight>(() =>
     initial?.kind === "Flight"
       ? initial.details
       : { trip: "Round trip", crew: [], legs: [newLeg(date), newLeg(shift(date, 2))] },
   );
-  const [work, setWork] = useState<Maintenance>(
+  const [work, setWork] = useState<Maintenance>(() =>
     initial?.kind === "Maintenance"
       ? initial.details
       : {
@@ -265,29 +54,100 @@ export function EventDialog({ access, initial, date, preferred, close }: Props) 
           after: "0",
         },
   );
-  const [confirm, setConfirm] = useState<"delete" | "overlap" | null>(null);
+  const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [pending, setPending] = useState(false);
+  const [attempted, setAttempted] = useState(false);
   const [error, setError] = useState("");
-  const deleting = confirm === "delete";
-  async function submit() {
-    if (pending || !plane) return;
+  const form = useRef<HTMLFormElement>(null);
+  const payload: Payload =
+    kind === "Flight"
+      ? { kind, details: flight }
+      : { kind, details: { ...work, before: work.before || "0", after: work.after || "0" } };
+  const remaining = remainingBytes(payload);
+  const [baseline] = useState(() => JSON.stringify({ plane, owner, kind, flight, work }));
+  const end = maintenanceEnd(work);
+  const summary =
+    kind === "Flight"
+      ? [flight.legs.length === 1 ? "1 leg" : `${flight.legs.length} legs`, itinerarySummary(flight.legs), "UTC"]
+          .filter(Boolean)
+          .join(" · ")
+      : end
+        ? `${format(work.start)} – ${format(end)}`
+        : "Maintenance";
+  function requestClose() {
+    if (pending || prompt) return;
+    if (JSON.stringify({ plane, owner, kind, flight, work }) === baseline) return close();
+    setPrompt({
+      title: "Discard changes?",
+      body: "Your unsaved changes will be lost.",
+      action: "Discard changes",
+      danger: true,
+      accept: close,
+    });
+  }
+  function chooseAircraft(nextOwner: string, nextPlane: string) {
+    if (nextPlane === plane && plane) {
+      setOwner(nextOwner);
+      return;
+    }
+    const next = access.planes.find((p) => p.id === nextPlane);
+    const differentOwner = (aircraft?.owner ?? owner) !== (next?.owner ?? nextOwner);
+    function apply() {
+      setOwner(nextOwner);
+      setPlane(nextPlane);
+      setFlight({
+        ...flight,
+        crew: flight.crew.filter((id) =>
+          access.crew.some((c) => c.id === id && (!c.owner || c.owner === next?.owner)),
+        ),
+      });
+      setError("");
+    }
+    if (differentOwner && (flight.legs.some((l) => l.passengers.length) || work.files.length)) {
+      setPrompt({
+        title: "Change aircraft owner?",
+        body: "The current draft includes passengers or files. Review them before saving for a different owner. Only eligible crew members will remain selected.",
+        action: "Change owner",
+        accept: apply,
+      });
+    } else apply();
+  }
+  async function submit(mode: "save" | "delete" | "overlap" = "save") {
+    if (preview || pending || !plane) return;
     setError("");
-    setPending(true);
-    try {
-      const payload: Payload =
-        kind === "Flight"
-          ? { kind, details: flight }
-          : { kind, details: { ...work, before: work.before || "0", after: work.after || "0" } };
-      const sizeError = !deleting && payloadSizeError(payload);
-      if (sizeError) {
-        setError(sizeError);
+    if (mode === "save") {
+      setAttempted(true);
+      const problem = validate(payload);
+      if (problem || remaining < 0) {
+        requestAnimationFrame(() =>
+          form.current?.querySelector<HTMLElement>("[data-event-error]")?.scrollIntoView({ block: "center" }),
+        );
         return;
       }
+    }
+    setPending(true);
+    try {
       const target = initial ? { id: initial.id, revision: initial.revision, plane } : null;
-      const message = await changeEvent(plane, target, deleting ? null : payload, confirm === "overlap");
-      if (message === "overlap") setConfirm("overlap");
-      else if (message) setError(message);
-      else close();
+      const result = await changeEvent(plane, target, mode === "delete" ? null : payload, mode === "overlap");
+      if (!result) close();
+      else if (typeof result === "string") setError(result);
+      else
+        setPrompt({
+          title: "Scheduling conflict",
+          action: "Save anyway",
+          accept: () => void submit("overlap"),
+          body: (
+            <ConflictDetails
+              plane={plane}
+              registration={aircraft?.registration}
+              id={initial?.id}
+              kind={kind}
+              start={result.start}
+              end={result.end}
+              initial={result.conflicts}
+            />
+          ),
+        });
     } catch {
       setError("Unable to save this event. Check your connection and try again.");
     } finally {
@@ -295,82 +155,75 @@ export function EventDialog({ access, initial, date, preferred, close }: Props) 
     }
   }
   return (
-    <Modal.Backdrop
-      isOpen
-      isDismissable={!pending}
-      onOpenChange={(open) => {
-        if (!open && !pending) close();
-      }}
-    >
-      <Modal.Container>
-        <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-2xl">
-          <Modal.Header>
-            <Modal.Heading>
-              {deleting
-                ? "Delete " + kind.toLowerCase() + "?"
-                : confirm
-                  ? "Scheduling conflict"
-                  : initial
-                    ? "Edit " + kind.toLowerCase()
-                    : "Add event"}
-            </Modal.Heading>
-          </Modal.Header>
-          <Form
-            className="flex min-h-0 flex-col"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            <Modal.Body className="gap-4">
-              {confirm ? (
-                <p className="text-sm">
-                  {deleting
-                    ? "Permanently delete " +
-                      (kind === "Flight"
-                        ? "the entire flight, including all legs and related details"
-                        : work.title) +
-                      " for " +
-                      aircraft?.registration +
-                      "? This cannot be undone."
-                    : "Maintenance overlaps another event for " +
-                      aircraft?.registration +
-                      ". Save this schedule anyway?"}
-                </p>
-              ) : (
-                <>
-                  {!initial && access.isAccount && (
-                    <FormSelect
-                      label="Event type"
-                      options={["Flight", "Maintenance"]}
-                      value={kind}
-                      onChange={(v) => setKind(v as Payload["kind"])}
-                    />
-                  )}
+    <>
+      <Modal.Backdrop
+        isOpen
+        isDismissable={!pending && !prompt}
+        onOpenChange={(open) => {
+          if (!open) requestClose();
+        }}
+      >
+        <Modal.Container scroll="inside" className="max-sm:p-0">
+          <Modal.Dialog className="gap-4 rounded-[13px] border border-border p-5 max-sm:h-full max-sm:max-w-none max-sm:rounded-none max-sm:p-4 sm:max-w-[840px]">
+            <Modal.Header className="flex-row flex-wrap items-center justify-between gap-2">
+              <Modal.Heading className="text-lg">
+                {initial ? "Edit " + kind.toLowerCase() : "Add event"}
+              </Modal.Heading>
+              <div className="flex items-center gap-2" inert={pending}>
+                {!initial && access.isAccount && (
+                  <Choices
+                    label="Event type"
+                    options={["Flight", "Maintenance"] as const}
+                    value={kind}
+                    change={(v) => {
+                      setKind(v);
+                      setAttempted(false);
+                      setError("");
+                    }}
+                  />
+                )}
+                <Button isIconOnly size="sm" variant="ghost" aria-label="Close event" onPress={requestClose}>
+                  <X size={16} />
+                </Button>
+              </div>
+            </Modal.Header>
+            <Form
+              ref={form}
+              className="flex min-h-0 flex-col gap-3 max-sm:flex-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!prompt) void submit();
+              }}
+            >
+              <Modal.Body className="flex flex-col gap-3 text-foreground">
+                <div className="grid min-w-0 gap-3 pb-1" inert={pending}>
                   {initial ? (
                     <p className="text-sm text-muted">
                       {aircraft?.registration} · {aircraft?.type} · {aircraft?.ownerName}
                     </p>
                   ) : (
-                    <div className={grid}>
+                    <div className={access.isAccount ? "grid gap-3 sm:grid-cols-2" : "grid"}>
                       {access.isAccount && (
                         <FormSelect
                           label="Aircraft owner"
-                          options={["all", ...new Set(access.planes.map((p) => p.owner))]}
+                          icon={UserRound}
+                          options={["all", ...owners]}
                           optionLabels={{
                             all: "All owners",
                             ...Object.fromEntries(access.planes.map((p) => [p.owner, p.ownerName])),
                           }}
                           value={owner}
                           onChange={(v) => {
-                            setOwner(String(v));
-                            setPlane("");
-                            setFlight({ ...flight, crew: [] });
+                            const key = String(v);
+                            if (key === owner) return;
+                            const matches = access.planes.filter((p) => key === "all" || p.owner === key);
+                            chooseAircraft(key, matches.length === 1 ? matches[0].id : "");
                           }}
                         />
                       )}
                       <FormSelect
                         label="Aircraft"
+                        icon={Plane}
                         options={options.map((p) => p.id)}
                         optionLabels={Object.fromEntries(
                           options.map((p) => [p.id, p.registration + " · " + p.type]),
@@ -378,8 +231,7 @@ export function EventDialog({ access, initial, date, preferred, close }: Props) 
                         value={plane || null}
                         isRequired
                         onChange={(v) => {
-                          setPlane(String(v));
-                          setFlight({ ...flight, crew: [] });
+                          if (v && v !== plane) chooseAircraft(owner, String(v));
                         }}
                       />
                     </div>
@@ -387,68 +239,120 @@ export function EventDialog({ access, initial, date, preferred, close }: Props) 
                   {kind === "Flight" ? (
                     <FlightFields
                       plane={plane}
+                      preview={preview}
                       flight={flight}
+                      attempted={attempted}
                       crew={access.crew.filter((c) => !c.owner || c.owner === aircraft?.owner)}
-                      change={setFlight}
+                      change={(next) => {
+                        setFlight(next);
+                        setError("");
+                      }}
+                      confirm={(body, accept) =>
+                        setPrompt({ title: "Change itinerary?", body, action: "Continue", accept, danger: true })
+                      }
                     />
                   ) : (
-                    <MaintenanceFields value={work} change={setWork} />
+                    <MaintenanceFields
+                      value={work}
+                      attempted={attempted}
+                      change={(next) => {
+                        setWork(next);
+                        setError("");
+                      }}
+                    />
                   )}
-                </>
+                </div>
+              </Modal.Body>
+              {error && (
+                <p role="alert" className="text-sm text-danger">
+                  {error}
+                </p>
               )}
-            </Modal.Body>
-            {error && (
-              <p role="alert" className="px-5 text-sm text-danger">
-                {error}
-              </p>
-            )}
-            <Modal.Footer className="flex-wrap">
-              {initial && !confirm && (
+              <Modal.Footer className="flex-wrap items-center border-t border-separator pt-3 max-sm:gap-1.5">
+                <div className="me-auto grid min-w-0 gap-0.5 max-sm:basis-full sm:flex-1">
+                  <span className="truncate text-xs font-medium" title={summary}>
+                    {aircraft && aircraft.registration + " · "}
+                    {summary}
+                  </span>
+                  {preview && <span className="text-xs text-muted">Preview only · Changes won’t be saved.</span>}
+                  {remaining < 0 ? (
+                    <span role="alert" className="text-xs text-danger">
+                      Event size limit exceeded. Remove attachments.
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-muted">
+                      Approx. {Math.floor((remaining * 0.75) / 1024)} KB available for attachments
+                    </span>
+                  )}
+                </div>
+                {initial && !preview && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-danger max-sm:me-auto"
+                    isDisabled={pending}
+                    onPress={() =>
+                      setPrompt({
+                        title: `Delete ${kind.toLowerCase()}?`,
+                        action: "Confirm deletion",
+                        danger: true,
+                        body: `Permanently delete ${kind === "Flight" ? "the entire flight, including all legs and related details" : work.title} for ${aircraft?.registration}? This cannot be undone.`,
+                        accept: () => void submit("delete"),
+                      })
+                    }
+                  >
+                    Delete<span className="max-sm:hidden">{kind.toLowerCase()}</span>
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" isDisabled={pending} onPress={requestClose}>
+                  Cancel
+                </Button>
                 <Button
                   size="sm"
-                  variant="ghost"
-                  className="me-auto text-danger"
-                  isDisabled={pending}
+                  type="submit"
+                  formNoValidate
+                  isPending={pending}
+                  isDisabled={preview || !plane || remaining < 0}
+                >
+                  {initial ? "Save changes" : "Create " + kind.toLowerCase()}
+                </Button>
+              </Modal.Footer>
+            </Form>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+      {prompt && (
+        <Modal.Backdrop
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) setPrompt(null);
+          }}
+        >
+          <Modal.Container scroll="inside">
+            <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-md">
+              <Modal.Header>
+                <Modal.Heading>{prompt.title}</Modal.Heading>
+              </Modal.Header>
+              <Modal.Body>{prompt.body}</Modal.Body>
+              <Modal.Footer>
+                <Button size="sm" variant="outline" onPress={() => setPrompt(null)}>
+                  Back
+                </Button>
+                <Button
+                  size="sm"
+                  variant={prompt.danger ? "danger" : "primary"}
                   onPress={() => {
-                    setError("");
-                    setConfirm("delete");
+                    setPrompt(null);
+                    prompt.accept();
                   }}
                 >
-                  Delete {kind.toLowerCase()}
+                  {prompt.action}
                 </Button>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                isDisabled={pending}
-                onPress={() => {
-                  if (confirm) {
-                    setError("");
-                    setConfirm(null);
-                  } else close();
-                }}
-              >
-                {confirm ? "Back" : "Cancel"}
-              </Button>
-              <Button
-                size="sm"
-                variant={deleting ? "danger" : "primary"}
-                type="submit"
-                isPending={pending}
-                isDisabled={!plane}
-              >
-                {deleting
-                  ? "Confirm deletion"
-                  : confirm
-                    ? "Save anyway"
-                    : initial
-                      ? "Save changes"
-                      : "Create " + kind.toLowerCase()}
-              </Button>
-            </Modal.Footer>
-          </Form>
-        </Modal.Dialog>
-      </Modal.Container>
-    </Modal.Backdrop>
+              </Modal.Footer>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      )}
+    </>
   );
 }

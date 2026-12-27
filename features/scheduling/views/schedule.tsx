@@ -119,7 +119,7 @@ export function Schedule({ access, entries, today, date, view, preview = false }
         >
           {format(day, view === "Month" ? { day: "numeric" } : { month: "short", day: "numeric" })}
         </Button>
-        {!preview && visible.length > 0 && (
+        {visible.length > 0 && (
           <Button
             size="sm"
             variant="ghost"
@@ -156,9 +156,8 @@ export function Schedule({ access, entries, today, date, view, preview = false }
           <CalendarDays size={19} className="text-(--home-secondary)" />
           Scheduling
         </h1>
-        {preview ? (
-          <span className="text-sm text-muted">Sample · Read only</span>
-        ) : (
+        <div className="flex items-center gap-3">
+          {preview && <span className="text-xs text-muted">Preview</span>}
           <Button
             size="sm"
             className="rounded-lg"
@@ -168,7 +167,7 @@ export function Schedule({ access, entries, today, date, view, preview = false }
             <Plus size={16} />
             Add event
           </Button>
-        )}
+        </div>
       </header>
       <div className="flex flex-wrap items-end gap-3">
         {access.isAccount && (
@@ -293,9 +292,10 @@ export function Schedule({ access, entries, today, date, view, preview = false }
           </div>
         </div>
       )}
-      {!preview && editor && (
+      {editor && (
         <EventDialog
           access={{ ...access, planes }}
+          preview={preview}
           initial={editor.event}
           date={editor.date}
           preferred={visible.length === 1 ? visible[0].id : ""}

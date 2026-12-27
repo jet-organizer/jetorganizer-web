@@ -154,28 +154,108 @@ export function mirror(flight: Flight): Flight {
   return { ...flight, legs: [out, { ...back, from: out.to, to: out.from }] };
 }
 // Allow space for the server action envelope and canonical airport metadata.
+export function remainingBytes(payload: Payload) {
+  return 880000 - new TextEncoder().encode(JSON.stringify(payload)).length;
+}
+
 export function payloadSizeError(payload: Payload) {
-  return new TextEncoder().encode(JSON.stringify(payload)).length > 880000
+  return remainingBytes(payload) < 0
     ? "The attachments are too large for one event. Remove a file and try again."
     : null;
 }
 export function validate(payload: Payload) {
   if (payload.kind === "Maintenance") {
-    const { start, title, days } = payload.details;
-    if (!title.trim() || !validDate(start) || !Number.isInteger(+days) || +days < 1)
+    if (!payload.details.title.trim() || !maintenanceEnd(payload.details))
       return "Enter a title, start date and work scope of at least one day.";
+    if ([payload.details.before, payload.details.after].some(v => v && !/^\d+$/.test(v))) return "Check the scheduling window.";
   } else {
-    let prior = "";
     for (const [i, leg] of payload.details.legs.entries()) {
-      if (!leg.from || !leg.to) return "Select both airports for leg " + (i + 1) + ".";
-      if (!validDate(leg.date) || !/^([01]\d|2[0-3]):(00|15|30|45)$/.test(leg.time))
-        return "Check the date and time for leg " + (i + 1) + ".";
-      if (leg.date + leg.time < prior) return "Enter the legs in chronological order.";
-      prior = leg.date + leg.time;
-      if (leg.requirements.some((r) => !r.type || !r.description.trim()))
-        return "Complete the type and description for each requirement.";
-      if (leg.passengers.some((p) => !p.email.trim())) return "Enter an email for each passenger.";
+      const issue = legIssue(leg, payload.details.legs[i - 1]);
+      if (issue) return `Leg ${i + 1} · ${issue}`;
     }
   }
   return null;
+}
+
+export function airportCode(airport: Airport | null) {
+  return airport?.iata_code || airport?.ident || "—";
+}
+
+export function itinerarySummary(legs: Leg[]) {
+  if (!legs.some(leg => leg.from || leg.to)) return "";
+  return legs.map((leg,i) => {
+    const from = airportCode(leg.from);
+    const to = airportCode(leg.to);
+    if (!i) return from + " → " + to;
+    return leg.from && leg.from.id === legs[i-1].to?.id ? " → " + to : " · " + from + " → " + to;
+  }).join("");
+}
+
+export function fullDaysBetween(start: string, end: string) {
+  if (!validDate(start) || !validDate(end)) return 0;
+  return Math.max(0, (+utc(end) - +utc(start)) / 86400000 - 1);
+}
+
+export function maintenanceEnd({ start, days }: Maintenance) {
+  if (!validDate(start) || !Number.isInteger(+days) || +days < 1 || +days >= 3652059) return "";
+  const end = shift(start, +days);
+  return validDate(end) ? end : "";
+}
+
+export function changeTrip(flight: Flight, trip: string) {
+  if (flight.trip === trip) return flight;
+  const [out, back] = flight.legs;
+  const legs = trip === "One way" ? [out] : [out, back ?? { ...newLeg(out.date), from: out.to }];
+  return mirror({ ...flight, trip, legs });
+}
+
+export function tripWouldLoseData(current: Flight, next: Flight) {
+  return current.legs.some((leg, i) => {
+    const replacement = next.legs[i];
+    if (replacement) return (leg.from && leg.from.id !== replacement.from?.id) ||
+      (leg.to && leg.to.id !== replacement.to?.id);
+    return !!(leg.from || leg.to || leg.passengers.length || leg.requirements.length ||
+      leg.time !== "12:00" || leg.reference !== "Departure" || i > 1 ||
+      !validDate(current.legs[0].date) || leg.date !== shift(current.legs[0].date, 2));
+  });
+}
+
+export function passengerIssue(p: Passenger) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) return "Enter a valid passenger email.";
+  if (p.documents?.some(d => !d.type.trim() || !d.number.trim())) return "Enter each document type and number.";
+  return null;
+}
+
+export function passengersToCopy(outbound: Passenger[], current: Passenger[]) {
+  const seen = new Set(current.map(p => p.email.trim().toLowerCase()));
+  return outbound.filter(p => {
+    const key = p.email.trim().toLowerCase();
+    if (passengerIssue(p) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export function timingIssue(leg: Leg, prior?: Leg) {
+  if (!validDate(leg.date)) return "Select a valid date.";
+  if (!/^([01]\d|2[0-3]):(00|15|30|45)$/.test(leg.time))
+    return "Check the date and time. Use a 15-minute interval (00, 15, 30 or 45).";
+  if (prior && validDate(prior.date) && leg.date + leg.time < prior.date + prior.time)
+    return "Keep the legs in chronological order. This time is earlier than the previous leg.";
+  return null;
+}
+
+export function legIssue(leg: Leg, prior?: Leg) {
+  if (!leg.from || !leg.to) return "Select both airports.";
+  return timingIssue(leg, prior) ||
+    leg.passengers.map(passengerIssue).find(Boolean) ||
+    (leg.requirements.some(r => !r.type || !r.description.trim()) ? "Complete the requirement type and description." : null);
+}
+
+export function conflictingEvents(entries: Entry[], plane: string, id: string | undefined, kind: Payload["kind"], start: string, end: string) {
+  return entries.filter(e => e.id !== id && e.plane === plane && e.start <= end && e.end >= start &&
+    (kind === "Maintenance" || e.kind === "Maintenance")).map(e => ({
+      start: e.start, end: e.end,
+      title: e.kind === "Maintenance" ? e.title || "Maintenance" : e.legs.map(l => l.from + "–" + l.to).join(", ") || "Flight",
+    }));
 }

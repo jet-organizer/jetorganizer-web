@@ -7,17 +7,26 @@ import { SelectionOption } from "@/shared/ui/selection-option";
 import { findPassengers } from "../models/actions";
 import type { Contact } from "../models/calendar";
 
+const sampleContacts: Contact[] = [
+  { first: "Alex", middle: "", last: "Taylor", email: "alex@example.com" },
+  { first: "Casey", middle: "", last: "Davis", email: "casey@example.com" },
+];
+
 function label(p: Contact) {
   return [p.first, p.middle, p.last, p.email].filter(Boolean).join(" ");
 }
 
 export function PassengerSearch({
+  preview,
   plane,
   exclude,
   add,
+  create,
 }: {
+  preview: boolean;
   plane: string;
   exclude: string[];
+  create: (email: string) => void;
   add: (p: Contact) => void;
 }) {
   const [input, setInput] = useState("");
@@ -28,7 +37,9 @@ export function PassengerSearch({
     let active = true;
     const timer = setTimeout(async () => {
       try {
-        const contacts = await findPassengers(plane, term);
+        const contacts = preview
+          ? sampleContacts.filter(p => label(p).toLowerCase().includes(term.toLowerCase()))
+          : await findPassengers(plane, term);
         if (active) setResult({ term, contacts, failed: false });
       } catch {
         if (active) setResult({ term, contacts: [], failed: true });
@@ -38,19 +49,25 @@ export function PassengerSearch({
       active = false;
       clearTimeout(timer);
     };
-  }, [term, plane]);
+  }, [term, plane, preview]);
   const current = result?.term === term ? result : null;
   const matches = current?.contacts.filter((p) => !exclude.includes(p.email.toLowerCase())) ?? [];
+  const canCreate =
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(term) &&
+    !exclude.includes(term.toLowerCase()) &&
+    !matches.some((p) => p.email.toLowerCase() === term.toLowerCase());
+  const results = canCreate ? [...matches, { email: term, first: "", middle: "", last: "" }] : matches;
   return (
     <ComboBox
       aria-label="Find a passenger"
       allowsEmptyCollection
-      items={matches}
+      items={results}
       inputValue={input}
       onInputChange={setInput}
       selectedKey={null}
       onSelectionChange={(key) => {
         const selected = matches.find((p) => p.email === key);
+        if (!selected && canCreate && key === term) create(term);
         if (selected) {
           add(selected);
           setInput("");
@@ -62,7 +79,7 @@ export function PassengerSearch({
         <Search size={16} aria-hidden className="pointer-events-none absolute start-3 text-muted" />
         <Input
           className="w-full min-w-0 rounded-field border border-border bg-field ps-9 shadow-none"
-          placeholder="Search previous flights by name or email..."
+          placeholder={preview ? "Try Alex or Casey..." : "Search previous flights by name or email..."}
           maxLength={100}
         />
         <ComboBox.Trigger />
@@ -84,7 +101,9 @@ export function PassengerSearch({
         >
           {(p) => (
             <ListBox.Item id={p.email} textValue={label(p)}>
-              <SelectionOption icon={UserRound}>{label(p)}</SelectionOption>
+              <SelectionOption icon={UserRound}>
+                {canCreate && p.email === term ? "Add new passenger · " + term : label(p)}
+              </SelectionOption>
             </ListBox.Item>
           )}
         </ListBox>
