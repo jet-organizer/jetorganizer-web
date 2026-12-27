@@ -1,7 +1,9 @@
 "use client";
 
 import { FieldError, Label, ListBox, SearchField } from "@heroui/react";
+import { Plane } from "lucide-react";
 import { useRef, useState } from "react";
+import { SelectionOption } from "@/shared/ui/selection-option";
 
 export function AircraftTypeSearch({
   aircraftTypes,
@@ -34,6 +36,7 @@ export function AircraftTypeSearch({
     >
       <SearchField
         name="type"
+        aria-label="Aircraft type"
         variant="secondary"
         value={query}
         isRequired
@@ -58,6 +61,7 @@ export function AircraftTypeSearch({
           <SearchField.SearchIcon />
           <SearchField.Input
             ref={inputRef}
+            className="min-w-0 flex-1"
             placeholder="Search aircraft types..."
             onFocus={() => setShowResults(true)}
             onKeyDown={(event) => {
@@ -69,11 +73,12 @@ export function AircraftTypeSearch({
           />
           <SearchField.ClearButton />
         </SearchField.Group>
-        <FieldError />
+        {/* A validation message on blur would move the list during a pointer click. */}
+        {(!showResults || !matches.length) && <FieldError />}
       </SearchField>
       {showResults && code && (
         <div
-          className="absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-border bg-surface"
+          className="suggestion-popover absolute top-full left-0 z-20 mt-1 w-full"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.stopPropagation();
@@ -86,11 +91,15 @@ export function AircraftTypeSearch({
             <ListBox
               ref={resultsRef}
               aria-label="Matching aircraft types"
+              selectionMode="single"
+              selectedKeys={isCatalogType ? [code] : []}
               className="max-h-56 overflow-y-auto"
               onAction={(key) => selectType(String(key))}
             >
               {matches.map((type) => (
-                <ListBox.Item key={type} id={type} textValue={type}>{type}</ListBox.Item>
+                <ListBox.Item key={type} id={type} textValue={type}>
+                  <SelectionOption icon={Plane}>{type}</SelectionOption>
+                </ListBox.Item>
               ))}
             </ListBox>
           ) : (

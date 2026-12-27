@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 340">
+  <defs>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop stop-opacity=".8"/>
+      <stop offset=".53" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="flight">
+      <circle cx="170" cy="170" r="168" fill="white"/>
+      <path transform="rotate(43 170 170)" d="M170 23C164 23 158 40 158 59L157 116 40 184Q35 187 35 194V204L157 169 161 253 125 278V288L170 277 215 288V278L179 253 183 169 305 204V194Q305 187 300 184L183 116 182 59C182 40 176 23 170 23Z"/>
+    </mask>
+  </defs>
+  <g mask="url(#flight)" fill="url(#fade)">
+    <circle cx="170" cy="170" r="168"/>
+  </g>
+</svg>

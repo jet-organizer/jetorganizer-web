@@ -1,11 +1,16 @@
 "use client";
 
 import { Button, Chip, Dropdown, Label, ListBox, Pagination, SearchField, Select, Spinner, Table, type SortDescriptor } from "@heroui/react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis, ListFilter, Pencil, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CircleCheck, CircleMinus, Ellipsis, ListFilter, Pencil, Rows3, Trash2, type LucideIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { SelectionOption } from "./selection-option";
 import "./record-table.css";
 
-const statuses = ["All statuses", "Active", "Inactive"] as const;
+const statuses = [
+  { label: "All statuses", icon: ListFilter },
+  { label: "Active", icon: CircleCheck },
+  { label: "Inactive", icon: CircleMinus },
+] as const;
 const pageSizes = [5, 10, 25];
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   month: "2-digit",
@@ -38,7 +43,6 @@ type RecordTableProps<Id extends string, Row extends Record<Id, string> & TableR
   defaultSort: NoInfer<Id>;
   rows: readonly Row[];
   isLoading: boolean;
-  minWidth?: string;
   emptyDescription?: string;
   renderAddButton: (size: "sm" | "md") => ReactNode;
   renderRowActions: (row: Row) => ReactNode;
@@ -55,10 +59,10 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
   } = props;
 
   return (
-    <section aria-labelledby={headingId} className="record-table-view bg-surface text-foreground">
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5">
-        <h1 id={headingId} className="flex items-center gap-2 text-sm font-semibold">
-          <Icon aria-hidden="true" size={16} className="text-foreground" />
+    <section aria-labelledby={headingId} className="record-table-view text-foreground" data-wide={props.columns.length > 4}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 id={headingId} className="flex items-center gap-2.5 text-xl leading-7 font-medium tracking-[-0.01em]">
+          <Icon aria-hidden="true" size={19} strokeWidth={1.75} className="text-(--home-secondary)" />
           {title}
         </h1>
         {rows.length > 0 && renderAddButton("sm")}
@@ -79,12 +83,12 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
 }
 
 function RecordTableContent<Id extends string, Row extends Record<Id, string> & TableRecord>({
-  headingId, icon, itemName, itemPlural = itemName, rows, columns, defaultSort, minWidth, renderRowActions,
+  headingId, icon, itemName, itemPlural = itemName, rows, columns, defaultSort, renderRowActions,
 }: RecordTableProps<Id, Row>) {
   const itemTitle = itemPlural.charAt(0).toUpperCase() + itemPlural.slice(1);
   const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<(typeof statuses)[number]>("All statuses");
+  const [status, setStatus] = useState<(typeof statuses)[number]["label"]>("All statuses");
   const [sort, setSort] = useState<SortDescriptor>({
     column: defaultSort,
     direction: "ascending",
@@ -110,6 +114,19 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
   const currentPage = Math.min(page, pageCount);
   const pageStart = (currentPage - 1) * pageSize;
   const visibleRows = filteredRows.slice(pageStart, pageStart + pageSize);
+  const primary = columns.find(({ isRowHeader }) => isRowHeader) ?? columns[0];
+
+  function renderValue(row: Row, column: RecordColumn<Id>) {
+    if (column.id === "status") {
+      return (
+        <Chip color={row.status === "Active" ? "success" : "default"} size="sm" variant="soft" className="gap-1.5 px-2">
+          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
+          {row.status}
+        </Chip>
+      );
+    }
+    return column.format?.(row[column.id]) ?? row[column.id];
+  }
 
   function changeSort(descriptor: SortDescriptor) {
     setSort(descriptor);
@@ -132,7 +149,24 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+      <div className="record-table-toolbar">
+        <SearchField
+          aria-label={`Search ${itemPlural}`}
+          className="min-w-0 flex-1"
+          variant="secondary"
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+        >
+          <Label className="sr-only">{`Search ${itemPlural}`}</Label>
+          <SearchField.Group className="record-table-control">
+            <SearchField.SearchIcon />
+            <SearchField.Input className="min-w-0 flex-1" ref={searchInput} placeholder={`Search ${itemPlural}…`} />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
         <div className="flex flex-wrap gap-2">
           <Dropdown>
             <Button aria-label={`Sort by ${sortColumn.label}, ${sort.direction}`} size="sm" variant="outline" className="record-table-control">
@@ -140,10 +174,11 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
               {sortColumn.label}
               <SortDirectionIcon aria-hidden="true" size={14} />
             </Button>
-            <Dropdown.Popover placement="bottom start">
+            <Dropdown.Popover placement="bottom start" className="record-actions-popover">
               <Dropdown.Menu aria-label={`Sort ${itemPlural} by`}>
-                {columns.map(({ id, label }) => (
+                {columns.map(({ id, label, icon: Icon }) => (
                   <Dropdown.Item key={id} id={id} textValue={label} onAction={() => sortBy(id)}>
+                    <Icon aria-hidden="true" size={14} />
                     {label}
                     {id === sortColumn.id && <SortDirectionIcon aria-hidden="true" size={14} className="ml-auto" />}
                   </Dropdown.Item>
@@ -156,42 +191,27 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
               <ListFilter aria-hidden="true" size={15} />
               {status === "All statuses" ? "Filter" : status}
             </Button>
-            <Dropdown.Popover placement="bottom start">
+            <Dropdown.Popover placement="bottom start" className="record-actions-popover">
               <Dropdown.Menu aria-label={`${itemTitle} status`} selectionMode="single" selectedKeys={[status]} disallowEmptySelection>
-                {statuses.map((option) => (
+                {statuses.map(({ label, icon: Icon }) => (
                   <Dropdown.Item
-                    key={option}
-                    id={option}
-                    textValue={option}
+                    key={label}
+                    id={label}
+                    textValue={label}
                     onAction={() => {
-                      setStatus(option);
+                      setStatus(label);
                       setPage(1);
                     }}
                   >
-                    {option}
-                    <Dropdown.ItemIndicator />
+                    <Icon aria-hidden="true" size={14} />
+                    {label}
+                    <Dropdown.ItemIndicator className="static ml-auto translate-y-0" />
                   </Dropdown.Item>
                 ))}
               </Dropdown.Menu>
             </Dropdown.Popover>
           </Dropdown>
         </div>
-        <SearchField
-          className="w-full sm:w-64"
-          variant="secondary"
-          value={search}
-          onChange={(value) => {
-            setSearch(value);
-            setPage(1);
-          }}
-        >
-          <Label className="sr-only">{`Search ${itemPlural}`}</Label>
-          <SearchField.Group className="record-table-control [--field-background:var(--search-background)]">
-            <SearchField.SearchIcon />
-            <SearchField.Input ref={searchInput} placeholder="Search all fields..." />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
       </div>
 
       {filteredRows.length === 0 ? (
@@ -202,32 +222,45 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
         </RecordTableEmptyState>
       ) : (
         <Table variant="secondary">
-          <Table.ScrollContainer>
-            <Table.Content aria-labelledby={headingId} className="record-table-grid" style={{ minWidth }} sortDescriptor={sort} onSortChange={changeSort}>
+          <ul className="record-list" aria-labelledby={headingId}>
+            {visibleRows.map((row) => (
+              <li key={row.id} className="min-w-0 rounded-[9px] border border-border px-3 py-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-medium wrap-anywhere">{renderValue(row, primary)}</h2>
+                  {renderRowActions(row)}
+                </div>
+                <dl className="mt-1 grid gap-1.5 text-[13px]">
+                  {columns.filter(({ id }) => id !== primary.id).map((column) => (
+                    <div key={column.id} className="flex items-baseline justify-between gap-2">
+                      <dt className="shrink-0 text-(--home-secondary)">{column.label}</dt>
+                      <dd className="text-right wrap-anywhere">{renderValue(row, column)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <Table.ScrollContainer className="record-table-scroll">
+            <Table.Content aria-labelledby={headingId} className="record-table-grid" sortDescriptor={sort} onSortChange={changeSort}>
               <Table.Header>
                 {columns.map(({ id, label, icon: Icon, isRowHeader }) => (
-                  <Table.Column key={id} id={id} isRowHeader={isRowHeader} allowsSorting textValue={label}>
+                  <Table.Column key={id} id={id} isRowHeader={isRowHeader} allowsSorting textValue={label} className={id === "email" ? "w-[24%]" : undefined}>
                     {({ sortDirection }) => (
-                      <Table.SortableColumnHeader sortDirection={sortDirection} className="justify-start gap-2">
+                      <Table.SortableColumnHeader sortDirection={sortDirection} className="justify-start gap-1.5">
                         <Icon aria-hidden="true" className="shrink-0 text-muted" size={15} />
                         {label}
                       </Table.SortableColumnHeader>
                     )}
                   </Table.Column>
                 ))}
-                <Table.Column className="w-24"><span className="sr-only">Actions</span></Table.Column>
+                <Table.Column className="w-20"><span className="sr-only">Actions</span></Table.Column>
               </Table.Header>
               <Table.Body items={visibleRows}>
                 {(row) => (
                   <Table.Row>
-                    {columns.map(({ id, isRowHeader, className, format }) => (
-                      <Table.Cell key={id} className={isRowHeader ? `font-medium ${className ?? ""}` : className}>
-                        {id === "status" ? (
-                          <Chip color={row.status === "Active" ? "success" : "default"} size="sm" variant="soft">
-                            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
-                            {row.status}
-                          </Chip>
-                        ) : format?.(row[id]) ?? row[id]}
+                    {columns.map((column) => (
+                      <Table.Cell key={column.id} className={column.isRowHeader ? "font-medium text-foreground" : column.className}>
+                        {renderValue(row, column)}
                       </Table.Cell>
                     ))}
                     <Table.Cell>{renderRowActions(row)}</Table.Cell>
@@ -236,11 +269,11 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
               </Table.Body>
             </Table.Content>
           </Table.ScrollContainer>
-          <Table.Footer className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+          <Table.Footer className="flex flex-wrap items-center justify-between gap-2 py-3">
             <p aria-live="polite" className="text-xs text-muted">
               {filteredRows.length} {filteredRows.length === 1 ? itemName : itemPlural}
             </p>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <Select
                 aria-label="Rows per page"
                 className="flex-row items-center gap-2"
@@ -252,15 +285,14 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
               >
                 <span aria-hidden="true" className="whitespace-nowrap text-xs text-muted">Rows per page</span>
                 <Select.Trigger className="record-table-control w-16">
-                  <Select.Value />
+                  <Select.Value>{pageSize}</Select.Value>
                   <Select.Indicator />
                 </Select.Trigger>
-                <Select.Popover>
+                <Select.Popover placement="bottom start" className="record-actions-popover">
                   <ListBox>
                     {pageSizes.map((size) => (
-                      <ListBox.Item key={size} id={String(size)} textValue={String(size)}>
-                        {size}
-                        <ListBox.ItemIndicator />
+                      <ListBox.Item key={size} id={String(size)} textValue={`${size} rows`}>
+                        <SelectionOption icon={Rows3}>{size} rows</SelectionOption>
                       </ListBox.Item>
                     ))}
                   </ListBox>
@@ -304,11 +336,11 @@ function RecordTableEmptyState({
 }) {
   return (
     <div className="flex flex-col items-center px-4 py-12 text-center sm:py-20">
-      <div aria-hidden="true" className="mb-6 grid size-16 place-items-center rounded-full bg-surface-secondary text-muted">
-        <Icon size={28} strokeWidth={1.5} />
+      <div aria-hidden="true" className="mb-4 grid size-12 place-items-center rounded-full bg-surface-secondary text-muted">
+        <Icon size={22} strokeWidth={1.5} />
       </div>
       <div role="status" className="max-w-sm">
-        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-lg font-medium tracking-tight">{title}</h2>
         {description && <p className="mt-2 text-sm leading-6 text-muted">{description}</p>}
       </div>
       <div className="mt-5">{children}</div>
@@ -327,8 +359,8 @@ export function RecordTableActions({ name }: { name: string }) {
       >
         <Ellipsis aria-hidden="true" size={16} />
       </Button>
-      <Dropdown.Popover placement="bottom end">
-        <Dropdown.Menu disabledKeys={["edit", "delete"]}>
+      <Dropdown.Popover placement="bottom end" className="record-actions-popover">
+        <Dropdown.Menu aria-label={`Actions for ${name}`} disabledKeys={["edit", "delete"]}>
           <Dropdown.Item id="edit" textValue="Edit">
             <Pencil aria-hidden="true" size={14} />
             Edit

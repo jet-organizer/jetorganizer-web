@@ -1,35 +1,60 @@
-main:has(> .record-table-view:not([style*="display: none"])) {
-  max-width: none;
-  margin: 0;
-  padding: 0;
+.record-table-view {
+  container: records / inline-size;
+  padding: clamp(16px, 2vw, 32px);
+}
+
+.record-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 22px 0 14px;
+}
+
+.record-table-toolbar > :first-child {
+  max-width: 320px;
 }
 
 .record-table-control {
-  min-height: 2rem;
+  min-height: 32px;
   border: 1px solid var(--border);
-  border-radius: var(--field-radius);
+  border-radius: 9px;
   background: var(--field-background);
+  color: var(--home-secondary);
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.record-table-control:hover {
+  background: var(--sidebar-background);
 }
 
 .record-table-grid {
-  min-width: 40rem;
   table-layout: fixed;
 }
 
 .record-table-grid thead th,
 .record-table-grid tbody td {
-  border-right: 1px solid var(--separator);
-  border-bottom: 1px solid var(--border);
-  padding-inline: 1rem;
+  padding-inline: 10px;
+  color: var(--home-secondary);
+  overflow-wrap: anywhere;
 }
 
 .record-table-grid thead th {
-  height: 2.5rem;
-  border-radius: 0;
-  background: var(--surface-secondary);
-  color: var(--surface-secondary-foreground);
-  font-size: 0.8125rem;
+  height: 38px;
+  background: var(--sidebar-background);
+  font-size: 12px;
+  font-weight: 500;
   white-space: nowrap;
+  border-radius: 0;
+}
+
+.record-table-grid thead th:first-child {
+  border-radius: 9px 0 0 9px;
+}
+
+.record-table-grid thead th:last-child {
+  border-radius: 0 9px 9px 0;
 }
 
 .record-table-grid thead th::after {
@@ -37,11 +62,51 @@ main:has(> .record-table-view:not([style*="display: none"])) {
 }
 
 .record-table-grid tbody td {
-  height: 3rem;
-  padding-block: 0.375rem;
+  height: 52px;
+  border-bottom: 1px solid var(--separator);
+  padding-block: 8px;
+  font-size: 13.5px;
 }
 
-.record-table-grid thead th:last-child,
-.record-table-grid tbody td:last-child {
-  border-right: 0;
+.record-table-grid tbody td[role="rowheader"] {
+  color: var(--foreground);
+}
+
+.record-list {
+  display: none;
+}
+
+@container records (width < 56rem) {
+  [data-wide="true"] .record-table-scroll {
+    display: none;
+  }
+
+  [data-wide="true"] .record-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 8px;
+  }
+}
+
+@container records (width < 40rem) {
+  .record-table-scroll {
+    display: none;
+  }
+
+  .record-list {
+    display: grid;
+    gap: 8px;
+  }
+}
+
+@container records (width < 30rem) {
+  .record-table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 16px 0 12px;
+  }
+
+  .record-table-toolbar > :first-child {
+    max-width: none;
+  }
 }

@@ -12,11 +12,11 @@ function useChatState() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const conversation = conversations.find(({ id }) => id === activeId);
 
-  function sendMessage(value: string, conversationId?: string) {
+  function sendMessage(value: string, conversationId?: string, context?: string) {
     const prompt = value.trim();
     if (!prompt) return;
 
-    const turn = createPreviewTurn(prompt);
+    const turn = createPreviewTurn(prompt, context);
 
     if (conversationId) {
       setConversations((current) => current.map((chat) =>

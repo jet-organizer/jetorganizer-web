@@ -1,0 +1,205 @@
+.dashboard-shell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  --sidebar-background: color-mix(in srgb, var(--surface-secondary) 75%, var(--surface));
+  --sidebar-item-background: color-mix(in srgb, var(--foreground) 6%, var(--sidebar-background));
+  --home-secondary: color-mix(in srgb, var(--foreground) 30%, var(--muted));
+  background: var(--sidebar-background);
+}
+
+.home-shell main {
+  color: var(--home-secondary);
+}
+
+.dashboard-panel {
+  margin: 8px 8px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 3%);
+  scroll-padding-block: 16px 88px;
+}
+
+.home-panel {
+  container-type: inline-size;
+  display: grid;
+  flex: 1;
+  align-items: center;
+  padding: 130px clamp(20px, 4vw, 64px);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--surface) 88%, var(--sidebar-background)),
+    color-mix(in srgb, var(--surface) 26%, var(--sidebar-background))
+  );
+  overflow: clip;
+}
+
+.home-watermark {
+  position: absolute;
+  pointer-events: none;
+  width: min(330px, 90%);
+  aspect-ratio: 1;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -39%);
+  background: var(--foreground);
+  opacity: 0.04;
+  mask: url("/images/home-flight.svg") center / contain no-repeat;
+}
+
+.home-composer {
+  width: 100%;
+  gap: 0;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 14px 12px 9px;
+  background: var(--surface);
+  color: var(--home-secondary);
+  box-shadow: none;
+}
+
+.home-composer:has(textarea:focus) {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.home-input {
+  padding: 0 6px;
+  font-size: 15px;
+  line-height: 22px;
+  border: none;
+  border-radius: 0;
+  resize: none;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.home-example {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 136px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 16px;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  font-size: 13.5px;
+  white-space: normal;
+}
+
+.home-example:hover {
+  background: var(--surface);
+}
+
+.home-example svg {
+  align-self: flex-start;
+  margin: 0;
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  overflow: hidden;
+  text-align: left;
+  color: var(--home-secondary);
+  font-weight: 450;
+  white-space: nowrap;
+  transition: background-color 150ms, color 150ms;
+}
+
+.sidebar-item:is(:hover, :focus-visible, [data-hovered], [aria-current], [data-current]) {
+  color: var(--foreground);
+  background: var(--sidebar-item-background);
+}
+
+.sidebar-item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.sidebar-item > svg:first-child {
+  width: 15px;
+  height: 15px;
+}
+
+.dashboard-shell aside[data-collapsed="true"] .sidebar-item {
+  padding-inline: 14.5px;
+}
+
+@media (width < 48rem) {
+  .sidebar-item {
+    min-height: 40px;
+  }
+}
+
+@media (width >= 48rem) {
+  .dashboard-shell > aside > div:first-child {
+    margin-bottom: 20px;
+  }
+
+  .dashboard-shell > aside > div:first-child button[aria-controls] {
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--home-secondary);
+    width: 28px;
+    height: 28px;
+    margin-left: 4px;
+  }
+
+  .dashboard-shell > aside nav p {
+    margin-bottom: 6px;
+  }
+}
+
+@media (width < 48rem) {
+  .dashboard-shell {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dashboard-panel {
+    margin: 0 8px;
+  }
+
+  .home-panel {
+    padding: 104px 16px 72px;
+  }
+
+  .home-input {
+    font-size: 16px;
+  }
+}
+
+@container (width >= 560px) {
+  .home-examples {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (width < 560px) {
+  .home-example {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 12px 14px;
+    min-height: 0;
+  }
+
+  .home-example svg {
+    align-self: center;
+  }
+
+  .home-watermark {
+    width: min(238px, 90%);
+  }
+}

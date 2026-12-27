@@ -1,0 +1,68 @@
+@utility selection-panel {
+  max-width: min(430px, 100svw - 2rem);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--overlay);
+  color: var(--overlay-foreground);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 7%), 0 1px 3px rgb(0 0 0 / 4%);
+}
+
+/* HeroUI renders these panels in a portal outside the form or table. */
+:is(
+  .record-actions-popover,
+  .suggestion-popover,
+  [data-slot="select-popover"],
+  [data-slot="combo-box-popover"],
+  [data-slot="date-picker-popover"],
+  [data-slot="color-picker-popover"]
+) {
+  @apply selection-panel;
+}
+
+:is(.record-actions-popover, [data-slot="select-popover"], [data-slot="combo-box-popover"]) {
+  width: max-content;
+  min-width: min(212px, 100svw - 2rem);
+}
+
+[data-slot="combo-box-popover"] {
+  min-width: min(clamp(212px, var(--trigger-width, 212px), 430px), 100svw - 2rem);
+}
+
+.selection-list,
+:is(.record-actions-popover, .suggestion-popover, [data-slot="select-popover"], [data-slot="combo-box-popover"]) :is([data-slot="dropdown-menu"], [data-slot="list-box"]) {
+  gap: 0;
+  padding: 5px 4px;
+}
+
+.selection-item,
+:is(.record-actions-popover, .suggestion-popover, [data-slot="select-popover"], [data-slot="combo-box-popover"]) :is([data-slot="menu-item"], [data-slot="list-box-item"]) {
+  min-height: 32px;
+  margin: 0;
+  gap: 9px;
+  white-space: normal;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+
+  & svg {
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+
+  &[aria-disabled="true"] {
+    pointer-events: auto;
+    cursor: not-allowed;
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  &:is(:hover, :focus-visible, [data-hovered="true"], [data-focus-visible="true"], [data-focused="true"], [aria-current]) {
+    background: var(--sidebar-item-background);
+
+    & svg {
+      color: inherit;
+    }
+  }
+}

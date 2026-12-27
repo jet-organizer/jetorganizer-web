@@ -1,46 +1,15 @@
 "use client";
 
-import { Breadcrumbs, Button, Popover } from "@heroui/react";
-import { Bot, CircleHelp, House } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useState, type CSSProperties, type ReactNode } from "react";
 import { agentPath } from "@/features/agent/models/conversation";
 import { AgentChatProvider } from "@/features/agent/view-models/agent-chat";
-import { accountsPath, aircraftPath, dashboardLinks, newAccountPath, newAccountTitle, newAircraftPath, newAircraftTitle } from "@/features/dashboard/navigation";
+import { ChatHistory } from "@/features/agent/views/chat-history";
+import { dashboardLinks, getDashboardSectionPath } from "../navigation";
+import { QuickChat } from "./quick-chat";
+import { DashboardHelp } from "./dashboard-help";
 import { DashboardSidebar } from "./dashboard-sidebar";
-
-function DashboardTopbarTitle({ pathname, isAgent }: { pathname: string; isAgent: boolean }) {
-  const parent = pathname === newAircraftPath ? { path: aircraftPath, title: newAircraftTitle }
-    : pathname === newAccountPath ? { path: accountsPath, title: newAccountTitle }
-    : null;
-  const sectionPath = parent?.path ?? pathname;
-  const section = dashboardLinks.find(({ href }) => href === sectionPath);
-  const Icon = isAgent ? Bot : section?.icon ?? House;
-  const title = isAgent ? "Agent" : section?.title ?? section?.label ?? "Home";
-
-  if (parent) {
-    return (
-      <nav aria-label="Breadcrumb">
-        <Breadcrumbs>
-          <Breadcrumbs.Item href={parent.path}>
-            <span className="inline-flex items-center gap-2">
-              <Icon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
-              {title}
-            </span>
-          </Breadcrumbs.Item>
-          <Breadcrumbs.Item>{parent.title}</Breadcrumbs.Item>
-        </Breadcrumbs>
-      </nav>
-    );
-  }
-
-  return (
-    <p className="flex min-w-0 items-center gap-2.5 text-[15px] font-medium text-foreground">
-      <Icon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
-      <span className="truncate">{title}</span>
-    </p>
-  );
-}
+import "./home.css";
 
 type DashboardShellProps = {
   children: ReactNode;
@@ -60,12 +29,16 @@ function getAccentStyle(color: string): CSSProperties {
 
 function DashboardShellContent({ children, brandColor, logoUrl, brandName }: DashboardShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const sectionPath = getDashboardSectionPath(pathname);
+  const section = dashboardLinks.find(({ href }) => href === sectionPath);
+  const isHome = pathname === "/app";
   const isAgent = pathname === agentPath;
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
     <div
-      className={`min-h-dvh bg-background text-foreground md:grid md:grid-cols-[auto_minmax(0,1fr)] ${isAgent ? "flex h-dvh flex-col overflow-hidden" : ""}`}
+      className={`dashboard-shell ${isHome ? "home-shell min-h-dvh" : "h-dvh overflow-hidden"}`}
       style={brandColor ? getAccentStyle(brandColor) : undefined}
     >
       <DashboardSidebar
@@ -75,34 +48,21 @@ function DashboardShellContent({ children, brandColor, logoUrl, brandName }: Das
         brandName={brandName}
       />
 
-      <div className={`min-w-0 bg-surface md:col-start-2 ${isAgent ? "flex min-h-0 flex-1 flex-col" : ""}`}>
-        <header className={`flex h-[48px] shrink-0 items-center gap-3 border-b border-border bg-surface px-4 ${brandColor ? "border-t-2 border-t-accent" : ""}`}>
-          <DashboardTopbarTitle pathname={pathname} isAgent={isAgent} />
-          <Popover>
-            <Button
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              aria-label="Help"
-              className="ml-auto shrink-0 text-foreground"
-            >
-              <CircleHelp aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
-            </Button>
-            <Popover.Content placement="bottom end" className="max-w-64">
-              <Popover.Dialog>
-                <Popover.Heading>Help</Popover.Heading>
-                <p className="mt-2 text-sm text-muted">
-                  Use Search to find a dashboard section. Press <kbd>⌘ K</kbd> on Mac or{" "}
-                  <kbd>Ctrl K</kbd> on Windows.
-                </p>
-              </Popover.Dialog>
-            </Popover.Content>
-          </Popover>
-        </header>
-
-        <main className={isAgent ? "min-h-0 flex-1" : "mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8"}>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <main className={isHome ? "flex flex-1 flex-col" : `dashboard-panel min-h-0 flex-1 ${isAgent ? "overflow-hidden" : "overflow-auto"}`}>
           {children}
         </main>
+        <footer className="flex h-10 shrink-0 items-center gap-1 px-2 text-(--home-secondary) md:h-9 md:pr-3">
+          <div className="flex items-center md:fixed md:bottom-0 md:left-1.5 md:z-10 md:h-9">
+            <DashboardHelp placement="top start" />
+          </div>
+          {!isAgent && (
+            <>
+              <QuickChat pageContext={section?.title ?? section?.label ?? "Home"} />
+              <ChatHistory onSelect={() => router.push(agentPath)} />
+            </>
+          )}
+        </footer>
       </div>
     </div>
   );

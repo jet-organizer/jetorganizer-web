@@ -1,6 +1,6 @@
 "use client";
 
-import { Input, Modal } from "@heroui/react";
+import { Button, Input, Modal } from "@heroui/react";
 import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,7 +10,15 @@ import { SidebarTooltip } from "./sidebar-tooltip";
 
 const searchLabelClass = "shrink-0 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:md:transition-opacity motion-safe:md:duration-150";
 
-export function DashboardSearch({ compact, onNavigate }: { compact: boolean; onNavigate: () => void }) {
+export function DashboardSearch({
+  compact,
+  iconOnly = false,
+  onNavigate,
+}: {
+  compact: boolean;
+  iconOnly?: boolean;
+  onNavigate: () => void;
+}) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -43,27 +51,43 @@ export function DashboardSearch({ compact, onNavigate }: { compact: boolean; onN
 
   return (
     <>
-      <SidebarTooltip enabled={compact && !isOpen} label="Search dashboard">
-        <button
-          type="button"
+      {iconOnly ? (
+        <Button
+          isIconOnly
           aria-label="Search dashboard"
           aria-keyshortcuts="Meta+K Control+K"
           aria-haspopup="dialog"
           aria-expanded={isOpen}
-          onClick={() => changeOpen(true)}
-          className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border border-border bg-(--search-background) px-2.5 text-[15px] font-medium text-foreground hover:bg-(--sidebar-item-background) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus md:px-3"
+          variant="ghost"
+          size="sm"
+          className="ml-auto text-(--home-secondary)"
+          onPress={() => changeOpen(true)}
         >
-          <Search aria-hidden="true" className="size-[17px] shrink-0" strokeWidth={1.75} />
-          <span className={searchLabelClass}>Search</span>
-          <kbd aria-hidden="true" className={`${searchLabelClass} ml-auto rounded-md border border-border px-1.5 py-0.5 text-xs leading-none`}>
-            ⌘ K
-          </kbd>
-        </button>
-      </SidebarTooltip>
+          <Search aria-hidden="true" />
+        </Button>
+      ) : (
+        <SidebarTooltip enabled={compact && !isOpen} label="Search dashboard">
+          <button
+            type="button"
+            aria-label="Search dashboard"
+            aria-keyshortcuts="Meta+K Control+K"
+            aria-haspopup="dialog"
+            aria-expanded={isOpen}
+            onClick={() => changeOpen(true)}
+            className="selection-item sidebar-item cursor-pointer"
+          >
+            <Search aria-hidden="true" strokeWidth={1.75} />
+            <span className={searchLabelClass}>Search</span>
+            <kbd aria-hidden="true" className={`${searchLabelClass} ml-auto rounded-md border border-border px-1.5 py-0.5 text-xs leading-none`}>
+              ⌘ K
+            </kbd>
+          </button>
+        </SidebarTooltip>
+      )}
 
       <Modal.Backdrop isOpen={isOpen} onOpenChange={changeOpen}>
         <Modal.Container placement="top">
-          <Modal.Dialog className="w-full border border-border sm:max-w-md">
+          <Modal.Dialog className="selection-panel w-full gap-2 p-3">
             <Modal.CloseTrigger aria-label="Close search" />
             <Modal.Header>
               <Modal.Heading>Search dashboard</Modal.Heading>
@@ -90,15 +114,15 @@ export function DashboardSearch({ compact, onNavigate }: { compact: boolean; onN
               {results.length === 0 ? (
                 <p className="px-2 py-3 text-sm text-muted" role="status">No sections found.</p>
               ) : (
-                <ul className="max-h-[min(55dvh,20rem)] space-y-0.5 overflow-y-auto" aria-label="Search results">
+                <ul className="selection-list max-h-[min(55dvh,20rem)] overflow-y-auto" aria-label="Search results">
                   {results.map(({ href, icon: Icon, label, title }) => (
                     <li key={href}>
                       <Link
                         href={href}
                         onNavigate={finishNavigation}
-                        className="flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-sm text-foreground hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                        className="selection-item flex items-center text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                       >
-                        {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-muted" />}
+                        {Icon && <Icon aria-hidden="true" size={14} />}
                         {title ?? label}
                         <ArrowUpRight aria-hidden="true" className="ml-auto size-3.5 shrink-0 text-muted" />
                       </Link>

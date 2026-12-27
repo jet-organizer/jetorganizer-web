@@ -21,7 +21,7 @@ export function UsersTable() {
   return (
     <RecordTable
       headingId="users-heading"
-      title="All users"
+      title="Users"
       icon={Users}
       itemName="user"
       itemPlural="users"
@@ -29,7 +29,6 @@ export function UsersTable() {
       defaultSort="name"
       rows={mockMode ? sampleUsers : []}
       isLoading={mockMode === null}
-      minWidth="57rem"
       renderAddButton={(size) => (
         <Button size={size} variant="primary" className="rounded-lg" isDisabled>
           <Plus aria-hidden="true" size={16} />

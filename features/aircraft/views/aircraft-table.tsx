@@ -66,7 +66,7 @@ export function AircraftTable({ aircraft }: { aircraft?: readonly Aircraft[] }) 
   return (
     <RecordTable
       headingId="aircraft-heading"
-      title="All aircrafts"
+      title="Aircraft"
       icon={Plane}
       itemName="aircraft"
       columns={columns}

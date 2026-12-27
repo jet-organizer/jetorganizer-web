@@ -2,13 +2,14 @@
 
 import { Avatar, Button, Chip, Disclosure, Dropdown, Input, Surface, ToggleButton } from "@heroui/react";
 import {
-  Bot, Check, CircleCheck, Copy, CornerDownRight, EllipsisVertical, History, Pencil, ThumbsDown, ThumbsUp,
+  Bot, Check, CircleCheck, Copy, CornerDownRight, EllipsisVertical, Pencil, ThumbsDown, ThumbsUp,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { AgentTurn } from "@/features/agent/models/conversation";
 import { useAgentChat } from "@/features/agent/view-models/agent-chat";
 import { AgentComposer } from "./agent-composer";
+import { ChatHistory } from "./chat-history";
 import { NewConversation } from "./new-conversation";
 
 const followUps = ["Show my tasks for this week", "Help me plan upcoming aircraft maintenance"];
@@ -39,7 +40,7 @@ function ConversationTitle({ title, onRename }: { title: string; onRename: (titl
             variant="ghost"
             size="sm"
             aria-label={`Rename chat: ${title}`}
-            className="group -ml-2 max-w-full justify-start gap-2 px-2 text-sm font-semibold text-foreground sm:text-base"
+            className="group -ml-2 max-w-full justify-start gap-2 px-2 text-[15px] font-medium text-foreground"
             onPress={() => setDraft(title)}
           >
             <span title={title} className="truncate">{title}</span>
@@ -52,7 +53,7 @@ function ConversationTitle({ title, onRename }: { title: string; onRename: (titl
           ref={inputRef}
           aria-label="Chat name"
           variant="secondary"
-          className="-ml-2 h-8 w-full max-w-md rounded-lg px-2 text-sm font-semibold sm:text-base"
+          className="-ml-2 h-8 w-full max-w-md rounded-lg px-2 border border-border text-base font-medium shadow-none sm:text-[15px]"
           value={draft}
           onChange={(event) => setDraft(event.currentTarget.value)}
           onBlur={(event) => {
@@ -114,7 +115,8 @@ function AgentMessage({ turn }: { turn: AgentTurn }) {
 
   return (
     <li className="flex flex-col gap-5">
-      <Surface className="max-w-[88%] self-end rounded-2xl bg-surface-tertiary px-4 py-2.5 text-sm leading-6 text-foreground sm:max-w-[75%] sm:text-base">
+      <Surface className="max-w-[88%] self-end rounded-xl bg-(--sidebar-background) px-4 py-2.5 text-sm leading-6 text-foreground sm:max-w-[75%] sm:text-[15px]">
+        {turn.context && <p className="mb-1 text-xs text-muted">Context · {turn.context}</p>}
         <p className="whitespace-pre-wrap wrap-anywhere"><span className="sr-only">You: </span>{turn.prompt}</p>
       </Surface>
 
@@ -126,7 +128,7 @@ function AgentMessage({ turn }: { turn: AgentTurn }) {
           <AgentActivity />
         </div>
         <div className="col-start-2 row-start-2">
-          <p className="text-sm leading-relaxed text-foreground sm:text-base">
+          <p className="text-sm leading-relaxed text-foreground sm:text-[15px]">
             <span className="sr-only">Agent: </span>{turn.reply}
           </p>
           <div className="-ml-2 mt-2 flex flex-wrap items-center gap-0.5 text-muted">
@@ -163,7 +165,7 @@ function AgentMessage({ turn }: { turn: AgentTurn }) {
 
 export function AgentChatView() {
   const router = useRouter();
-  const { conversation, conversations, selectConversation, sendMessage, renameConversation } = useAgentChat();
+  const { conversation, selectConversation, sendMessage, renameConversation } = useAgentChat();
   const transcriptRef = useRef<HTMLDivElement>(null);
   const turnCount = conversation?.turns.length ?? 0;
 
@@ -186,25 +188,12 @@ export function AgentChatView() {
             onRename={(title) => renameConversation(conversation.id, title)}
           />
         ) : (
-          <h1 id="conversation-title" className="truncate text-sm font-semibold text-foreground sm:text-base">
+          <h1 id="conversation-title" className="truncate text-[15px] font-medium text-foreground">
             New conversation
           </h1>
         )}
         <div className="flex shrink-0 items-center">
-          <Dropdown>
-            <Button isIconOnly isDisabled={!conversations.length} size="sm" variant="ghost" aria-label="Chat history">
-              <History aria-hidden="true" />
-            </Button>
-            <Dropdown.Popover className="max-w-72">
-              <Dropdown.Menu aria-label="Chat history" onAction={(id) => selectConversation(String(id))}>
-                {conversations.map(({ id, title }) => (
-                  <Dropdown.Item key={id} id={id} textValue={title}>
-                    <span className="truncate">{title}</span>
-                  </Dropdown.Item>
-                ))}
-              </Dropdown.Menu>
-            </Dropdown.Popover>
-          </Dropdown>
+          <ChatHistory />
           <Dropdown>
             <Button isIconOnly size="sm" variant="ghost" aria-label="Chat options">
               <EllipsisVertical aria-hidden="true" />
@@ -225,7 +214,7 @@ export function AgentChatView() {
       {conversation ? (
         <>
           <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto">
-            <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+            <div className="mx-auto w-full max-w-[760px] px-4 py-6 sm:px-6">
               <ol role="log" aria-label="Conversation" className="space-y-7">
                 {conversation.turns.map((turn) => <AgentMessage key={turn.id} turn={turn} />)}
               </ol>
@@ -247,7 +236,7 @@ export function AgentChatView() {
             </div>
           </div>
 
-          <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 pb-3 sm:px-6 sm:pb-4">
+          <div className="mx-auto w-full max-w-[760px] shrink-0 px-4 pt-2 pb-3 sm:px-6 sm:pb-4">
             <AgentComposer key={conversation.id} variant="follow-up" onSend={sendFollowUp} />
           </div>
         </>

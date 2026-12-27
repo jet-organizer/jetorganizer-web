@@ -13,6 +13,7 @@ import {
   Store,
   Users,
   Wallet,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -60,11 +61,12 @@ export const dashboardNavigation: DashboardGroup[] = [
         label: "Logbooks",
         icon: BookOpen,
         children: [
-          { label: "Aircraft", href: "/app/logbooks/aircraft", title: "Aircraft Logbooks" },
+          { label: "Aircraft", href: "/app/logbooks/aircraft", title: "Aircraft Logbooks", icon: Plane },
           {
             label: "Maintenance",
             href: "/app/logbooks/maintenance",
             title: "Maintenance Logbooks",
+            icon: Wrench,
           },
         ],
       },
@@ -97,3 +99,9 @@ export const dashboardLinks: DashboardLink[] = [
 ];
 
 export const dashboardSections = dashboardLinks.filter(({ href }) => href !== "/app");
+
+export function getDashboardSectionPath(pathname: string) {
+  if (pathname === newAircraftPath) return aircraftPath;
+  if (pathname === newAccountPath) return accountsPath;
+  return pathname;
+}

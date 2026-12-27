@@ -1,6 +1,7 @@
 "use client";
 
 import { Accordion, Label, Switch, TextArea, TextField } from "@heroui/react";
+import { LifeBuoy, Palette, Plane, Radar, Wind } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
   acarsEquipment,
@@ -66,7 +67,7 @@ function EquipmentGroup({ title, children }: { title: string; children: ReactNod
 
 function EquipmentTextArea({ name, label, placeholder }: { name: string; label: string; placeholder?: string }) {
   return (
-    <TextField name={name}>
+    <TextField name={name} aria-label={label}>
       <Label className="text-sm font-medium text-foreground">{label}</Label>
       <TextArea fullWidth rows={2} placeholder={placeholder} className="rounded-field border border-border bg-field" />
     </TextField>
@@ -118,8 +119,8 @@ function DinghiesFields() {
             {[1, 2, 3, 4, 5, 6].map((number) => <DinghyFields key={number} number={number} />)}
           </div>
           <div className={fieldGrid}>
-            <FormSelect name="equipment.dinghiesCovered" label="Covered" options={["Yes", "No"]} />
-            <FormSelect name="equipment.dinghiesColor" label="Color" options={["Yellow", "Orange", "Red"]} />
+            <FormSelect icon={LifeBuoy} name="equipment.dinghiesCovered" label="Covered" options={["Yes", "No"]} />
+            <FormSelect icon={Palette} name="equipment.dinghiesColor" label="Color" options={["Yellow", "Orange", "Red"]} />
           </div>
         </div>
       </fieldset>
@@ -172,7 +173,7 @@ function CapabilitiesFields() {
   return (
     <div className="grid gap-4">
       <div className={fieldGrid}>
-        <FormSelect label="Transponder" name="equipment.transponder" options={transponderTypes} />
+        <FormSelect icon={Radar} label="Transponder" name="equipment.transponder" options={transponderTypes} />
         <div className="self-end py-2">
           <EquipmentSwitch name="equipment.canMandate" label="Include CANMANDATE" />
         </div>
@@ -241,8 +242,8 @@ export function AircraftEquipmentFields() {
           <EquipmentPanel id="information" title="Aircraft information">
             <div className={fieldGrid}>
               <FormField label="Basic operating weight (lb)" name="equipment.basicOperatingWeight" type="number" min={0} step={0.01} />
-              <FormSelect label="Type of flight" name="equipment.flightType" options={flightTypes} />
-              <FormSelect label="Wake turbulence category" name="equipment.wakeTurbulenceCategory" options={wakeTurbulenceCategories} />
+              <FormSelect icon={Plane} label="Type of flight" name="equipment.flightType" options={flightTypes} />
+              <FormSelect icon={Wind} label="Wake turbulence category" name="equipment.wakeTurbulenceCategory" options={wakeTurbulenceCategories} />
               <FormField label="SELCAL ID" name="equipment.selcalId" />
             </div>
           </EquipmentPanel>

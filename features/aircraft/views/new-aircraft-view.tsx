@@ -1,11 +1,11 @@
 "use client";
 
 import { Button, Form, Link, Modal } from "@heroui/react";
-import { Plane } from "lucide-react";
+import { BookOpen, Fuel, Plane } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type SyntheticEvent } from "react";
 import { aircraftPath, newAircraftTitle } from "@/features/dashboard/navigation";
-import { FormField, FormSection, FormSelect } from "@/shared/ui/form-fields";
+import { FormField, FormSection, FormSelect, RecordFormHeader } from "@/shared/ui/form-fields";
 import "@/shared/ui/record-form.css";
 import { savePreviewAircraft } from "../view-models/preview-aircraft";
 import { AircraftEquipmentFields } from "./aircraft-equipment-fields";
@@ -20,7 +20,6 @@ import {
 
 const primaryButtonClass = "rounded-lg";
 const fieldGrid = "grid gap-4 sm:grid-cols-2";
-const formWidth = "mx-auto w-full max-w-[68rem] px-4 sm:px-8";
 
 export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly string[] }) {
   const router = useRouter();
@@ -57,12 +56,9 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
 
   return (
     <section aria-labelledby="new-aircraft-heading" className="record-form-view text-foreground">
-      <header className={`${formWidth} mb-6`}>
-        <h1 id="new-aircraft-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">{newAircraftTitle}</h1>
-      </header>
-
+      <RecordFormHeader id="new-aircraft-heading" title={newAircraftTitle} parent="Aircraft" href={aircraftPath} />
       <Form className="flex flex-col gap-4" onSubmit={reviewAircraft}>
-        <div className={`${formWidth} flex flex-col gap-4`}>
+        <div className="record-form-width flex flex-col gap-4">
           <FormSection title="Aircraft information">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <AircraftTypeSearch aircraftTypes={aircraftTypes} query={aircraftTypeQuery} onQueryChange={setAircraftTypeQuery} />
@@ -76,10 +72,10 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
             </div>
           </FormSection>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 xl:grid-cols-2">
             <FormSection title="Fuel">
               <div className={fieldGrid}>
-                <FormSelect label="Fuel unit" name="fuelUnit" options={["LB", "KG"]} isRequired />
+                <FormSelect icon={Fuel} label="Fuel unit" name="fuelUnit" options={["LB", "KG"]} isRequired />
                 <FormField label="Current fuel on board" name="fuelOnBoard" type="number" min={0} step={0.01} />
                 <FormField label="Unit price per gallon (USD)" name="fuelUnitPrice" type="number" min={0} step={0.01} />
                 <FormField label="Fuel correction high" name="fuelCorrectionHigh" type="number" min={0} defaultValue="200" />
@@ -100,6 +96,7 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
             <div className="max-w-xs">
               <FormSelect
                 label="Use JetOrganizer aircraft logbook"
+                icon={BookOpen}
                 name="useAircraftLogbook"
                 options={["Yes", "No"]}
                 value={usesAircraftLogbook ? "Yes" : "No"}
@@ -107,7 +104,7 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
               />
             </div>
             <div hidden={!usesAircraftLogbook} className="mt-8">
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid gap-4 xl:grid-cols-2">
                 <LogbookNumberFields label="Aircraft logbook" name="aircraftLogbook" isDisabled={!usesAircraftLogbook} />
                 <LogbookNumberFields label="Maintenance logbook" name="maintenanceLogbook" isDisabled={!usesAircraftLogbook} />
               </div>
@@ -120,8 +117,8 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
           </fieldset>
         </div>
 
-        <footer className="sticky bottom-0 z-10 h-12 border-t border-border bg-surface">
-          <div className={`${formWidth} flex h-full items-center gap-3`}>
+        <footer>
+          <div className="record-form-width">
             <p className="min-w-0 text-xs leading-4 text-muted">Aircraft are saved for this browser session.</p>
             <div className="ml-auto flex shrink-0 items-center gap-2">
               <Link href={aircraftPath} className="rounded-lg px-3 py-2 text-sm text-foreground">Cancel</Link>
@@ -131,34 +128,32 @@ export function NewAircraftView({ aircraftTypes }: { aircraftTypes: readonly str
         </footer>
       </Form>
 
-      <Modal>
-        <Modal.Backdrop
-          isOpen={pendingAircraft !== null}
-          onOpenChange={(isOpen) => {
-            if (!isOpen) setPendingAircraft(null);
-          }}
-        >
-          <Modal.Container>
-            <Modal.Dialog className="sm:max-w-md">
-              <Modal.CloseTrigger />
-              <Modal.Header>
-                <Modal.Icon className="bg-surface-secondary text-muted"><Plane aria-hidden="true" size={19} /></Modal.Icon>
-                <Modal.Heading>Add aircraft?</Modal.Heading>
-              </Modal.Header>
-              <Modal.Body>
-                <p className="text-sm text-muted">
-                  Add <strong className="font-medium text-foreground">{pendingAircraft?.registration}</strong> to Aircrafts for this browser session.
-                </p>
-                {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
-              </Modal.Body>
-              <Modal.Footer>
-                <Button size="sm" variant="outline" slot="close">Keep editing</Button>
-                <Button size="sm" variant="primary" className={primaryButtonClass} onPress={addAircraft}>Add aircraft</Button>
-              </Modal.Footer>
-            </Modal.Dialog>
-          </Modal.Container>
-        </Modal.Backdrop>
-      </Modal>
+      <Modal.Backdrop
+        isOpen={pendingAircraft !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPendingAircraft(null);
+        }}
+      >
+        <Modal.Container>
+          <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-md">
+            <Modal.CloseTrigger />
+            <Modal.Header>
+              <Modal.Icon className="bg-surface-secondary text-muted"><Plane aria-hidden="true" size={19} /></Modal.Icon>
+              <Modal.Heading>Add aircraft?</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body>
+              <p className="text-sm text-muted">
+                Add <strong className="font-medium text-foreground">{pendingAircraft?.registration}</strong> to Aircrafts for this browser session.
+              </p>
+              {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
+            </Modal.Body>
+            <Modal.Footer>
+              <Button size="sm" variant="outline" slot="close">Keep editing</Button>
+              <Button size="sm" variant="primary" className={primaryButtonClass} onPress={addAircraft}>Add aircraft</Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
     </section>
   );
 }

@@ -1,6 +1,53 @@
-main:has(> .record-form-view:not([style*="display: none"])) {
-  max-width: none;
-  margin-inline: 0;
-  padding-inline: 0;
-  padding-bottom: 0;
+.record-form-view {
+  --field-radius: 9px;
+  padding-top: clamp(16px, 2vw, 32px);
+}
+
+.record-form-width {
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
+  padding-inline: clamp(14px, 2vw, 32px);
+}
+
+.record-form-view :is(.label, legend, .text-sm.font-medium) {
+  font-size: 13px;
+}
+
+.record-form-view :is(.input, .select__trigger, .search-field__group, .date-input-group, .textarea, .color-picker__trigger) {
+  min-width: 0;
+}
+
+.record-form-view .input:read-only {
+  background: var(--sidebar-background);
+  color: var(--home-secondary);
+}
+
+.record-form-view footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.record-form-view footer > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding-block: 8px;
+}
+
+@media (width < 30rem) {
+  .record-form-view footer > div {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+
+@media (width < 48rem) {
+  .record-form-view :is(input, textarea) {
+    font-size: 16px;
+  }
 }

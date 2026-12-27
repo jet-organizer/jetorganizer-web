@@ -23,7 +23,7 @@ export function SchedulingColorField() {
 export function MaintenanceDueDateField() {
   return (
     <I18nProvider locale="en-US">
-      <DatePicker name="nextMaintenanceDate" className="min-w-0" shouldForceLeadingZeros>
+      <DatePicker aria-label="Next maintenance due date" name="nextMaintenanceDate" className="min-w-0" shouldForceLeadingZeros>
         <Label className={labelClass}>Next maintenance due date</Label>
         <DateField.Group fullWidth className="rounded-field border border-border bg-field">
           <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
@@ -34,7 +34,7 @@ export function MaintenanceDueDateField() {
           </DateField.Suffix>
         </DateField.Group>
         <FieldError />
-        <DatePicker.Popover className="rounded-xl border border-border bg-surface">
+        <DatePicker.Popover>
           <Calendar aria-label="Maintenance due date">
             <Calendar.Header>
               <Calendar.YearPickerTrigger>
@@ -92,7 +92,7 @@ export function AircraftTimeFields() {
 
   return (
     <FormSection title="Aircraft time and cycles">
-      <RadioGroup name="timeFormat" value={format} onChange={setFormat} isRequired>
+      <RadioGroup aria-label="Time format" name="timeFormat" value={format} onChange={setFormat} isRequired>
         <Label className={labelClass}>Time format</Label>
         <div className="flex flex-wrap gap-4">
           {timeFormats.map((value) => (

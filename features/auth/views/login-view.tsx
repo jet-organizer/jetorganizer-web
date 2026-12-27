@@ -7,26 +7,27 @@ import { Brand } from "@/shared/ui/brand";
 
 export function LoginView({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-2">
-      <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-6 sm:px-12 lg:px-14">
-        <header className="pt-7 sm:pt-10">
-          <Brand />
+    <main className="grid min-h-dvh bg-(--sidebar-background) p-2 text-foreground lg:grid-cols-2 lg:gap-2">
+      <div className="flex min-w-0 flex-col rounded-[13px] border border-border bg-surface px-6 sm:px-10">
+        <header className="pt-6 sm:pt-8">
+          <Brand compact />
         </header>
         <section aria-labelledby="login-heading" className="mx-auto my-auto w-full max-w-sm py-14">
-          <h1 id="login-heading" className="text-4xl font-semibold tracking-tight sm:text-5xl">
+          <h1 id="login-heading" className="text-xl leading-7 font-medium tracking-[-0.01em]">
             Welcome back
           </h1>
-          <p className="mt-3 text-base leading-7 text-muted">
+          <p className="mt-1.5 text-[13.5px] leading-5 text-muted">
             Sign in to manage your aircraft and operations.
           </p>
-          <div className="mt-8">{children}</div>
+          <div className="mt-6">{children}</div>
         </section>
       </div>
-      <div className="relative m-3 hidden overflow-hidden rounded-[1.75rem] bg-surface-secondary lg:block">
+      <div className="relative hidden overflow-hidden rounded-[13px] border border-border bg-surface-secondary lg:block">
         <Image
           src="/images/sign-in-aircraft.webp"
           alt=""
           fill
+          loading="eager"
           sizes="50vw"
           className="object-cover object-center"
         />
@@ -37,10 +38,10 @@ export function LoginView({ children }: { children: ReactNode }) {
 
 export function LoginUnavailable({ canPreview }: { canPreview: boolean }) {
   return (
-    <CardRoot className="gap-4 rounded-2xl border border-border p-5 shadow-none">
+    <CardRoot className="gap-4 rounded-[9px] border border-border p-4 shadow-none">
       <CardHeader className="gap-1.5">
-        <h2 className="font-semibold text-foreground">Sign-in unavailable</h2>
-        <CardDescription className="text-muted">
+        <h2 className="text-sm font-medium text-foreground">Sign-in unavailable</h2>
+        <CardDescription className="text-[13px] text-muted">
           {canPreview
             ? "Connect a Supabase project to enable sign-in."
             : "Sign-in is currently unavailable. Please try again later."}

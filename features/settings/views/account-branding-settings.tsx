@@ -16,10 +16,10 @@ export async function AccountBrandingSettings() {
   if (!account) return null;
 
   return (
-    <Card className="mt-6 max-w-md border border-border p-5 shadow-none">
+    <Card className="gap-4 rounded-[9px] border border-border p-4 shadow-none sm:p-5">
       <Card.Header>
-        <Card.Title>Account branding</Card.Title>
-        <Card.Description>Set the logo and accent color for {account.account_name}.</Card.Description>
+        <Card.Title className="text-sm font-medium">Account branding</Card.Title>
+        <Card.Description className="text-[13px]">Set the logo and accent color for {account.account_name}.</Card.Description>
       </Card.Header>
       <Card.Content>
         <AccountBrandingForm

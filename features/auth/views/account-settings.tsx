@@ -22,10 +22,10 @@ export async function AccountSettings() {
   }
 
   return (
-    <CardRoot className="mt-6 max-w-md border border-border p-5 shadow-none">
+    <CardRoot className="gap-4 rounded-[9px] border border-border p-4 shadow-none sm:p-5">
       <CardHeader>
-        <h2 className="font-semibold text-foreground">Account</h2>
-        <CardDescription className="break-all">
+        <h2 className="text-sm font-medium text-foreground">Account</h2>
+        <CardDescription className="text-[13px] wrap-anywhere">
           {isConfigured ? email : "Sign-in is unavailable in this preview."}
         </CardDescription>
       </CardHeader>
@@ -35,7 +35,7 @@ export async function AccountSettings() {
         ) : (
           <Link
             href="/auth"
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium text-foreground hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex min-h-8 items-center gap-2 rounded-lg border border-border px-3 text-[13px] font-medium text-foreground hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <LogIn aria-hidden="true" className="size-4" />
             Back to sign in

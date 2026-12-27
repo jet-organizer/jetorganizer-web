@@ -31,7 +31,7 @@ export function HexColorPicker({
           <span className="font-mono text-xs">{hex}</span>
           <ChevronDown aria-hidden="true" size={15} className="ml-auto text-muted" />
         </ColorPicker.Trigger>
-        <ColorPicker.Popover className="w-64 gap-3 rounded-xl border border-border bg-surface p-3">
+        <ColorPicker.Popover className="w-64 gap-3 p-3">
           <ColorArea
             aria-label="Saturation and brightness"
             className="max-w-full"

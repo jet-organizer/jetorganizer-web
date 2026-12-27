@@ -59,6 +59,12 @@ When migrating the aircraft list, its route can load the initial data on the ser
 
 The demo in `home` uses the HeroUI dialog's built-in open state, so it only needs `views/`.
 
+## Issue tracking
+
+Use [JetOrganizer Web in Linear](https://linear.app/jetorg/project/jetorganizer-web-287134d063e7) to plan and track work. Check the [JET issue list](https://linear.app/jetorg/team/JET/all) for existing work before creating an issue. Select **JetOrganizer Web** as the project for new web issues.
+
+For example, for issue `JET-123`, run `git flow feature start JET-123-aircraft-search` and title the pull request `[JET-123] Add aircraft search`. Include the issue URL in the description and paste the pull request URL into the Linear issue so both are easy to find.
+
 ## Git Flow
 
 `main` holds production releases, and `develop` brings together changes for the next release.

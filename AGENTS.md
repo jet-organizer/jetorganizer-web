@@ -16,8 +16,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - The app uses Supabase Auth for user authentication.
 - JetOrganizer is moving toward an agentic experience. Home is the entry point to the assistant for managing operations.
 
+## Linear
+
+- Track this repository in [JetOrganizer Web](https://linear.app/jetorg/project/jetorganizer-web-287134d063e7) under the [JetOrganizer team (JET)](https://linear.app/jetorg/team/JET/all).
+- Use the project MCP server `linear_jetorganizer` for this repository. The global `linear` server belongs to Rial. Never file JetOrganizer work in Rial.
+- Before writing to Linear, verify the workspace is `jetorg` and the team is `JET`. If the project server is unavailable, use the JetOrganizer workspace in the Linear app.
+- Before creating each JetOrganizer issue or sub-issue, always read the latest version of [the JetOrganizer Web issue guide](https://linear.app/jetorg/document/como-organizamos-los-issues-de-jetorganizer-web-en-linear-00224dd945f8) in Linear and follow its rules.
+- When working on a Linear issue, include its `JET-<number>` identifier in the Git Flow branch name and pull request title. Link the issue in the pull request description.
+
 ## Interface and language
 
+- Before designing a new JetOrganizer screen or changing the design of an existing one, always read the latest version of [the JetOrganizer Web design specification](https://linear.app/jetorg/document/especificacion-de-diseno-de-jetorganizer-web-c1e1369e91db) in Linear and follow its guidelines.
 - Always use HeroUI v3 (`@heroui/react`) components for the interface. Consult the v3 documentation before implementing them.
 - Keep form fields shadow-free, including search inputs and select triggers. Preserve visible keyboard focus indicators.
 - Use English for all app copy, accessibility labels, page titles, and route names. Use U.S. English for locale-sensitive display.

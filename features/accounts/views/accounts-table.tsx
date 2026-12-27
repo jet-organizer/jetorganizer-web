@@ -38,7 +38,6 @@ export function AccountsTable({ accounts = [], canCreate = false, directoryUnava
       defaultSort="company"
       rows={mockMode ? [...previews, ...sampleAccounts] : accounts}
       isLoading={mockMode === null}
-      minWidth="57rem"
       emptyDescription={!mockMode && directoryUnavailable ? "The accounts list is unavailable. Try reloading the page." : undefined}
       renderAddButton={(size) => (
         <Button
@@ -49,7 +48,7 @@ export function AccountsTable({ accounts = [], canCreate = false, directoryUnava
           onPress={() => router.push(newAccountPath)}
         >
           <Plus aria-hidden="true" size={16} />
-          Add new account
+          Add account
         </Button>
       )}
       renderRowActions={(account) => (

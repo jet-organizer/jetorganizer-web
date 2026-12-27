@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@heroui/styles";
+@import "../shared/ui/selection-menus.css";
 
 @theme inline {
   --font-sans: var(--font-inter);
@@ -93,4 +94,17 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Keep keyboard focus visible when removing HeroUI's field shadows. */
+:is(.input, .select__trigger, .search-field__group, .date-input-group, .color-picker__trigger, .color-input-group),
+.record-form-view .textarea {
+  box-shadow: none;
+}
+
+:is(.input, .select__trigger, .search-field__group, .date-input-group, .color-picker__trigger, .color-input-group):focus-within,
+.record-form-view .textarea:focus,
+.record-table-control:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }

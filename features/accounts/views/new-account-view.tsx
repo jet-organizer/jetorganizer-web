@@ -10,9 +10,9 @@ import { createAccount } from "../models/account-actions";
 import { readNewAccount, type NewAccount } from "../models/new-account";
 import { savePreviewAccount } from "../view-models/preview-accounts";
 import { AccountInformationFields, AccountSettingsFields, BillingAddressFields, LandingControlFields, MainContactFields } from "./new-account-fields";
+import { RecordFormHeader } from "@/shared/ui/form-fields";
 import "@/shared/ui/record-form.css";
 
-const formWidth = "mx-auto w-full max-w-[68rem] px-4 sm:px-8";
 
 function createDraftId() {
   // The browser's randomUUID() is restricted to secure origins.
@@ -78,11 +78,9 @@ export function NewAccountView({ canCreate }: { canCreate: boolean }) {
 
   return (
     <section aria-labelledby="new-account-heading" className="record-form-view text-foreground">
-      <header className={`${formWidth} mb-6`}>
-        <h1 id="new-account-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">{newAccountTitle}</h1>
-      </header>
+      <RecordFormHeader id="new-account-heading" title={newAccountTitle} parent="Accounts" href={accountsPath} />
       <Form className="flex flex-col gap-4" onSubmit={reviewAccount}>
-        <div className={`${formWidth} flex flex-col gap-4`}>
+        <div className="record-form-width flex flex-col gap-4">
           <AccountInformationFields />
           <BillingAddressFields />
           <MainContactFields />
@@ -90,8 +88,8 @@ export function NewAccountView({ canCreate }: { canCreate: boolean }) {
           <LandingControlFields />
           {formError && <p role="alert" className="text-sm text-danger">{formError}</p>}
         </div>
-        <footer className="sticky bottom-0 z-10 min-h-12 border-t border-border bg-surface">
-          <div className={`${formWidth} flex min-h-12 items-center gap-3 py-1`}>
+        <footer>
+          <div className="record-form-width">
             {mockMode === true && <p className="text-xs text-muted">Accounts are saved for this browser session.</p>}
             {mockMode === false && !canCreate && <p className="text-xs text-muted">Only JetOrganizer superadmins can create accounts.</p>}
             <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -104,31 +102,29 @@ export function NewAccountView({ canCreate }: { canCreate: boolean }) {
         </footer>
       </Form>
 
-      <Modal>
-        <Modal.Backdrop isOpen={draft !== null} isDismissable={!isSaving} onOpenChange={(open) => {
-          if (!open && !isSaving) setDraft(null);
-        }}>
-          <Modal.Container>
-            <Modal.Dialog className="sm:max-w-md">
-              <Modal.CloseTrigger isDisabled={isSaving} />
-              <Modal.Header>
-                <Modal.Icon className="bg-surface-secondary text-muted"><Building2 aria-hidden="true" size={19} /></Modal.Icon>
-                <Modal.Heading>Create account?</Modal.Heading>
-              </Modal.Header>
-              <Modal.Body>
-                <p className="text-sm text-muted">
-                  Add <strong className="font-medium text-foreground">{draft?.details.account.account_name}</strong> to Accounts{draft?.isPreview ? " for this browser session." : "."}
-                </p>
-                {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
-              </Modal.Body>
-              <Modal.Footer>
-                <Button size="sm" variant="outline" slot="close" isDisabled={isSaving}>Keep editing</Button>
-                <Button size="sm" variant="primary" className="rounded-lg" onPress={saveAccount} isPending={isSaving}>Create account</Button>
-              </Modal.Footer>
-            </Modal.Dialog>
-          </Modal.Container>
-        </Modal.Backdrop>
-      </Modal>
+      <Modal.Backdrop isOpen={draft !== null} isDismissable={!isSaving} onOpenChange={(open) => {
+        if (!open && !isSaving) setDraft(null);
+      }}>
+        <Modal.Container>
+          <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-md">
+            <Modal.CloseTrigger isDisabled={isSaving} />
+            <Modal.Header>
+              <Modal.Icon className="bg-surface-secondary text-muted"><Building2 aria-hidden="true" size={19} /></Modal.Icon>
+              <Modal.Heading>Create account?</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body>
+              <p className="text-sm text-muted">
+                Add <strong className="font-medium text-foreground">{draft?.details.account.account_name}</strong> to Accounts{draft?.isPreview ? " for this browser session." : "."}
+              </p>
+              {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
+            </Modal.Body>
+            <Modal.Footer>
+              <Button size="sm" variant="outline" slot="close" isDisabled={isSaving}>Keep editing</Button>
+              <Button size="sm" variant="primary" className="rounded-lg" onPress={saveAccount} isPending={isSaving}>Create account</Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
     </section>
   );
 }

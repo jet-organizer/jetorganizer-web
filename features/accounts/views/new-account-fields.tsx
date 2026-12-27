@@ -3,10 +3,11 @@
 import { Button, Checkbox, ComboBox, FieldError, Input, Label, ListBox, Tabs, TextArea } from "@heroui/react";
 import { getCountries, getCountryCallingCode, getExampleNumber, type CountryCode } from "libphonenumber-js";
 import phoneExamples from "libphonenumber-js/examples.mobile.json";
-import { Trash2 } from "lucide-react";
+import { Coins, Globe, Headset, ImageIcon, Trash2, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { FormField, FormSection, FormSelect } from "@/shared/ui/form-fields";
+import { SelectionOption } from "@/shared/ui/selection-option";
 import { HexColorPicker } from "@/shared/ui/hex-color-picker";
 import { addressFields, currencyCodes, dispatchPlans, dispatchServices, logbookLogoSources, maxLogoBytes } from "../models/new-account";
 
@@ -28,23 +29,26 @@ const countries = getCountries()
 const currencies = [...topCurrencies, ...currencyCodes.filter((code) => !topCurrencies.includes(code))]
   .map((code) => ({ id: code, label: `${code} · ${currencyNames.of(code) ?? code}` }));
 
-function AccountComboBox({ label, items, ...props }: {
+function AccountComboBox({ label, items, icon, ...props }: {
+  icon: LucideIcon;
   label: string;
   items: typeof currencies;
 } & Pick<ComponentProps<typeof ComboBox>, "name" | "selectedKey" | "onSelectionChange" | "isRequired">) {
   return (
-    <ComboBox {...props} defaultItems={items} className="min-w-0" menuTrigger="focus">
+    <ComboBox {...props} aria-label={label} defaultItems={items} className="min-w-0" menuTrigger="focus">
       <Label className={labelClass}>{label}</Label>
       <ComboBox.InputGroup>
         <Input className={inputClass} placeholder={`Search ${label.toLowerCase()}…`} />
         <ComboBox.Trigger />
       </ComboBox.InputGroup>
-      <ComboBox.Popover className="rounded-lg border border-border bg-surface">
+      <ComboBox.Popover placement="bottom start">
         <ListBox className="max-h-64 overflow-y-auto" renderEmptyState={() => (
           <p className="px-2 py-2 text-sm text-muted">No matching options.</p>
         )}>
           {(item: { id: string; label: string }) => (
-            <ListBox.Item id={item.id} textValue={item.label}>{item.label}</ListBox.Item>
+            <ListBox.Item id={item.id} textValue={item.label}>
+              <SelectionOption icon={icon}>{item.label}</SelectionOption>
+            </ListBox.Item>
           )}
         </ListBox>
       </ComboBox.Popover>
@@ -83,12 +87,12 @@ function AccountTabs({ label, name, options, value, onChange, children }: {
       <div className={accountFieldGrid}>
         <div className="min-w-0 space-y-1.5">
           <p className={labelClass}>{label}</p>
-          <Tabs.ListContainer className="rounded-full border border-border bg-default/50 [&_.tabs__indicator]:rounded-full [&_.tabs__indicator]:shadow-none">
+          <Tabs.ListContainer className="rounded-lg border border-border bg-(--sidebar-background)">
             <Tabs.List aria-label={label} className="grid w-full grid-cols-2">
               {options.map((option) => (
-                <Tabs.Tab key={option} id={option} className="min-w-0 rounded-full px-2">
+                <Tabs.Tab key={option} id={option} className="min-w-0 rounded-md px-2">
                   {option}
-                  <Tabs.Indicator />
+                  <Tabs.Indicator className="rounded-md shadow-none" />
                 </Tabs.Tab>
               ))}
             </Tabs.List>
@@ -123,6 +127,7 @@ export function AccountInformationFields() {
     <>
       <AccountComboBox
         label="Phone country"
+        icon={Globe}
         name="phone_country_code"
         selectedKey={phoneCountry}
         items={countries}
@@ -148,11 +153,11 @@ export function AccountInformationFields() {
           value={accountType}
           onChange={setAccountType}
         >
-          <Tabs.Panel id="Company" className={`${accountFieldGrid} mt-0`}>
+          <Tabs.Panel id="Company" className={`${accountFieldGrid} mt-0 p-0`}>
             <FormField label="Company name" name="company_name" value={company} onChange={setCompany} isRequired />
             {phoneFields}
           </Tabs.Panel>
-          <Tabs.Panel id="Person" className={`${accountFieldGrid} mt-0`}>
+          <Tabs.Panel id="Person" className={`${accountFieldGrid} mt-0 p-0`}>
             <FormField label="First name" name="first_name" value={firstName} onChange={setFirstName} isRequired />
             <FormField label="Last name" name="last_name" value={lastName} onChange={setLastName} isRequired />
             {phoneFields}
@@ -276,13 +281,14 @@ export function AccountSettingsFields() {
         <div className={accountFieldGrid}>
           <AccountLogoField />
           <HexColorPicker label="Color" name="brand_color" defaultColor="#000000" />
-          <FormSelect label="Logbook logo" name="logbook_logo_source" options={logbookLogoSources} defaultValue="Account" />
-          <AccountComboBox label="Currency" name="currency" items={currencies} />
+          <FormSelect icon={ImageIcon} label="Logbook logo" name="logbook_logo_source" options={logbookLogoSources} defaultValue="Account" />
+          <AccountComboBox icon={Coins} label="Currency" name="currency" items={currencies} />
         </div>
         <div className="space-y-3 border-t border-border pt-4">
           <h3 className="text-sm font-semibold">Dispatch</h3>
           <FormSelect
             label="Dispatch service"
+            icon={Headset}
             name="dispatch_service"
             options={dispatchServices}
             optionLabels={dispatchServiceLabels}

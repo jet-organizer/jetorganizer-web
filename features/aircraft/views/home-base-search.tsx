@@ -1,8 +1,9 @@
 "use client";
 
 import { ComboBox, Input, Label, ListBox } from "@heroui/react";
-import { Search } from "lucide-react";
+import { MapPin, Search } from "lucide-react";
 import { useEffect, useState } from "react";
+import { SelectionOption } from "@/shared/ui/selection-option";
 import { aircraftPath } from "@/features/dashboard/navigation";
 import { airportLabel, maximumAirportQueryLength, minimumAirportQueryLength, type Airport } from "../models/airport";
 
@@ -49,6 +50,7 @@ export function HomeBaseSearch() {
     <div className="min-w-0">
       <input type="hidden" name="homeBase" value={selected?.ident ?? ""} />
       <ComboBox
+        aria-label="Home base"
         allowsEmptyCollection
         name="home_base_airport_id"
         className="w-full min-w-0"
@@ -75,14 +77,14 @@ export function HomeBaseSearch() {
           />
           <ComboBox.Trigger />
         </ComboBox.InputGroup>
-        <ComboBox.Popover className="rounded-lg border border-border bg-surface">
+        <ComboBox.Popover placement="bottom start">
           <ListBox<Airport>
             className="max-h-64 overflow-y-auto"
             renderEmptyState={() => <p role="status" className="px-2 py-2 text-sm text-muted">{emptyMessage()}</p>}
           >
             {(airport) => (
-              <ListBox.Item id={airport.id} textValue={airportLabel(airport)} className="whitespace-normal">
-                {airportLabel(airport)}
+              <ListBox.Item id={airport.id} textValue={airportLabel(airport)}>
+                <SelectionOption icon={MapPin}>{airportLabel(airport)}</SelectionOption>
               </ListBox.Item>
             )}
           </ListBox>
