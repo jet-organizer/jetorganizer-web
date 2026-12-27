@@ -1,4 +1,3 @@
-import { Spinner } from "@heroui/react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -6,6 +5,7 @@ import { getAccountProvisioningClient } from "@/features/accounts/models/account
 import type { ManagedAccount } from "@/features/accounts/models/new-account";
 import { NewAccountView } from "@/features/accounts/views/new-account-view";
 import { accountLogoBucket } from "@/features/settings/models/account-branding";
+import { ModuleLoading } from "@/shared/ui/module-loading";
 
 export const metadata: Metadata = { title: "Edit account | JetOrganizer" };
 
@@ -30,7 +30,7 @@ async function AccountForm({ params }: EditAccountProps) {
 
 export default function EditAccountPage({ params }: EditAccountProps) {
   return (
-    <Suspense fallback={<div className="grid place-items-center py-12"><Spinner aria-label="Loading account form" /></div>}>
+    <Suspense fallback={<ModuleLoading label="Loading account form" />}>
       <AccountForm params={params} />
     </Suspense>
   );

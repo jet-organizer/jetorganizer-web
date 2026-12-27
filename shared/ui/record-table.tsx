@@ -1,10 +1,11 @@
 "use client";
 
-import { Button, Chip, Dropdown, Label, ListBox, Pagination, SearchField, Select, Spinner, Table, type SortDescriptor } from "@heroui/react";
-import { ArrowDown, ArrowUp, ArrowUpDown, CircleCheck, CircleMinus, Ellipsis, ListFilter, Pencil, Plus, Rows3, Search, Trash2, type LucideIcon } from "lucide-react";
+import { Button, Chip, Dropdown, Table, type SortDescriptor } from "@heroui/react";
+import { CircleCheck, CircleMinus, Download, Ellipsis, Eye, Files, ListFilter, Pencil, Plus, Search, Trash2, type LucideIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { EmptyState } from "./empty-state";
-import { SelectionOption } from "./selection-option";
+import { ModuleLoading } from "./module-loading";
+import { RecordFilter, RecordPagination, RecordToolbar } from "./record-table-controls";
 import "./record-table.css";
 
 const statuses = [
@@ -12,7 +13,6 @@ const statuses = [
   { label: "Active", icon: CircleCheck },
   { label: "Inactive", icon: CircleMinus },
 ] as const;
-const pageSizes = [5, 10, 25];
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   month: "2-digit",
   day: "2-digit",
@@ -46,6 +46,8 @@ type RecordTableProps<Id extends string, Row extends Record<Id, string> & TableR
   isLoading: boolean;
   emptyDescription: string;
   onAdd?: () => void;
+  addLabel?: string;
+  newestFirst?: boolean;
   renderRowActions: (row: Row) => ReactNode;
 };
 
@@ -59,8 +61,10 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
     emptyDescription, onAdd,
   } = props;
 
-  const isEmpty = !isLoading && rows.length === 0;
-  const addButton = (
+  if (isLoading) return <ModuleLoading label={`Loading ${itemPlural}`} />;
+
+  const isEmpty = rows.length === 0;
+  const addButton = props.addLabel && !onAdd ? null : (
     <Button
       size={isEmpty ? "md" : "sm"}
       variant="primary"
@@ -69,12 +73,12 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
       onPress={onAdd}
     >
       {!isEmpty && <Plus aria-hidden="true" size={16} />}
-      Add {itemName}
+      {props.addLabel ?? `Add ${itemName}`}
     </Button>
   );
 
   return (
-    <section aria-labelledby={headingId} className="record-table-view text-foreground" data-wide={props.columns.length > 4}>
+    <section aria-labelledby={headingId} className="record-table-view text-foreground" data-wide={props.columns.length > 4} data-dense={props.columns.length >= 8}>
       {isEmpty ? (
         <EmptyState headingId={headingId} icon={Icon} title={title} description={emptyDescription}>
           {addButton}
@@ -86,15 +90,9 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
               <Icon aria-hidden="true" size={19} strokeWidth={1.75} className="text-(--home-secondary)" />
               {title}
             </h1>
-            {!isLoading && addButton}
+            {addButton}
           </div>
-          {isLoading ? (
-            <div className="grid flex-1 place-items-center py-12">
-              <Spinner aria-label={`Loading ${itemPlural}`} />
-            </div>
-          ) : (
-            <RecordTableContent {...props} />
-          )}
+          <RecordTableContent {...props} />
         </>
       )}
     </section>
@@ -102,21 +100,20 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
 }
 
 function RecordTableContent<Id extends string, Row extends Record<Id, string> & TableRecord>({
-  headingId, itemName, itemPlural = itemName, rows, columns, defaultSort, renderRowActions,
+  headingId, itemName, itemPlural = itemName, rows, columns, defaultSort, newestFirst, renderRowActions,
 }: RecordTableProps<Id, Row>) {
   const itemTitle = itemPlural.charAt(0).toUpperCase() + itemPlural.slice(1);
   const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<(typeof statuses)[number]["label"]>("All statuses");
+  const [status, setStatus] = useState("All statuses");
   const [sort, setSort] = useState<SortDescriptor>({
     column: defaultSort,
-    direction: "ascending",
+    direction: newestFirst ? "descending" : "ascending",
   });
-  const [pageSize, setPageSize] = useState(pageSizes[0]);
+  const [pageSize, setPageSize] = useState(5);
   const [page, setPage] = useState(1);
 
   const sortColumn = columns.find(({ id }) => id === sort.column) ?? columns[0];
-  const SortDirectionIcon = sort.direction === "ascending" ? ArrowUp : ArrowDown;
   const query = search.trim().toLocaleLowerCase("en-US");
   const filteredRows = rows
     .filter((row) => status === "All statuses" || row.status === status)
@@ -152,13 +149,6 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
     setPage(1);
   }
 
-  function sortBy(column: Id) {
-    changeSort({
-      column,
-      direction: column === sort.column && sort.direction === "ascending" ? "descending" : "ascending",
-    });
-  }
-
   function clearSearchAndFilters() {
     setSearch("");
     setStatus("All statuses");
@@ -168,70 +158,12 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
 
   return (
     <>
-      <div className="record-table-toolbar">
-        <SearchField
-          aria-label={`Search ${itemPlural}`}
-          className="min-w-0 flex-1"
-          variant="secondary"
-          value={search}
-          onChange={(value) => {
-            setSearch(value);
-            setPage(1);
-          }}
-        >
-          <Label className="sr-only">{`Search ${itemPlural}`}</Label>
-          <SearchField.Group className="record-table-control">
-            <SearchField.SearchIcon />
-            <SearchField.Input className="min-w-0 flex-1" ref={searchInput} placeholder={`Search ${itemPlural}…`} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
-        <div className="flex flex-wrap gap-2">
-          <Dropdown>
-            <Button aria-label={`Sort by ${sortColumn.label}, ${sort.direction}`} size="sm" variant="outline" className="record-table-control">
-              <ArrowUpDown aria-hidden="true" size={15} />
-              {sortColumn.label}
-              <SortDirectionIcon aria-hidden="true" size={14} />
-            </Button>
-            <Dropdown.Popover placement="bottom start" className="record-actions-popover">
-              <Dropdown.Menu aria-label={`Sort ${itemPlural} by`}>
-                {columns.map(({ id, label, icon: Icon }) => (
-                  <Dropdown.Item key={id} id={id} textValue={label} onAction={() => sortBy(id)}>
-                    <Icon aria-hidden="true" size={14} />
-                    {label}
-                    {id === sortColumn.id && <SortDirectionIcon aria-hidden="true" size={14} className="ml-auto" />}
-                  </Dropdown.Item>
-                ))}
-              </Dropdown.Menu>
-            </Dropdown.Popover>
-          </Dropdown>
-          <Dropdown>
-            <Button aria-label={`Filter by status, ${status}`} size="sm" variant="outline" className="record-table-control">
-              <ListFilter aria-hidden="true" size={15} />
-              {status === "All statuses" ? "Filter" : status}
-            </Button>
-            <Dropdown.Popover placement="bottom start" className="record-actions-popover">
-              <Dropdown.Menu aria-label={`${itemTitle} status`} selectionMode="single" selectedKeys={[status]} disallowEmptySelection>
-                {statuses.map(({ label, icon: Icon }) => (
-                  <Dropdown.Item
-                    key={label}
-                    id={label}
-                    textValue={label}
-                    onAction={() => {
-                      setStatus(label);
-                      setPage(1);
-                    }}
-                  >
-                    <Icon aria-hidden="true" size={14} />
-                    {label}
-                    <Dropdown.ItemIndicator className="static ml-auto translate-y-0" />
-                  </Dropdown.Item>
-                ))}
-              </Dropdown.Menu>
-            </Dropdown.Popover>
-          </Dropdown>
-        </div>
-      </div>
+      <RecordToolbar itemPlural={itemPlural} search={search} inputRef={searchInput}
+        onSearch={value => { setSearch(value); setPage(1); }}
+        columns={columns} sort={sort} onSort={changeSort}>
+        <RecordFilter label="status" menuLabel={`${itemTitle} status`} placeholder="Filter" options={statuses}
+          value={status} onChange={value => { setStatus(value); setPage(1); }} />
+      </RecordToolbar>
 
       {filteredRows.length === 0 ? (
         <EmptyState icon={Search} title={`No matching ${itemPlural}`} description="Try a different search or clear your filters.">
@@ -288,62 +220,20 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
               </Table.Body>
             </Table.Content>
           </Table.ScrollContainer>
-          <Table.Footer className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <p aria-live="polite" className="text-xs text-muted">
-              {filteredRows.length} {filteredRows.length === 1 ? itemName : itemPlural}
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                aria-label="Rows per page"
-                className="flex-row items-center gap-2"
-                value={String(pageSize)}
-                onChange={(value) => {
-                  setPageSize(Number(value));
-                  setPage(1);
-                }}
-              >
-                <span aria-hidden="true" className="whitespace-nowrap text-xs text-muted">Rows per page</span>
-                <Select.Trigger className="record-table-control w-16">
-                  <Select.Value>{pageSize}</Select.Value>
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover placement="bottom start" className="record-actions-popover">
-                  <ListBox>
-                    {pageSizes.map((size) => (
-                      <ListBox.Item key={size} id={String(size)} textValue={`${size} rows`}>
-                        <SelectionOption icon={Rows3}>{size} rows</SelectionOption>
-                      </ListBox.Item>
-                    ))}
-                  </ListBox>
-                </Select.Popover>
-              </Select>
-              <Pagination aria-label={`${itemTitle} pages`} className="w-auto" size="sm">
-                <Pagination.Content>
-                  <Pagination.Item>
-                    <Pagination.Previous aria-label="Previous page" isDisabled={currentPage === 1} onPress={() => setPage(currentPage - 1)}>
-                      <Pagination.PreviousIcon />
-                    </Pagination.Previous>
-                  </Pagination.Item>
-                  <Pagination.Item>
-                    <Pagination.Link aria-label={`Page ${currentPage} of ${pageCount}`} isActive>{currentPage}</Pagination.Link>
-                  </Pagination.Item>
-                  <Pagination.Item>
-                    <Pagination.Next aria-label="Next page" isDisabled={currentPage === pageCount} onPress={() => setPage(currentPage + 1)}>
-                      <Pagination.NextIcon />
-                    </Pagination.Next>
-                  </Pagination.Item>
-                </Pagination.Content>
-              </Pagination>
-            </div>
-          </Table.Footer>
+          <RecordPagination count={filteredRows.length} itemName={itemName} itemPlural={itemPlural}
+            pageSize={pageSize} setPageSize={setPageSize} currentPage={currentPage} setPage={setPage} />
         </Table>
       )}
     </>
   );
 }
 
-export function RecordTableActions({ name, onEdit, onDelete }: {
+export function RecordTableActions({ name, onEdit, onDelete, onDocuments, onView, download, readOnly }: {
   name: string;
+  onDocuments?: () => void;
+  onView?: () => void;
+  download?: { href: string; name: string };
+  readOnly?: boolean;
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
@@ -359,14 +249,26 @@ export function RecordTableActions({ name, onEdit, onDelete }: {
       </Button>
       <Dropdown.Popover placement="bottom end" className="record-actions-popover">
         <Dropdown.Menu aria-label={`Actions for ${name}`}>
-          <Dropdown.Item id="edit" textValue="Edit" isDisabled={!onEdit} onAction={onEdit}>
+          {onView && <Dropdown.Item id="view" textValue="View details" onAction={onView}>
+            <Eye aria-hidden="true" size={14} />
+            View details
+          </Dropdown.Item>}
+          {download && <Dropdown.Item id="download" textValue="Download" href={download.href} download={download.name}>
+            <Download aria-hidden="true" size={14} />
+            Download
+          </Dropdown.Item>}
+          {onDocuments && <Dropdown.Item id="documents" textValue="Crew documents" onAction={onDocuments}>
+            <Files aria-hidden="true" size={14} />
+            Crew documents
+          </Dropdown.Item>}
+          {!readOnly && <Dropdown.Item id="edit" textValue="Edit" isDisabled={!onEdit} onAction={onEdit}>
             <Pencil aria-hidden="true" size={14} />
             Edit
-          </Dropdown.Item>
-          <Dropdown.Item id="delete" textValue="Delete" isDisabled={!onDelete} onAction={onDelete} variant="danger">
+          </Dropdown.Item>}
+          {!readOnly && <Dropdown.Item id="delete" textValue="Delete" isDisabled={!onDelete} onAction={onDelete} variant="danger">
             <Trash2 aria-hidden="true" size={14} />
             Delete
-          </Dropdown.Item>
+          </Dropdown.Item>}
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>

@@ -14,6 +14,7 @@ import "./home.css";
 type DashboardShellProps = {
   children: ReactNode;
   ownerMenu?: OwnerMenu;
+  showUsers?: boolean;
   brandColor?: string;
   logoUrl?: string;
   brandName?: string;
@@ -28,11 +29,11 @@ function getAccentStyle(color: string): CSSProperties {
   return { "--accent": color, "--accent-foreground": luminance > 0.179 ? "#000" : "#fff" } as CSSProperties;
 }
 
-function DashboardShellContent({ children, brandColor, logoUrl, brandName, ownerMenu = "owners" }: DashboardShellProps) {
+function DashboardShellContent({ children, brandColor, logoUrl, brandName, ownerMenu = "owners", showUsers = true }: DashboardShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const sectionPath = getDashboardSectionPath(pathname);
-  const section = visibleLinks(dashboardLinks, ownerMenu).find(({ href }) => href === sectionPath);
+  const section = visibleLinks(dashboardLinks, ownerMenu, showUsers).find(({ href }) => href === sectionPath);
   const isHome = pathname === "/app";
   const isAgent = pathname === agentPath;
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -43,7 +44,7 @@ function DashboardShellContent({ children, brandColor, logoUrl, brandName, owner
       style={brandColor ? getAccentStyle(brandColor) : undefined}
     >
       <DashboardSidebar
-        ownerMenu={ownerMenu}
+        ownerMenu={ownerMenu} showUsers={showUsers}
         collapsed={sidebarCollapsed}
         onCollapsedChange={setSidebarCollapsed}
         logoUrl={logoUrl}
@@ -60,7 +61,7 @@ function DashboardShellContent({ children, brandColor, logoUrl, brandName, owner
           </div>
           {!isAgent && (
             <>
-              <QuickChat ownerMenu={ownerMenu} pageContext={section?.title ?? section?.label ?? "Home"} />
+              <QuickChat ownerMenu={ownerMenu} showUsers={showUsers} pageContext={section?.title ?? section?.label ?? "Home"} />
               <ChatHistory onSelect={() => router.push(agentPath)} />
             </>
           )}

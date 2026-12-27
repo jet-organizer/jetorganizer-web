@@ -5,10 +5,11 @@ import { accountsPath, aircraftOwnersPath, aircraftPath, dashboardSections, dash
 import { DashboardSectionView } from "@/features/dashboard/views/dashboard-section-view";
 import { AccountBrandingSettings } from "@/features/settings/views/account-branding-settings";
 import { MockModeSettings } from "@/features/settings/views/mock-mode-settings";
+import { ModuleLoading } from "@/shared/ui/module-loading";
 
 type SectionPageProps = { params: Promise<{ section: string[] }> };
 
-const implementedPaths = new Set([accountsPath, aircraftOwnersPath, aircraftPath, usersPath]);
+const implementedPaths = new Set([accountsPath, aircraftOwnersPath, aircraftPath, usersPath, "/app/documents"]);
 const placeholderSections = dashboardSections.filter(({ href }) => !implementedPaths.has(href));
 
 export function generateStaticParams() {
@@ -39,7 +40,7 @@ async function SectionContent({ params }: SectionPageProps) {
 
 export default function DashboardSectionPage({ params }: SectionPageProps) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ModuleLoading label="Loading section" />}>
       <SectionContent params={params} />
     </Suspense>
   );

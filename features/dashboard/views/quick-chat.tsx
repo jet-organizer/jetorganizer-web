@@ -9,7 +9,7 @@ import { examples } from "../assistant-examples";
 import { dashboardLinks, visibleLinks, type OwnerMenu } from "../navigation";
 import "./quick-chat.css";
 
-export function QuickChat({ pageContext, ownerMenu }: { pageContext: string; ownerMenu: OwnerMenu }) {
+export function QuickChat({ pageContext, showUsers, ownerMenu }: { pageContext: string; showUsers: boolean; ownerMenu: OwnerMenu }) {
   const [state, setState] = useState<"closed" | "minimized" | "open">("closed");
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -41,7 +41,7 @@ export function QuickChat({ pageContext, ownerMenu }: { pageContext: string; own
       </Button>
       {state !== "closed" && (
         <QuickChatPanel
-          ownerMenu={ownerMenu}
+          ownerMenu={ownerMenu} showUsers={showUsers}
           pageContext={pageContext}
           id={panelId}
           minimized={state === "minimized"}
@@ -55,6 +55,7 @@ export function QuickChat({ pageContext, ownerMenu }: { pageContext: string; own
 
 type PanelProps = {
   ownerMenu: OwnerMenu;
+  showUsers: boolean;
   pageContext: string;
   id: string;
   minimized: boolean;
@@ -62,7 +63,7 @@ type PanelProps = {
   onClose: () => void;
 };
 
-function QuickChatPanel({ pageContext, ownerMenu, id, minimized, onMinimize, onClose }: PanelProps) {
+function QuickChatPanel({ pageContext, showUsers, ownerMenu, id, minimized, onMinimize, onClose }: PanelProps) {
   const { conversation, sendMessage } = useAgentChat();
   const [expanded, setExpanded] = useState(false);
   const [selectedContext, setContext] = useState<string | null>(null);
@@ -203,7 +204,7 @@ function QuickChatPanel({ pageContext, ownerMenu, id, minimized, onMinimize, onC
                       setIncludeContext(true);
                     }}
                   >
-                    {visibleLinks(dashboardLinks, ownerMenu).map(({ href, label, title, icon: Icon }) => (
+                    {visibleLinks(dashboardLinks, ownerMenu, showUsers).map(({ href, label, title, icon: Icon }) => (
                       <Dropdown.Item key={href} id={title ?? label} textValue={title ?? label}>
                         {Icon && <Icon aria-hidden="true" className="size-4" />}
                         {title ?? label}

@@ -1,13 +1,13 @@
-import { Spinner } from "@heroui/react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { OwnerEditor } from "@/features/aircraft-owners/views/owner-editor";
+import { ModuleLoading } from "@/shared/ui/module-loading";
 
 export const metadata: Metadata = { title: "Add aircraft owner | JetOrganizer" };
 
 export default function AddOwnerPage() {
   return (
-    <Suspense fallback={<Spinner aria-label="Loading aircraft owner" className="m-8" />}>
+    <Suspense fallback={<ModuleLoading label="Loading aircraft owner" />}>
       <OwnerEditor />
     </Suspense>
   );

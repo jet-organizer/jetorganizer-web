@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Spinner } from "@heroui/react";
 import type { Account } from "@/features/accounts/models/account";
 import { getAccountProvisioningClient } from "@/features/accounts/models/account-access";
 import { AccountsTable } from "@/features/accounts/views/accounts-table";
+import { ModuleLoading } from "@/shared/ui/module-loading";
 
 export const metadata: Metadata = { title: "Accounts | JetOrganizer" };
 
@@ -38,7 +38,7 @@ async function AccountDirectory() {
 
 export default function AccountsPage() {
   return (
-    <Suspense fallback={<div className="grid place-items-center py-12"><Spinner aria-label="Loading accounts" /></div>}>
+    <Suspense fallback={<ModuleLoading label="Loading accounts" />}>
       <AccountDirectory />
     </Suspense>
   );

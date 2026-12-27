@@ -1,9 +1,9 @@
-import { Spinner } from "@heroui/react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getAccountProvisioningClient } from "@/features/accounts/models/account-access";
 import { NewAccountView } from "@/features/accounts/views/new-account-view";
 import { newAccountTitle } from "@/features/dashboard/navigation";
+import { ModuleLoading } from "@/shared/ui/module-loading";
 
 export const metadata: Metadata = { title: `${newAccountTitle} | JetOrganizer` };
 
@@ -13,7 +13,7 @@ async function AccountForm() {
 
 export default function NewAccountPage() {
   return (
-    <Suspense fallback={<div className="grid place-items-center py-12"><Spinner aria-label="Loading account form" /></div>}>
+    <Suspense fallback={<ModuleLoading label="Loading account form" />}>
       <AccountForm />
     </Suspense>
   );

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Spinner } from "@heroui/react";
 import { getOwnerSession, loadOwnerDirectory } from "@/features/aircraft-owners/models/owner-access";
 import { OwnersTable } from "@/features/aircraft-owners/views/owners-table";
 import { isDashboardPreview } from "@/shared/supabase/config";
+import { ModuleLoading } from "@/shared/ui/module-loading";
 
 export const metadata: Metadata = { title: "Aircraft Owners | JetOrganizer" };
 
@@ -18,7 +18,7 @@ async function Directory() {
 
 export default function OwnersPage() {
   return (
-    <Suspense fallback={<Spinner aria-label="Loading aircraft owners" className="m-8" />}>
+    <Suspense fallback={<ModuleLoading label="Loading aircraft owners" />}>
       <Directory />
     </Suspense>
   );

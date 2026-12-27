@@ -79,6 +79,20 @@
   display: none;
 }
 
+[data-dense="true"] .record-table-grid {
+  table-layout: auto;
+}
+
+[data-dense="true"] .record-table-grid thead th:last-child {
+  width: 3.25rem;
+}
+
+@container records (56rem <= width < 75rem) {
+  [data-dense="true"] .record-table-grid :is(th, td) {
+    padding-inline: 6px;
+  }
+}
+
 @container records (width < 56rem) {
   [data-wide="true"] .record-table-scroll {
     display: none;

@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/shared/ui/brand";
 
-export function LoginView({ children }: { children: ReactNode }) {
+export function LoginView({ children, invitation = false }: { children: ReactNode; invitation?: boolean }) {
   return (
     <main className="grid min-h-dvh bg-(--sidebar-background) p-2 text-foreground lg:grid-cols-2 lg:gap-2">
       <div className="flex min-w-0 flex-col rounded-[13px] border border-border bg-surface px-6 sm:px-10">
@@ -14,10 +14,10 @@ export function LoginView({ children }: { children: ReactNode }) {
         </header>
         <section aria-labelledby="login-heading" className="mx-auto my-auto w-full max-w-sm py-14">
           <h1 id="login-heading" className="text-xl leading-7 font-medium tracking-[-0.01em]">
-            Welcome back
+            {invitation ? "Accept your invitation" : "Welcome back"}
           </h1>
           <p className="mt-1.5 text-[13.5px] leading-5 text-muted">
-            Sign in to manage your aircraft and operations.
+            {invitation ? "Confirm your email and set a password to join JetOrganizer." : "Sign in to manage your aircraft and operations."}
           </p>
           <div className="mt-6">{children}</div>
         </section>

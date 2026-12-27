@@ -22,9 +22,27 @@ This project uses [`next/font`](https://nextjs.org/docs/app/getting-started/font
 
 `/` redirects to `/auth`. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local` using [`.env.example`](.env.example) as a reference. Users sign in with their email and password, land on `/app`, and can sign out from Settings.
 
-Create accounts in **Authentication → Users → Add user → Create new user** in Supabase. Enable the email provider and turn off **Allow new users to sign up** in the hosted project's Auth settings to match the local configuration. Account identities live in `auth.users`. Existing Clerk or Bubble users need Supabase accounts before they can sign in. If any aircraft rows are owned by Clerk IDs, map those owner IDs to the corresponding Supabase user IDs before the cutover.
+Provision the initial JetOrg superadmin with a confirmed Auth identity, matching active profile and role. Use **Accounts → Users → Invite user** for subsequent identities. Enable the email provider and turn off **Allow new users to sign up** in the hosted project's Auth settings to match the local configuration. Account identities live in `auth.users`. Existing Clerk or Bubble users need Supabase accounts before they can sign in. If any aircraft rows are owned by Clerk IDs, map those owner IDs to the corresponding Supabase user IDs before the cutover.
 
 In development, if the Supabase credentials are missing, `/auth` offers a link to preview the dashboard. In production, the dashboard requires a Supabase Auth session. The HeroUI demo is available at `/demo`.
+
+## User invitations
+
+Apply the Users migration before starting the updated app. Set the server-only `SUPABASE_SECRET_KEY` in the hosting environment and set `APP_URL` to the trusted origin of this Next.js site. Never use a public variable for the secret. Add the exact `/auth/invite` URL for each environment to Supabase Authentication → URL Configuration and configure custom SMTP for recipients outside the Supabase project team. Keep the invite email template linked to `{{ .ConfirmationURL }}`. Local development uses `http://localhost:3000/auth/invite`.
+
+The server reserves an email for five minutes after verifying the actor. Supabase Auth consumes a single-use ticket when inserting the identity. The trigger rechecks permissions and creates the profile and roles in that transaction. Existing emails are rejected. The recipient follows the invitation link and sets a password. No temporary password is emailed. Use a controlled mailbox when testing actual delivery.
+
+The directory uses authenticated RPCs. JetOrg can see all organizations, Account is limited to its account, and Aircraft Owner is limited to its owner. Pilot and Dispatcher block directory access for both non-JetOrg types, including combinations with administrative roles. Admin can invite and edit non-superadmins. Only Superadmin can manage superadmins or delete users. Email and membership are immutable in the editor. Self-deletion and removal of the last active superadmin in each scope are blocked.
+
+Run `node --test tests/*.test.mjs` for application tests and run `supabase/tests/users.sql` on an isolated migrated database for authorization, invitation and persistence checks. The SQL test rolls back all fixtures.
+
+## Crew documents
+
+Apply the crew records migration after Users. Open **Flight Ops → Documents** or **Users → Actions → Crew documents** after creating a profile. The profile's assigned roles determine the available categories. Removing a role hides unsupported records until an eligible role is restored. Deleting a profile permanently removes its records and attachments.
+
+Directory readers can view and download records in their existing scope. Admins can manage records for non-superadmins and Superadmins can manage all in-scope records. The page, server actions and authenticated database functions check access. Previews and downloads use the same session-checked endpoint. The browser displays images and renders PDF pages locally without sending files to an external viewer. JPG, PNG and PDF files are limited to 150 KB each. The form accepts up to 900 KB per save to stay under the server action body limit. Edit the record to attach more.
+
+Expiration warnings appear in the list from 30 days before expiration through the expiration date. Licenses may have no expiration. The module does not send reminder emails. Run `supabase/tests/crew_records.sql` in an isolated migrated database to check authorization, attachment handling, stale updates and deletion. All fixtures roll back.
 
 ## Supabase database
 

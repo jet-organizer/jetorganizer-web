@@ -2,6 +2,8 @@ import { Spinner } from "@heroui/react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { getDirectorySession } from "@/features/users/models/access";
+import { SignOutForm } from "@/features/auth/views/sign-out-form";
 import { getOwnerSession } from "@/features/aircraft-owners/models/owner-access";
 import { getVerifiedClient } from "@/features/auth/models/verified-client";
 import { DashboardShell } from "@/features/dashboard/views/dashboard-shell";
@@ -17,9 +19,19 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
     redirect("/auth");
   }
 
-  const [account, owners] = await Promise.all([getAccountBranding(client), getOwnerSession()]);
+  const [account, owners, directory] = await Promise.all([
+    getAccountBranding(client), getOwnerSession(), getDirectorySession(),
+  ]);
+  if (!directory) {
+    return <main className="grid min-h-dvh place-content-center gap-4 p-6">
+      <h1 className="text-xl font-medium">Account unavailable</h1>
+      <p className="text-sm text-muted">Contact your administrator to restore access.</p>
+      <SignOutForm />
+    </main>;
+  }
   return (
     <DashboardShell
+      showUsers={directory.actor.level !== "denied"}
       ownerMenu={owners?.access.menu ?? "hidden"}
       brandColor={account?.brand_color ?? undefined}
       logoUrl={getAccountLogoUrl(account?.logo_path ?? null)}

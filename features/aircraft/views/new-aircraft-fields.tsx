@@ -1,16 +1,12 @@
 "use client";
 
 import {
-  Calendar,
-  DateField,
-  DatePicker,
-  FieldError,
   Label,
   Radio,
   RadioGroup,
 } from "@heroui/react";
 import { useState } from "react";
-import { I18nProvider } from "react-aria/I18nProvider";
+import { RecordDateField } from "@/shared/ui/record-date-field";
 import { FormField, FormSection } from "@/shared/ui/form-fields";
 import { HexColorPicker } from "@/shared/ui/hex-color-picker";
 
@@ -21,45 +17,7 @@ export function SchedulingColorField() {
 }
 
 export function MaintenanceDueDateField() {
-  return (
-    <I18nProvider locale="en-US">
-      <DatePicker aria-label="Next maintenance due date" name="nextMaintenanceDate" className="min-w-0" shouldForceLeadingZeros>
-        <Label className={labelClass}>Next maintenance due date</Label>
-        <DateField.Group fullWidth className="rounded-field border border-border bg-field">
-          <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
-          <DateField.Suffix>
-            <DatePicker.Trigger>
-              <DatePicker.TriggerIndicator className="text-muted" />
-            </DatePicker.Trigger>
-          </DateField.Suffix>
-        </DateField.Group>
-        <FieldError />
-        <DatePicker.Popover>
-          <Calendar aria-label="Maintenance due date">
-            <Calendar.Header>
-              <Calendar.YearPickerTrigger>
-                <Calendar.YearPickerTriggerHeading />
-                <Calendar.YearPickerTriggerIndicator />
-              </Calendar.YearPickerTrigger>
-              <Calendar.NavButton slot="previous" />
-              <Calendar.NavButton slot="next" />
-            </Calendar.Header>
-            <Calendar.Grid>
-              <Calendar.GridHeader>
-                {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
-              </Calendar.GridHeader>
-              <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
-            </Calendar.Grid>
-            <Calendar.YearPickerGrid>
-              <Calendar.YearPickerGridBody>
-                {({ year }) => <Calendar.YearPickerCell year={year} />}
-              </Calendar.YearPickerGridBody>
-            </Calendar.YearPickerGrid>
-          </Calendar>
-        </DatePicker.Popover>
-      </DatePicker>
-    </I18nProvider>
-  );
+  return <RecordDateField label="Next maintenance due date" name="nextMaintenanceDate" />;
 }
 
 export function LogbookNumberFields({ label, name, isDisabled }: { label: string; name: string; isDisabled: boolean }) {

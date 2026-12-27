@@ -14,6 +14,7 @@ import { useMockMode } from "@/features/settings/view-models/use-mock-mode";
 import { createDraftId } from "@/shared/ui/create-draft-id";
 import { FormField, FormSection, RecordFormHeader } from "@/shared/ui/form-fields";
 import { HexColorPicker } from "@/shared/ui/hex-color-picker";
+import { ModuleLoading } from "@/shared/ui/module-loading";
 import type { OwnerAccount, OwnerDetails } from "../models/owner";
 import { saveAircraftOwner } from "../models/owner-actions";
 import "@/shared/ui/record-form.css";
@@ -33,7 +34,7 @@ export function OwnerForm({ accounts, fixedAccountId, initial }: OwnerFormProps)
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const fixedAccount = accounts.find(({ id }) => id === fixedAccountId);
-  if (mock === null) return null;
+  if (mock === null) return <ModuleLoading label="Loading aircraft owner" />;
   if (mock) return <Link href="/app/settings" className="m-6">Turn off mock mode in Settings to manage aircraft owners</Link>;
 
   function review(event: SyntheticEvent<HTMLFormElement>) {

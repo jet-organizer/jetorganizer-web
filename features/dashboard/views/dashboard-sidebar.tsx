@@ -16,12 +16,14 @@ const sidebarLabelClass = "shrink-0 md:group-data-[collapsed=true]/sidebar:opaci
 
 export function DashboardSidebar({
   ownerMenu,
+  showUsers,
   collapsed,
   onCollapsedChange,
   logoUrl,
   brandName,
 }: {
   ownerMenu: OwnerMenu;
+  showUsers: boolean;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   logoUrl?: string;
@@ -51,7 +53,7 @@ export function DashboardSidebar({
           <AccountBrand logoUrl={logoUrl} name={brandName} />
         </div>
         {showHeaderSearch && (
-          <DashboardSearch ownerMenu={ownerMenu} compact={false} iconOnly onNavigate={() => setMenuOpen(false)} />
+          <DashboardSearch ownerMenu={ownerMenu} showUsers={showUsers} compact={false} iconOnly onNavigate={() => setMenuOpen(false)} />
         )}
         <SidebarTooltip enabled={collapsed} label={collapseLabel} nativeTrigger={false}>
           <Button
@@ -91,7 +93,7 @@ export function DashboardSidebar({
       >
         <div className="space-y-4 md:min-h-0 md:flex-1 md:overflow-x-hidden md:overflow-y-auto md:pb-3">
           {!showHeaderSearch && (
-            <DashboardSearch ownerMenu={ownerMenu} compact={collapsed} onNavigate={() => setMenuOpen(false)} />
+            <DashboardSearch ownerMenu={ownerMenu} showUsers={showUsers} compact={collapsed} onNavigate={() => setMenuOpen(false)} />
           )}
           {dashboardNavigation.map(({ label, items }) => (
             <div key={label}>
@@ -99,7 +101,7 @@ export function DashboardSidebar({
                 {label}
               </p>
               <ul>
-                {visibleLinks(items, ownerMenu).map((item) => (
+                {visibleLinks(items, ownerMenu, showUsers).map((item) => (
                   <li key={item.label}>
                     {"children" in item ? (
                       <SidebarSubmenu

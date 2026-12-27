@@ -1,0 +1,104 @@
+.document-switch {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 2px;
+  background: var(--field-background);
+}
+
+.document-switch .toggle-button {
+  --toggle-button-bg: transparent;
+  --toggle-button-bg-hover: var(--sidebar-background);
+  --toggle-button-bg-selected: var(--sidebar-item-background);
+  --toggle-button-bg-selected-hover: var(--sidebar-item-background);
+  --toggle-button-fg: var(--muted);
+  --toggle-button-fg-selected: var(--foreground);
+  height: 26px;
+  width: 34px;
+  border-radius: 6px;
+}
+
+.document-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr));
+  gap: 14px;
+  padding: 3px;
+}
+
+.document-card {
+  height: 100%;
+  transition: border-color 150ms ease;
+}
+
+.document-card:is(:hover, :focus-within) {
+  border-color: var(--muted);
+}
+
+.document-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  height: clamp(136px, 14cqw, 180px);
+  border-radius: 8px;
+  background: var(--sidebar-background);
+  color: var(--home-secondary);
+}
+
+.document-paper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  height: 76%;
+  aspect-ratio: 0.79;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 2px 3px rgb(0 0 0 / 4%);
+}
+
+.document-cover[data-kind="passport"] .document-paper {
+  border-left: 4px double var(--border);
+  border-radius: 3px 10px 10px 3px;
+}
+
+.document-cover[data-kind="license"] .document-paper {
+  aspect-ratio: 1.55;
+  height: 62%;
+  border-radius: 9px;
+}
+
+.document-table.record-table-grid {
+  table-layout: auto;
+}
+
+.document-table thead th:first-child {
+  width: 26%;
+}
+
+.document-compact {
+  display: none;
+}
+
+@container records (width < 52rem) {
+  .document-scroll {
+    display: none;
+  }
+
+  .document-compact {
+    display: block;
+  }
+
+  .documents-view .record-table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .documents-view .record-table-toolbar > :first-child {
+    max-width: none;
+  }
+
+  .document-switch {
+    margin-inline-start: auto;
+  }
+}
