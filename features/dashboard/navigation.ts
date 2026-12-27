@@ -104,8 +104,9 @@ export const dashboardLinks: DashboardLink[] = [
 
 const aircraftUsersLink: DashboardLink = { label: "Aircraft Users", href: aircraftUsersPath, icon: Users };
 
-export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T[], menu: OwnerMenu, showUsers = true, showAircraft = true) {
+export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T[], menu: OwnerMenu, showUsers = true, showAircraft = true, showScheduling = true) {
   return items.flatMap((item): (T | typeof aircraftUsersLink)[] => {
+    if ("href" in item && item.href === "/app/scheduling" && !showScheduling) return [];
     if ("href" in item && item.href === aircraftPath && !showAircraft) return [];
     if ("href" in item && (item.href === usersPath || item.href === "/app/documents") && !showUsers) return [];
     if (!("href" in item) || item.href !== aircraftOwnersPath || menu === "owners") return [item];

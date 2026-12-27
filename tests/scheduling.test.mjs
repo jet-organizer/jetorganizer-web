@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { dashboardLinks, visibleLinks } from "../features/dashboard/navigation.ts";
+import {
+  format,
+  itemsForDay,
+  mirror,
+  move,
+  newLeg,
+  period,
+  shift,
+  validDate,
+  validate,
+} from "../features/scheduling/models/calendar.ts";
+
+const planes = [{ id: "jet", registration: "AM900", type: "A320", color: "#123456" }];
+const journey = {
+  kind: "Flight",
+  plane: "jet",
+  start: "2026-04-13",
+  end: "2026-04-16",
+  legs: [
+    { date: "2026-04-13", time: "02:00", from: "BRM", to: "CCS" },
+    { date: "2026-04-16", time: "02:00", from: "CCS", to: "BRM" },
+  ],
+};
+
+test("Scheduling does not inherit directory or aircraft visibility", () => {
+  const has = (users, aircraft, schedule) =>
+    visibleLinks(dashboardLinks, "hidden", users, aircraft, schedule).some((l) => l.href === "/app/scheduling");
+  assert.equal(has(false, false, true), true);
+  assert.equal(has(true, true, false), false);
+});
+
+test("Sunday-first views use UTC across DST, year and month boundaries", () => {
+  assert.deepEqual(period("2026-03-08", "Day"), ["2026-03-08"]);
+  assert.equal(period("2026-03-11", "Week")[0], "2026-03-08");
+  assert.equal(period("2026-11-01", "Week")[6], "2026-11-07");
+  assert.equal(period("2026-04-13", "Month").length, 42);
+  assert.equal(period("2026-04-13", "Month")[0], "2026-03-29");
+  assert.equal(move("2026-01-31", "Month", 1), "2026-02-01");
+  assert.equal(move("2026-01-01", "Day", -1), "2025-12-31");
+  assert.equal(shift("2028-02-28", 1), "2028-02-29");
+  assert.equal(validDate("2026-02-29"), false);
+  assert.equal(format("2026-04-13"), "Apr 13, 2026");
+});
+
+test("AM900 matches Bubble on April 13–16, including full days away", () => {
+  const read = (day) => itemsForDay("2026-04-" + day, [journey], planes);
+  assert.deepEqual(read(12), []);
+  assert.equal(read(13)[0].time, "02:00");
+  assert.equal(read(13)[0].label, "BRM–CCS / AM900");
+  assert.equal(read(13)[0].color, "#123456");
+  for (const day of [14, 15]) {
+    assert.equal(read(day)[0].label, "AM900 located at CCS");
+    assert.equal(read(day)[0].color, "#e6f8fe");
+    assert.equal(read(day)[0].time, "00:00");
+  }
+  assert.equal(read(16)[0].label, "CCS–BRM / AM900");
+  assert.deepEqual(read(17), []);
+  assert.deepEqual(itemsForDay("2026-04-13", [journey], []), []);
+});
+
+test("Multi-leg stays follow the last destination and never mask same-day flights", () => {
+  const trip = {
+    ...journey,
+    legs: [
+      journey.legs[0],
+      { date: "2026-04-13", time: "23:45", from: "CCS", to: "MIA" },
+      { ...journey.legs[1], from: "MIA" },
+    ],
+  };
+  assert.deepEqual(
+    itemsForDay(trip.start, [trip], planes).map((i) => i.time),
+    ["02:00", "23:45"],
+  );
+  assert.equal(itemsForDay("2026-04-14", [trip], planes)[0].label, "AM900 located at MIA");
+});
+
+test("Round trips mirror airports and preserve return timing and optional details", () => {
+  const out = { ...newLeg("2026-12-28"), from: { id: 3622 }, to: { id: 3685 }, time: "15:45" };
+  const back = {
+    ...newLeg("2026-12-30"),
+    time: "15:30",
+    reference: "Arrival",
+    passengers: [{ email: "qa@example.com" }],
+  };
+  const trip = mirror({ trip: "Round trip", legs: [out, back], crew: [] });
+  assert.deepEqual(trip.legs[1], { ...back, from: out.to, to: out.from });
+  const check = (patch) =>
+    validate({ kind: "Flight", details: { ...trip, legs: [out, { ...trip.legs[1], ...patch }] } });
+  assert.equal(check({}), null);
+  assert.match(check({ date: "2026-12-28" }), /chronological/);
+  assert.match(check({ time: "12:17" }), /date and time/);
+  assert.match(check({ to: null }), /both airports/);
+  assert.match(check({ requirements: [{ type: "Hotel", description: " " }] }), /description/);
+});
+
+test("Maintenance spans midnight and uses the aircraft's color", () => {
+  const work = {
+    kind: "Maintenance",
+    plane: "jet",
+    start: "2026-12-28",
+    end: shift("2026-12-28", 2),
+    title: "QA",
+  };
+  assert.equal(work.end, "2026-12-30");
+  assert.equal(itemsForDay("2026-12-29", [work], planes)[0].label, "AM900 / A320 / QA");
+  assert.equal(itemsForDay("2026-12-29", [work], planes)[0].color, "#123456");
+  assert.deepEqual(itemsForDay("2026-12-31", [work], planes), []);
+  assert.ok(validate({ kind: work.kind, details: { title: "QA", start: work.start, days: "0" } }));
+});

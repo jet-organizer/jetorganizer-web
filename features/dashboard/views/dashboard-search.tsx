@@ -12,13 +12,13 @@ const searchLabelClass = "shrink-0 md:group-data-[collapsed=true]/sidebar:opacit
 
 export function DashboardSearch({
   ownerMenu,
-  showAircraft, showUsers,
+  showScheduling, showAircraft, showUsers,
   compact,
   iconOnly = false,
   onNavigate,
 }: {
   ownerMenu: OwnerMenu;
-  showAircraft: boolean; showUsers: boolean;
+  showScheduling: boolean; showAircraft: boolean; showUsers: boolean;
   compact: boolean;
   iconOnly?: boolean;
   onNavigate: () => void;
@@ -27,7 +27,7 @@ export function DashboardSearch({
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchTerm = query.trim().toLowerCase();
-  const results = visibleLinks(dashboardLinks, ownerMenu, showUsers, showAircraft).filter(({ label, title }) =>
+  const results = visibleLinks(dashboardLinks, ownerMenu, showUsers, showAircraft, showScheduling).filter(({ label, title }) =>
     (title ?? label).toLowerCase().includes(searchTerm),
   );
 

@@ -10,6 +10,15 @@ import { airportLabel, maximumAirportQueryLength, minimumAirportQueryLength, typ
 type SearchResult = { query: string; airports: Airport[]; failed: boolean };
 
 export function HomeBaseSearch({ initial }: { initial?: Airport | null }) {
+  return <AirportSearch initial={initial} label="Home base" name="home_base_airport_id" />;
+}
+
+export function AirportSearch({ initial, label, name, onChange }: {
+  initial?: Airport | null;
+  label: string;
+  name?: string;
+  onChange?: (airport: Airport | null) => void;
+}) {
   const [input, setInput] = useState(initial ? airportLabel(initial) : "");
   const [selected, setSelected] = useState<Airport | null>(initial ?? null);
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -48,26 +57,30 @@ export function HomeBaseSearch({ initial }: { initial?: Airport | null }) {
 
   return (
     <div className="min-w-0">
-      <input type="hidden" name="homeBase" value={selected?.ident ?? ""} />
+      {name && <input type="hidden" name="homeBase" value={selected?.ident ?? ""} />}
       <ComboBox
-        aria-label="Home base"
+        aria-label={label}
         allowsEmptyCollection
-        name="home_base_airport_id"
+        name={name}
         className="w-full min-w-0"
         items={airports}
         inputValue={input}
         selectedKey={selected?.id ?? null}
         onInputChange={(value) => {
           setInput(value);
-          if (selected && value !== airportLabel(selected)) setSelected(null);
+          if (selected && value !== airportLabel(selected)) {
+            setSelected(null);
+            onChange?.(null);
+          }
         }}
         onSelectionChange={(id) => {
           const airport = airports.find((match) => match.id === id) ?? null;
           setSelected(airport);
+          onChange?.(airport);
           if (airport) setInput(airportLabel(airport));
         }}
       >
-        <Label className="text-sm font-medium text-foreground">Home base</Label>
+        <Label className="text-sm font-medium text-foreground">{label}</Label>
         <ComboBox.InputGroup className="relative">
           <Search aria-hidden="true" size={16} className="pointer-events-none absolute start-3 text-muted" />
           <Input

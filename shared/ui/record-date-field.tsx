@@ -4,15 +4,17 @@ import { Calendar, DateField, DatePicker, FieldError, Label } from "@heroui/reac
 import { parseDate } from "@internationalized/date";
 import { I18nProvider } from "react-aria/I18nProvider";
 
-export function RecordDateField({ label, name, initial, required = false }: {
+export function RecordDateField({ label, name, initial, onChange, required = false }: {
   label: string;
   name: string;
   initial?: string;
   required?: boolean;
+  onChange?: (value: string) => void;
 }) {
   return (
     <I18nProvider locale="en-US">
       <DatePicker aria-label={label} name={name} isRequired={required}
+        onChange={(date) => onChange?.(date?.toString() ?? "")}
         defaultValue={initial ? parseDate(initial) : undefined} className="min-w-0" shouldForceLeadingZeros>
         <Label className="text-sm font-medium text-foreground">{label}</Label>
         <DateField.Group fullWidth className="rounded-field border border-border bg-field shadow-none">
