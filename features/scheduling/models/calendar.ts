@@ -91,22 +91,43 @@ export function format(
 ) {
   return utc(date).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
 }
+type CalendarItem = {
+  entry: Entry;
+  category: "Departure" | "Arrival" | "Maintenance" | "Location";
+  time: string;
+  label: string;
+  color: string;
+};
+
 export function itemsForDay(date: string, entries: Entry[], planes: Plane[]) {
   return entries
-    .flatMap((entry) => {
+    .flatMap((entry): CalendarItem[] => {
       const plane = planes.find((p) => p.id === entry.plane);
       if (!plane || date < entry.start || date > entry.end) return [];
-      const base = { entry, color: plane.color, time: "00:00", located: false };
-      if (entry.kind === "Maintenance")
-        return [{ ...base, label: [plane.registration, plane.type, entry.title].join(" / ") }];
+      if (entry.kind === "Maintenance") {
+        return [{
+          entry, category: "Maintenance", time: "00:00", color: "#dc2626",
+          label: [plane.registration, plane.type, entry.title].join(" / "),
+        }];
+      }
+
       const items = entry.legs
-        .filter((l) => l.date === date)
-        .map((l) => ({ ...base, time: l.time, label: l.from + "–" + l.to + " / " + plane.registration }));
+        .filter((leg) => leg.date === date)
+        .map((leg): CalendarItem => ({
+          entry,
+          category: leg.reference === "Arrival" ? "Arrival" : "Departure",
+          time: leg.time,
+          color: plane.color,
+          label: leg.from + "–" + leg.to + " / " + plane.registration,
+        }));
       if (items.length) return items;
-      const previous = entry.legs.filter((l) => l.date < date).at(-1);
-      return previous
-        ? [{ ...base, located: true, color: "#e6f8fe", label: plane.registration + " located at " + previous.to }]
-        : [];
+
+      const previous = entry.legs.filter((leg) => leg.date < date).at(-1);
+      if (!previous) return [];
+      return [{
+        entry, category: "Location", time: "00:00", color: "#e6f8fe",
+        label: plane.registration + " located at " + previous.to,
+      }];
     })
     .sort((a, b) => a.time.localeCompare(b.time));
 }

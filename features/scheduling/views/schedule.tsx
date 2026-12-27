@@ -1,9 +1,10 @@
 "use client";
 
 import { Button, Spinner } from "@heroui/react";
-import { CalendarDays, ChevronLeft, ChevronRight, Plane, Plus, UserRound } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, MapPin, Plane, PlaneLanding, PlaneTakeoff, Plus, UserRound, Wrench } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { contrastingText } from "@/shared/ui/contrasting-text";
 import { FormSelect } from "@/shared/ui/form-fields";
 import { openEvent } from "../models/actions";
 import {
@@ -19,6 +20,8 @@ import {
   type View,
 } from "../models/calendar";
 import { EventDialog } from "./event-dialog";
+
+const eventIcons = { Departure: PlaneTakeoff, Arrival: PlaneLanding, Maintenance: Wrench, Location: MapPin };
 
 type Props = { access: Access; entries: Entry[]; today: string; date: string; view: View; preview?: boolean };
 
@@ -59,7 +62,7 @@ export function Schedule({ access, entries, today, date, view, preview = false }
     });
   }
   return (
-    <section aria-labelledby="schedule-heading" className="record-table-view gap-5 text-foreground">
+    <section aria-labelledby="schedule-heading" className="flex min-h-full flex-col gap-5 p-[clamp(16px,2vw,32px)] text-foreground">
       <header className="flex items-center justify-between gap-2">
         <h1 className="flex items-center gap-2.5 text-xl font-medium tracking-[-0.01em]" id="schedule-heading">
           <CalendarDays size={19} className="text-(--home-secondary)" />
@@ -217,7 +220,8 @@ export function Schedule({ access, entries, today, date, view, preview = false }
                 )}
               </div>
               <div className="grid gap-1">
-                {items.map(({ entry, color, time, label, located }, i) => {
+                {items.map(({ entry, color, time, label, category }, i) => {
+                  const Icon = eventIcons[category];
                   const locked = preview || (entry.kind === "Maintenance" && !access.isAccount);
                   return (
                     <Button
@@ -226,15 +230,14 @@ export function Schedule({ access, entries, today, date, view, preview = false }
                       variant="ghost"
                       isDisabled={locked || pending}
                       onPress={() => open(entry)}
-                      className="h-auto min-w-0 flex-wrap justify-start gap-x-1 gap-y-0 rounded-md border-s-[3px] px-1.5 py-1 text-left text-xs leading-4 whitespace-normal text-foreground disabled:opacity-100"
-                      style={{
-                        borderInlineStartColor: located ? "#68bdd9" : color,
-                        backgroundColor: located
-                          ? "color-mix(in srgb, #e6f8fe 75%, var(--surface))"
-                          : "color-mix(in srgb, " + color + " 10%, var(--surface))",
-                      }}
+                      aria-label={category + " · " + time + " UTC · " + label}
+                      className="h-auto w-full min-w-0 flex-wrap justify-start gap-x-1.5 gap-y-0 rounded-md border border-black/10 px-1.5 py-1 text-left text-xs leading-4 whitespace-normal enabled:hover:brightness-95 disabled:opacity-100"
+                      style={{ backgroundColor: color, color: contrastingText(color) }}
                     >
-                      <span className="font-medium tabular-nums">{time}</span>
+                      <span className="inline-flex items-center gap-1 font-medium tabular-nums">
+                        <Icon aria-hidden="true" size={14} />
+                        {time}
+                      </span>
                       <span className="wrap-anywhere">{label}</span>
                     </Button>
                   );

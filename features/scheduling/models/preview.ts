@@ -10,6 +10,7 @@ export function sampleSchedule(today: string): { access: Access; entries: Entry[
       { id: "two", registration: "N200EX", type: "F900", color: "#168461", owner: "b", ownerName: "Sample Aviation" },
     ],
   };
+  const tomorrow = shift(today, 1);
   const next = shift(today, 2);
   return {
     access,
@@ -18,7 +19,13 @@ export function sampleSchedule(today: string): { access: Access; entries: Entry[
         id: "trip", revision: "sample", plane: "two", kind: "Flight", title: null, start: today, end: next,
         legs: [
           { from: "JFK", to: "MIA", date: today, time: "15:30", reference: "Departure" },
-          { from: "MIA", to: "JFK", date: next, time: "17:00", reference: "Departure" },
+          { from: "MIA", to: "JFK", date: next, time: "17:00", reference: "Arrival" },
+        ],
+      },
+      {
+        id: "local", revision: "sample", plane: "one", kind: "Flight", title: null, start: tomorrow, end: tomorrow,
+        legs: [
+          { from: "TEB", to: "HPN", date: tomorrow, time: "10:15", reference: "Departure" },
         ],
       },
       {

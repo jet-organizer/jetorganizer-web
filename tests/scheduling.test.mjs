@@ -1,3 +1,4 @@
+import { contrastingText } from "../shared/ui/contrasting-text.ts";
 import { canPreviewSchedule } from "../features/scheduling/models/visibility.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -97,7 +98,7 @@ test("Round trips mirror airports and preserve return timing and optional detail
   assert.match(check({ requirements: [{ type: "Hotel", description: " " }] }), /description/);
 });
 
-test("Maintenance spans midnight and uses the aircraft's color", () => {
+test("Maintenance stays red on every day regardless of aircraft color", () => {
   const work = {
     kind: "Maintenance",
     plane: "jet",
@@ -107,7 +108,13 @@ test("Maintenance spans midnight and uses the aircraft's color", () => {
   };
   assert.equal(work.end, "2026-12-30");
   assert.equal(itemsForDay("2026-12-29", [work], planes)[0].label, "AM900 / A320 / QA");
-  assert.equal(itemsForDay("2026-12-29", [work], planes)[0].color, "#123456");
+  for (const day of [work.start, "2026-12-29", work.end]) {
+    for (const color of ["#000000", "#d1df11"]) {
+      const [item] = itemsForDay(day, [work], [{ ...planes[0], color }]);
+      assert.equal(item.category, "Maintenance");
+      assert.equal(item.color, "#dc2626");
+    }
+  }
   assert.deepEqual(itemsForDay("2026-12-31", [work], planes), []);
   assert.ok(validate({ kind: work.kind, details: { title: "QA", start: work.start, days: "0" } }));
 });
@@ -120,4 +127,28 @@ test("Only a JetOrg superadmin can preview Scheduling in an authenticated develo
   assert.equal(canPreviewSchedule({ type: "account", level: "denied" }, "development"), false);
   assert.equal(canPreviewSchedule({ type: "aircraft_owner", level: "denied" }, "development"), false);
   assert.equal(canPreviewSchedule(undefined, "development"), false);
+});
+
+test("Departure and arrival use the current aircraft color while locations stay light blue", () => {
+  const trip = {
+    ...journey,
+    legs: [{ ...journey.legs[0], reference: "Departure" }, { ...journey.legs[1], reference: "Arrival" }],
+  };
+  for (const color of ["#d1df11", "#2864B1"]) {
+    const fleet = [{ ...planes[0], color }];
+    const [departure] = itemsForDay(trip.start, [trip], fleet);
+    const [arrival] = itemsForDay(trip.end, [trip], fleet);
+    assert.equal(departure.category, "Departure");
+    assert.equal(arrival.category, "Arrival");
+    assert.equal(departure.color, color);
+    assert.equal(arrival.color, color);
+    assert.equal(itemsForDay("2026-04-15", [trip], fleet)[0].color, "#e6f8fe");
+  }
+});
+
+test("Schedule text contrasts with light and dark aircraft colors and maintenance red", () => {
+  assert.equal(contrastingText("#d1df11"), "#000");
+  assert.equal(contrastingText("#e6f8fe"), "#000");
+  assert.equal(contrastingText("#dc2626"), "#fff");
+  assert.equal(contrastingText("#000000"), "#fff");
 });

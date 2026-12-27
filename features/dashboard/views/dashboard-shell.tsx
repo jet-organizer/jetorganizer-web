@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useState, type CSSProperties, type ReactNode } from "react";
+import { contrastingText } from "@/shared/ui/contrasting-text";
 import { agentPath } from "@/features/agent/models/conversation";
 import { AgentChatProvider } from "@/features/agent/view-models/agent-chat";
 import { ChatHistory } from "@/features/agent/views/chat-history";
@@ -23,12 +24,7 @@ type DashboardShellProps = {
 };
 
 function getAccentStyle(color: string): CSSProperties {
-  const [red, green, blue] = [1, 3, 5].map((offset) => {
-    const channel = Number.parseInt(color.slice(offset, offset + 2), 16) / 255;
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  const luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722;
-  return { "--accent": color, "--accent-foreground": luminance > 0.179 ? "#000" : "#fff" } as CSSProperties;
+  return { "--accent": color, "--accent-foreground": contrastingText(color) } as CSSProperties;
 }
 
 function DashboardShellContent({ children, brandColor, logoUrl, brandName, ownerMenu = "owners", showScheduling = true, showAircraft = true, showUsers = true }: DashboardShellProps) {

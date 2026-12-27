@@ -37,6 +37,7 @@ export async function saveAircraft(account: string, fields: Fields, target?: Air
   if (error) return "The aircraft could not be saved. Check the fields and try again.";
   if (!data) return stale;
   revalidatePath(aircraftPath, "layout");
+  revalidatePath("/app/scheduling");
   return null;
 }
 
@@ -50,5 +51,6 @@ export async function deleteAircraft(target: AircraftTarget) {
   if (error) return "The aircraft could not be deleted. Try again.";
   if (!data) return stale;
   revalidatePath(aircraftPath);
+  revalidatePath("/app/scheduling");
   return null;
 }
