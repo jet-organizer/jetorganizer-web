@@ -22,6 +22,8 @@ type Report = {
   revision?: string;
   version?: number;
   canEdit?: boolean;
+  signed?: boolean;
+  correction?: "Awaiting inspector" | "Pending review" | null;
   id: string;
   date: string;
   folio: string;
@@ -62,7 +64,8 @@ export function discrepancyRow(report: Report) {
   return {
     id, date, folio, station, reporter, status, detail, registration, type, owner, serial,
     ...details, readings: snapshot, revision: report.revision, version: report.version,
-    canEdit: status === "Open" && report.canEdit === true && !!report.revision,
+    signed: report.signed === true, correction: report.correction,
+    canEdit: status === "Open" && !report.signed && !report.correction && report.canEdit === true && !!report.revision,
     mwi, dmi, due: dmi ? report.due ?? "" : "",
     searchText: [station, ata && "ATA " + ata, type, mwi && "MWI", dmi && "DMI", classification].filter(Boolean).join(" "),
   };
@@ -71,6 +74,7 @@ export function discrepancyRow(report: Report) {
 export type Discrepancy = ReturnType<typeof discrepancyRow>;
 
 export function matchesStatus(row: Discrepancy, status: string) {
+  if (status === "Awaiting inspector" || status === "Pending review") return row.correction === status;
   if (status === "MWI") return row.mwi;
   if (status === "DMI") return row.dmi;
   if (status === "Closed/DMI") return row.status === "Closed" && row.dmi;

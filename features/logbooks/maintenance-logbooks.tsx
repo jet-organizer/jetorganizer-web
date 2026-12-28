@@ -6,6 +6,8 @@ import { useState } from "react";
 import { formatRecordDate, RecordTable } from "@/shared/ui/record-table";
 import { AttachmentRow } from "@/features/crew/views/attachment-row";
 import { ReportHistory } from "./report-history";
+import type { CorrectionTask } from "./corrections";
+import { CorrectionDialog, SignedActions } from "./signed-actions";
 import { AircraftReadings, MaintenanceReport } from "./maintenance-report";
 import { discrepancyTotals, matchesStatus, type Discrepancy, type ReportOptions } from "./maintenance";
 
@@ -29,6 +31,7 @@ const indicators = [
 const statuses = [
   { label: "All statuses", icon: ListFilter }, ...indicators,
   { label: "Closed/DMI", icon: CalendarClock }, { label: "Voided", icon: Ban },
+  { label: "Awaiting inspector", icon: Eye }, { label: "Pending review", icon: FileText },
 ];
 
 function Status({ row }: { row: Discrepancy }) {
@@ -38,6 +41,7 @@ function Status({ row }: { row: Discrepancy }) {
     </Chip>
     {row.mwi && <Chip size="sm" variant="soft" color="accent">MWI</Chip>}
     {row.dmi && <Chip size="sm" variant="soft" color="warning">DMI</Chip>}
+    {row.correction && <Chip size="sm" variant="soft" color="warning">{row.correction}</Chip>}
   </div>;
 }
 
@@ -46,6 +50,8 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
   const [form, setForm] = useState<"new" | Discrepancy>();
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<string>();
+  const [task, setTask] = useState<CorrectionTask>();
+  const [correctionNotice, setCorrectionNotice] = useState("");
   const entry = rows.find(row => row.id === selected);
   const totals = discrepancyTotals(rows);
   const registrations = [...new Set(rows.map(row => row.registration))].sort();
@@ -73,7 +79,7 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
       statusOptions={statuses} matchesStatus={matchesStatus} renderStatus={row => <Status row={row} />}
       renderRowActions={row => <div className="flex items-center justify-end gap-1">
         <Button variant="outline" size="sm" aria-label={`View ${row.folio} for ${row.registration}`}
-          onPress={() => setSelected(row.id)}>View</Button>
+          onPress={() => { setCorrectionNotice(""); setSelected(row.id); }}>View</Button>
         {options && row.canEdit && <Button variant="ghost" size="sm" aria-label={`Edit entry ${row.folio} for ${row.registration}`}
           onPress={() => { setNotice(""); setForm(row); }}>Edit</Button>}
       </div>} />
@@ -84,7 +90,11 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
         setNotice(`Entry ${folio} ${form === "new" ? "submitted" : "updated"}.`);
         setSelected(id);
       }} />}
-    {entry && !form && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
+    {entry && task && <CorrectionDialog entry={entry} task={task} close={message => {
+      setTask(undefined);
+      setCorrectionNotice(message ?? "");
+    }} />}
+    {entry && !form && !task && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <Modal.Container>
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
           <Modal.Header className="gap-1">
@@ -92,10 +102,12 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
             <Status row={entry} />
           </Modal.Header>
           <Modal.Body className="space-y-4 text-sm text-foreground">
+            {entry.signed && correctionNotice && <p role="status" className="text-success">{correctionNotice}</p>}
             <div>
               <h2 className="mb-1 text-xs text-muted">Discrepancy</h2>
               <p className="whitespace-pre-wrap wrap-anywhere">{entry.detail}</p>
             </div>
+            {entry.signed && <SignedActions key={entry.id} id={entry.id} open={setTask} />}
             <dl className="grid grid-cols-1 gap-4 border-t sm:grid-cols-2 border-separator pt-4">
               {[
                 ["Entry date", formatRecordDate(entry.date)], ["Reported by", entry.reporter],
