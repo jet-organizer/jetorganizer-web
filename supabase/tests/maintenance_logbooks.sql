@@ -150,7 +150,7 @@ begin
   exception when check_violation then null; end;
   insert into private.maintenance_versions(entry_id,action_id,version,detail,requested_by,decision,signature)
     values(book,action,1,'Resolved',crew,'original',evidence);
-  if not (public.maintenance_logbooks(second_plane)->0 @> '{"status":"Closed","mwi":false}')
+  if not (public.maintenance_logbooks(second_plane)->0 @> '{"status":"Closed","mwi":false,"canEdit":false}')
     then raise exception 'Unresolved watch'; end if;
   perform set_config('request.jwt.claim.sub',manager::text,true);
   begin
@@ -212,7 +212,7 @@ begin
   insert into private.maintenance_versions(entry_id,action_id,version,detail,requested_by,decision,category,due_date)
     values(book,action,1,'Test deferral',crew,'original','B',day0+3);
   rows:=public.maintenance_logbooks(first_plane)->0;
-  if not (rows @> '{"status":"Closed","dmi":true}') or (rows->>'due')::date is distinct from day0+3
+  if not (rows @> '{"status":"Closed","dmi":true,"canEdit":false}') or (rows->>'due')::date is distinct from day0+3
     then raise exception 'Lost outstanding deferral'; end if;
   delete from public.user_roles where user_id=crew and role_code='pilot';
   if public.maintenance_logbooks()<>'[]' then raise exception 'No assignment should yield no entries'; end if;

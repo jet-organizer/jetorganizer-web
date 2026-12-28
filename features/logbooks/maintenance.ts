@@ -13,7 +13,15 @@ export type ReportOptions = {
   chapters: (AtaOption & { sections: AtaOption[] })[];
 };
 
+type Classification = {
+  chapter?: string; section?: string; chapterName?: string; sectionName?: string;
+  chapterId?: string; sectionId?: string;
+};
+
 type Report = {
+  revision?: string;
+  version?: number;
+  canEdit?: boolean;
   id: string;
   date: string;
   folio: string;
@@ -25,22 +33,36 @@ type Report = {
   dmi: boolean;
   due: string | null;
   snapshot: Readings;
-  ata: { chapter?: string; section?: string; chapterName?: string; sectionName?: string };
+  ata: Classification;
   attachments?: Attachment[];
 };
 
-// Keep permissions and file bytes out of the client list.
+export type ReportVersion = Pick<Report, "date" | "station" | "detail" | "ata" | "attachments"> & {
+  version: number; editor: string; reason: string | null;
+};
+
+export function reportDetails({ ata: codes, attachments }: Pick<Report, "ata" | "attachments">) {
+  return {
+    ata: [codes.chapter, codes.section].filter(Boolean).join("-"),
+    classification: [codes.chapterName, codes.sectionName].filter(Boolean).join(" / "),
+    chapter: codes.chapterId ?? codes.chapter ?? "",
+    section: codes.sectionId ?? codes.section ?? "",
+    files: (attachments ?? []).map(({ id, name, size }) => ({ id, name, size, source: "maintenance" as const })),
+  };
+}
+
+// Forward only the specific capability, never raw roles or file bytes.
 export function discrepancyRow(report: Report) {
   const { id, date, folio, station, reporter, status, detail, snapshot } = report;
   const { registration, type, owner, serial } = snapshot;
-  const ata = [report.ata.chapter, report.ata.section].filter(Boolean).join("-");
-  const classification = [report.ata.chapterName, report.ata.sectionName].filter(Boolean).join(" / ");
+  const details = reportDetails(report);
+  const { ata, classification } = details;
   const mwi = status !== "Voided" && report.mwi;
   const dmi = status !== "Voided" && report.dmi;
   return {
-    id, date, folio, station, reporter, status, detail, registration, type, owner, serial, ata,
-    classification, readings: report.snapshot,
-    files: (report.attachments ?? []).map(({ id, name, size }) => ({ id, name, size, source: "maintenance" as const })),
+    id, date, folio, station, reporter, status, detail, registration, type, owner, serial,
+    ...details, readings: snapshot, revision: report.revision, version: report.version,
+    canEdit: status === "Open" && report.canEdit === true && !!report.revision,
     mwi, dmi, due: dmi ? report.due ?? "" : "",
     searchText: [station, ata && "ATA " + ata, type, mwi && "MWI", dmi && "DMI", classification].filter(Boolean).join(" "),
   };
@@ -65,23 +87,37 @@ export function discrepancyTotals(rows: Discrepancy[]) {
   return totals;
 }
 
-export function readReport(form: FormData, today: string) {
+function readDetails(form: FormData) {
   const field = (key: string) => String(form.get(key) ?? "").trim();
-  const date = field("date");
-  const day = new Date(date + "T00:00:00Z");
   const station = field("station");
   const detail = field("detail");
   const chapter = field("chapter") || null;
   const section = field("section") || null;
+  if (!station || station.length > 120) return { error: "Enter a station of up to 120 characters." };
+  if (!detail || detail.length > 12000) return { error: "Enter a discrepancy of up to 12,000 characters." };
+  if (section && !chapter) return { error: "Choose an ATA chapter before selecting a section." };
+  return { values: { station_code: station, discrepancy: detail, ata_chapter: chapter, ata_section: section } };
+}
+
+export function readReport(form: FormData, today: string) {
+  const field = (key: string) => String(form.get(key) ?? "").trim();
+  const date = field("date");
+  const day = new Date(date + "T00:00:00Z");
   const plane = field("plane");
   if (!plane) return { error: "Select an aircraft." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(day.getTime()) ||
       day.toISOString().slice(0, 10) !== date || date > today) {
     return { error: "Choose a valid write-up date on or before today (UTC)." };
   }
-  if (!station || station.length > 120) return { error: "Enter a station of up to 120 characters." };
-  if (!detail || detail.length > 12000) return { error: "Enter a discrepancy of up to 12,000 characters." };
-  if (section && !chapter) return { error: "Choose an ATA chapter before selecting a section." };
-  return { values: { plane_id: plane, station_code: station, reported_on: date, discrepancy: detail,
-    ata_chapter: chapter, ata_section: section } };
+  const details = readDetails(form);
+  if (!details.values) return { error: details.error };
+  return { values: { ...details.values, plane_id: plane, reported_on: date } };
+}
+
+export function readEdit(form: FormData) {
+  const details = readDetails(form);
+  if (!details.values) return { error: details.error };
+  const reason = String(form.get("reason") ?? "").trim();
+  if (!reason || reason.length > 2000) return { error: "Enter a reason of up to 2,000 characters." };
+  return { values: { ...details.values, change_reason: reason, removed_files: form.getAll("remove").map(String) } };
 }
