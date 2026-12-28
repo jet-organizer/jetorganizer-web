@@ -5,6 +5,7 @@ import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Eye, FileText
 import { useState } from "react";
 import { formatRecordDate, RecordTable } from "@/shared/ui/record-table";
 import { AttachmentRow } from "@/features/crew/views/attachment-row";
+import { ReportHistory } from "./report-history";
 import { AircraftReadings, MaintenanceReport } from "./maintenance-report";
 import { discrepancyTotals, matchesStatus, type Discrepancy, type ReportOptions } from "./maintenance";
 
@@ -41,7 +42,8 @@ function Status({ row }: { row: Discrepancy }) {
 }
 
 export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; options: ReportOptions | null }) {
-  const [creating, setCreating] = useState(false);
+  // Keep the revision the user opened, even if a background refresh updates rows.
+  const [form, setForm] = useState<"new" | Discrepancy>();
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<string>();
   const entry = rows.find(row => row.id === selected);
@@ -52,7 +54,7 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
     <RecordTable headingId="maintenance-heading" title="Maintenance Logbooks" icon={Wrench}
       itemName="discrepancy" itemPlural="discrepancies" rows={rows} columns={columns}
       defaultSort="date" newestFirst isLoading={false} addLabel="Add new entry"
-      onAdd={options?.fleet.length ? () => { setNotice(""); setCreating(true); } : undefined}
+      onAdd={options?.fleet.length ? () => { setNotice(""); setForm("new"); } : undefined}
       emptyDescription="No discrepancies are available for the aircraft you can access."
       summary={
         <dl className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="All accessible discrepancies before filters">
@@ -69,16 +71,20 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
       secondaryFilter={{ label: "aircraft", options: ["All aircraft", ...registrations].map(label => ({ label, icon: Plane })),
         getValue: row => row.registration }}
       statusOptions={statuses} matchesStatus={matchesStatus} renderStatus={row => <Status row={row} />}
-      renderRowActions={row => <Button variant="outline" size="sm" aria-label={`View ${row.folio} for ${row.registration}`}
-        onPress={() => setSelected(row.id)}>View</Button>} />
+      renderRowActions={row => <div className="flex items-center justify-end gap-1">
+        <Button variant="outline" size="sm" aria-label={`View ${row.folio} for ${row.registration}`}
+          onPress={() => setSelected(row.id)}>View</Button>
+        {options && row.canEdit && <Button variant="ghost" size="sm" aria-label={`Edit entry ${row.folio} for ${row.registration}`}
+          onPress={() => { setNotice(""); setForm(row); }}>Edit</Button>}
+      </div>} />
 
-    {creating && options && <MaintenanceReport options={options} close={() => setCreating(false)}
-      saved={(id, folio) => {
-        setCreating(false);
-        setNotice(`Entry ${folio} submitted.`);
+    {form && options && <MaintenanceReport options={options} entry={form === "new" ? undefined : form}
+      close={() => setForm(undefined)} saved={(id, folio) => {
+        setForm(undefined);
+        setNotice(`Entry ${folio} ${form === "new" ? "submitted" : "updated"}.`);
         setSelected(id);
       }} />}
-    {entry && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
+    {entry && !form && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <Modal.Container>
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
           <Modal.Header className="gap-1">
@@ -110,9 +116,11 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
               {entry.files.map((file, index) => <AttachmentRow key={file.id} files={entry.files} index={index} />)}
             </section>}
             {entry.dmi && <p className="rounded-lg border border-border p-3">The deferred item remains open until a signed resolution is recorded.</p>}
+            {entry.version && <ReportHistory key={entry.revision} id={entry.id} version={entry.version} />}
           </Modal.Body>
           <Modal.Footer>
             <Button variant="outline" size="sm" onPress={() => setSelected(undefined)}>Close</Button>
+            {entry.canEdit && options && <Button size="sm" onPress={() => { setNotice(""); setForm(entry); }}>Edit entry</Button>}
           </Modal.Footer>
         </Modal.Dialog>
       </Modal.Container>

@@ -12,8 +12,9 @@ Migration `20261228140927_maintenance_logbook_model.sql` adds the database model
 | `technician_aircraft` | Registration assignments linked to the Technician role. Removing the role or aircraft removes its assignments. Pilot eligibility stays separate. |
 | `maintenance_entries` | One immutable report header per aircraft and folio. The header captures its tenant, aircraft, reporter, date, station, request key and aircraft readings. |
 | `maintenance_actions` | Ordered events on an entry. Kinds are report, watch, defer, corrective, resolve_dmi, release and void. Actor identity and acting role belong to the event. |
-| `maintenance_versions` | Original contents and proposed changes for each action, including signature evidence, reason, review and DMI deadline. |
+| `maintenance_versions` | Original contents, direct report edits and proposed changes for each action, including signature evidence, reason, review and DMI deadline. |
 | `maintenance_attachments` | Private JPG, PNG or PDF evidence up to 150 KiB per file, linked to the exact version. |
+| `maintenance_retained_files` | Links new versions to retained evidence without copying the bytes. |
 | `maintenance_deliveries` | Delivery outcomes for repair and tracking messages, keyed by request and linked to a version. |
 | `maintenance_current` | View selecting the latest effective version of each action. Pending and rejected proposals stay out of the projection. |
 
@@ -29,13 +30,26 @@ Tables have RLS enabled and no client grants. Public invoker functions call narr
 
 Apply `20261228151446_maintenance_report.sql` after the maintenance model and directory migrations. It also fixes the original attachment constraint to compare the complete eight-byte PNG signature.
 
-- `maintenance_report_options()` returns the signed-in reporter, eligible aircraft with current readings and the ATA catalog. With no eligible aircraft it returns null and the page hides Add new entry. Active, logbook-enabled aircraft are eligible even with no existing entries or scheduled maintenance. The station defaults to the latest Filled or Amended flight destination, falling back to home base. Confirm or correct it before submitting.
+- `maintenance_report_options()` returns the signed-in reporter, eligible aircraft with current readings and the ATA catalog. The page hides Add new entry when the fleet is empty. The edit migration keeps the catalog available for editable reports, even without eligible aircraft. Active, logbook-enabled aircraft are eligible even with no existing entries or scheduled maintenance. The station defaults to the latest Filled or Amended flight destination, falling back to home base. Confirm or correct it before submitting.
 - `submit_maintenance_report` accepts the same fields as `report_maintenance` plus an array of uploads with name, MIME type and base64 data. It returns the ID and folio. The database derives the reporter and captures readings under the aircraft lock. Attachments, report and number commit together. Reusing a request ID with changed fields or different files fails. The form follows the shared upload limits of 150 KiB per file and 900 KiB per submission.
-- `maintenance_attachment(file_id)` checks current access to the aircraft and the effective report version on every request. The list contains only attachment IDs, names and sizes. The private download route sends no-store responses and returns 404 for unavailable files.
+- `maintenance_attachment(file_id)` checks current access to the aircraft and a published report version on every request. The list contains only attachment IDs, names and sizes. The private download route sends no-store responses and returns 404 for unavailable files.
 
 The December 28, 2026 Bubble test menus contain 85 chapter choices and 410 section rows across those choices. Retain leading zeros and three-digit codes including 33-101. The two 72 choices use keys `72-R` and `72-T`. Bubble showed the same combined section list for both. Preserve distinct labels for repeated numbers and collapse only identical choices in the picker. Store both labels and codes with the report. Changing the chapter clears the selected section.
 
 In Ardia, an Account Superadmin created MNT-00081 with ATA 33-101 and a PNG on an isolated local PostgreSQL 18 database, reloaded the list, reopened the entry and previewed the saved image. A rejected upload left the first number available. An anonymous file request returned 404. Bubble form inspection was read-only. No Bubble folio was issued. Editing and voiding are separate audited workflows. Run `supabase/tests/maintenance_report.sql` for catalog, upload, retry, scope and revocation checks.
+
+## Edit entry
+
+Apply `20261228201914_maintenance_edit.sql` after the report migration. The list supplies an edit capability and a revision UUID. Open **Edit** in a row or **Edit entry** in the detail to correct the station, ATA classification, discrepancy or private attachments. Supply a reason of up to 2,000 characters. Aircraft, folio, date, original reporter and captured readings stay fixed.
+
+- An active Account Admin or Superadmin may edit a report in scope. A reporter needs current aircraft access through an assigned Technician registration or an assigned Pilot registration with a valid type rating. A different crew member with read access cannot edit another reporter's entry.
+- Direct edits require an Open report before the first signature. A signed MWI blocks editing even while Open. Pending review, deferral, closure, release and void also block it. Changes to signed records require a separate correction workflow.
+- `edit_maintenance_report` locks the entry and rechecks access and the expected revision. A stale save returns `40001`. A reason alone returns `J1201`. A successful edit appends a published version and retains the same folio and counters. Attachments count toward 900 KiB per version including retained files. Removing a file keeps it available on earlier versions.
+- **Change history** loads `maintenance_report_history` on demand, newest first. Each version shows the editor, UTC timestamp, reason when applicable, station, ATA, discrepancy and evidence. History and file downloads check current aircraft access. Pending and rejected proposals stay private.
+
+In Ardia on isolated PostgreSQL 18, an Account Superadmin edited a Pilot's MNT-00081. The form required a reason. After reload the list and detail showed the corrected discrepancy and station. Version 1 still previewed the removed PNG and showed the original reporter and station. Two concurrent saves against a separate report produced one version 2 and one stale rejection. Run `supabase/tests/maintenance_edit.sql` and `supabase/tests/maintenance_logbooks.sql` for permissions, transaction rollback, attachments and action locks.
+
+The earlier Bubble version-test walkthrough in JET-12 verified a persisted edit and locked registration and date. That fixture was already Closed on reinspection. No new Bubble edit or deletion was performed. Web keeps the original readings and deliberately blocks editing after signature. Signed corrections and voiding remain separate work.
 
 ## Discrepancy list
 
