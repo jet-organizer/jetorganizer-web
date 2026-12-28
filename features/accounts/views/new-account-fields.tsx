@@ -67,7 +67,7 @@ function AccountCheckbox({ label, name, isSelected, defaultSelected, onChange }:
   onChange?: (checked: boolean) => void;
 }) {
   return (
-    <Checkbox name={name} value="on" defaultSelected={defaultSelected} isSelected={isSelected} onChange={onChange}>
+    <Checkbox variant="secondary" name={name} value="on" defaultSelected={defaultSelected} isSelected={isSelected} onChange={onChange}>
       <Checkbox.Content className={`${inputClass} min-h-9 gap-2 px-3 py-2 text-xs font-normal`}>
         <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
         {label}

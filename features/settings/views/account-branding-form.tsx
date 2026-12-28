@@ -11,7 +11,7 @@ function BrandColorField({ color }: { color: string | null }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <Checkbox isSelected={useDefaultColor} onChange={setUseDefaultColor}>
+      <Checkbox variant="secondary" isSelected={useDefaultColor} onChange={setUseDefaultColor}>
         <Checkbox.Content className="gap-2">
           <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
           Use the JetOrganizer color
@@ -53,7 +53,7 @@ export function AccountBrandingForm({
         />
         <p id="account-logo-description" className="text-xs text-muted">PNG, JPEG, or WebP. Up to 768 KB.</p>
         {logoUrl && (
-          <Checkbox name="removeLogo" value="on">
+          <Checkbox variant="secondary" name="removeLogo" value="on">
             <Checkbox.Content className="gap-2">
               <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
               Use the JetOrganizer logo

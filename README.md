@@ -22,7 +22,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/getting-started/font
 
 Use `modal-form` on a HeroUI `Form` between `Modal.Header` and `Modal.Body`. Place `Modal.Footer` inside the form. The body scrolls while actions remain accessible. Use `space-y-4` for stacked sections in a block body or `gap-4` inside a grid. Keep identifying details in the header and reserve helper text for constraints and consequences.
 
-Place each checkbox or radio control, its indicator and its label inside the corresponding `Content`. The shared styles in `app/globals.css` provide the empty border. HeroUI handles selected, disabled, invalid and keyboard focus states.
+Use the [HeroUI v3 Checkbox](https://heroui.com/en/docs/react/components/checkbox.mdx) with `variant="secondary"` on forms and modal surfaces. Place `Checkbox.Control` with its default `Checkbox.Indicator` and the clickable label inside `Checkbox.Content`. Use Tailwind classes on the parts for layout. Keep the native shape, colors and interaction states.
 
 ## Dashboard access
 

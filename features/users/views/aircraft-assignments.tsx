@@ -56,9 +56,8 @@ export function AircraftAssignments({ roleName, fleet, needsOrganization, select
           </div>
           <div className="grid max-h-48 min-w-0 gap-1 overflow-y-auto rounded-[9px] border border-border p-1.5">
             {matches.map(plane => (
-              <Checkbox key={plane.id} isSelected={ids.has(plane.id)} onChange={checked => toggle([plane], checked)}
-                className="w-full rounded-md p-2 hover:bg-default/50">
-                <Checkbox.Content className="w-full min-w-0 gap-2">
+              <Checkbox variant="secondary" key={plane.id} isSelected={ids.has(plane.id)} onChange={checked => toggle([plane], checked)}>
+                <Checkbox.Content className="w-full min-w-0 gap-2.5 rounded-md p-2 hover:bg-default/50">
                   <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
                   <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 wrap-anywhere">
                     <span className="text-sm font-medium">{plane.registration}</span>
