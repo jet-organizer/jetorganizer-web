@@ -1,0 +1,165 @@
+"use client";
+
+import { Button, Checkbox, FieldError, Form, Label, Modal, Radio, RadioGroup, TextArea, TextField } from "@heroui/react";
+import { useEffect, useState, type SyntheticEvent } from "react";
+import { FormSelect } from "@/shared/ui/form-fields";
+import { RecordDateField } from "@/shared/ui/record-date-field";
+import { formatRecordDate } from "@/shared/ui/record-table";
+import { validateSignature, type Point } from "./corrections";
+import type { Discrepancy } from "./maintenance";
+import { MaintenanceFiles } from "./maintenance-files";
+import { SignaturePad } from "./signature-pad";
+import { readSignoff, signoffChoices, signoffLabels, type SignoffOptions } from "./signoff";
+import { signMaintenance, signoffOptions } from "./signoff-action";
+
+type Props = { entry: Discrepancy; close: () => void; saved: (message: string) => void };
+
+export function MaintenanceSignoff({ entry, close, saved }: Props) {
+  const [options, setOptions] = useState<SignoffOptions | null>();
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    let active = true;
+    signoffOptions(entry.id).catch(() => null).then(data => {
+      if (active) setOptions(data?.versions[0] === entry.revision ? data : null);
+    });
+    return () => { active = false; };
+  }, [entry.id, entry.revision]);
+
+  return <Modal.Backdrop isOpen isDismissable={!pending} onOpenChange={open => { if (!open && !pending) close(); }}>
+    <Modal.Container>
+      <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-2xl">
+        <Modal.Header className="gap-1">
+          <Modal.Heading>Signoff · {entry.folio}</Modal.Heading>
+          <p className="text-sm text-muted wrap-anywhere">
+            {entry.registration} · {formatRecordDate(entry.date)} · {entry.station}{entry.ata && " · ATA " + entry.ata}
+          </p>
+        </Modal.Header>
+        {options?.choices.length
+          ? <SignoffForm entry={entry} options={options} close={close} saved={saved} pending={pending} setPending={setPending} />
+          : <>
+            <Modal.Body>
+              <p role="status" className="text-sm">{options === undefined ? "Loading signoff…"
+                : options === null ? "Signoff unavailable. Reload to check the entry and your assignment."
+                : "Your account has not enabled single-signature work for this entry."}</p>
+            </Modal.Body>
+            <Modal.Footer><Button variant="outline" size="sm" onPress={close}>Close</Button></Modal.Footer>
+          </>}
+      </Modal.Dialog>
+    </Modal.Container>
+  </Modal.Backdrop>;
+}
+
+function SignoffForm({ entry, options, close, saved, pending, setPending }: Props & {
+  options: SignoffOptions; pending: boolean; setPending: (value: boolean) => void;
+}) {
+  const today = new Date().toISOString().slice(0, 10);
+  const actions = [...new Set(options.choices.map(choice => choice.operation))];
+  const [operation, setOperation] = useState<string>(actions.length === 1 ? actions[0] : "");
+  const [date, setDate] = useState(today);
+  const [license, setLicense] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const [strokes, setStrokes] = useState<Point[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
+  const [error, setError] = useState("");
+  const choices = signoffChoices(options, operation, date);
+  const selected = choices.length === 1 ? choices[0] : choices.find(choice => choice.id === license);
+  const watching = operation === "watch";
+  const outcome = watching ? "The entry stays open with MWI." : "Closes the entry without an airworthiness release.";
+
+  function invalidate() {
+    setStrokes([]);
+    setError("");
+    setConfirmed(false);
+  }
+
+  async function submit(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const form = new FormData(event.currentTarget);
+    form.set("operation", operation);
+    form.set("license", selected?.id ?? "");
+    form.set("licenseRevision", selected?.revision ?? "");
+    form.set("singleSignature", confirmed ? "yes" : "");
+    for (const file of files) form.append("attachment", file);
+    const input = readSignoff(form, today);
+    if (!input.values) return setError(input.error);
+    if (input.values.executed_on < options.earliest) {
+      return setError("Execution date must be on or after " + formatRecordDate(options.earliest) + ".");
+    }
+    const warning = validateSignature(strokes);
+    if (warning) return setError(warning);
+    setPending(true);
+    setError("");
+    try {
+      const problem = await signMaintenance(entry.id, options.versions, strokes, form);
+      if (problem) setError(problem);
+      else saved(watching ? "Watch item signed." : operation === "resolve_watch" ? "Watch resolved. Entry closed." : "Entry closed.");
+    } catch {
+      setError("Unable to confirm signoff. Reload to check the entry.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <Form className="modal-form" onSubmit={submit}>
+    <Modal.Body className="space-y-4 text-sm wrap-anywhere">
+      <section className="grid gap-1">
+        <h3 className="text-xs text-muted">Discrepancy</h3>
+        <p className="whitespace-pre-wrap">{entry.detail}</p>
+      </section>
+      {options.watches.length > 0 && <section className="grid gap-2">
+        <h3 className="font-medium">Watch history</h3>
+        {options.watches.map(item => <div key={item.id} className="rounded-[9px] border border-border p-3">
+          <p className="text-xs text-muted">{item.actor}{item.date && " · " + formatRecordDate(item.date)}</p>
+          <p className="whitespace-pre-wrap">{item.detail}</p>
+        </div>)}
+      </section>}
+      <RadioGroup aria-label="Action" value={operation} isRequired isDisabled={pending}
+        className="border-t border-separator pt-4"
+        onChange={value => { invalidate(); setOperation(value); setLicense(""); }}>
+        <Label className="font-medium">Action</Label>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          {actions.map(key => <Radio key={key} value={key}>
+            <Radio.Content><Radio.Control><Radio.Indicator /></Radio.Control>{signoffLabels[key]}</Radio.Content>
+          </Radio>)}
+        </div>
+        <FieldError />
+      </RadioGroup>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <RecordDateField name="date" label="Execution date (UTC)" initial={today} required
+          onChange={value => { invalidate(); setDate(value); setLicense(""); }} />
+        <div>
+          <h3 className="font-medium">Technician</h3>
+          <p className="mt-2">{options.technician}</p>
+        </div>
+      </div>
+      <TextField name="detail" isRequired isReadOnly={pending} onChange={invalidate}>
+        <Label className="font-medium">{watching ? "Watch item description" : operation ? "Corrective action details" : "Work details"}</Label>
+        <TextArea fullWidth rows={3} maxLength={12000} className="rounded-field border border-border bg-field shadow-none" />
+        <FieldError />
+      </TextField>
+      <MaintenanceFiles files={files} disabled={pending} change={items => { invalidate(); setFiles(items); }} error={setError} />
+      {operation && <section className="grid gap-3 border-t border-separator pt-4">
+        {choices.length ? <FormSelect label="License" isRequired options={choices.map(choice => choice.id!)}
+          value={selected?.id ?? null} optionLabels={Object.fromEntries(choices.map(choice =>
+            [choice.id, [choice.type, choice.number, choice.authority].join(" · ")]))}
+          onChange={value => { invalidate(); setLicense(String(value ?? "")); }} />
+          : <p role="status" className="text-danger">No eligible license for this action and date. Check Crew documents.</p>}
+        <Checkbox variant="secondary" isSelected={confirmed} isDisabled={pending} isRequired
+          onChange={checked => { setStrokes([]); setError(""); setConfirmed(checked); }}>
+          <Checkbox.Content className="gap-2.5 text-sm">
+            <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+            I confirm this work does not require a second signature.
+          </Checkbox.Content>
+        </Checkbox>
+        <SignaturePad points={strokes} change={points => { setStrokes(points); setError(""); }} disabled={pending} />
+      </section>}
+    </Modal.Body>
+    {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    <Modal.Footer className="flex-wrap">
+      {operation && <p className="mr-auto text-xs text-muted">{outcome}</p>}
+      <Button type="button" size="sm" variant="outline" isDisabled={pending} onPress={close}>Cancel</Button>
+      <Button type="submit" size="sm" isDisabled={!selected || !confirmed} isPending={pending}>Sign and submit</Button>
+    </Modal.Footer>
+  </Form>;
+}

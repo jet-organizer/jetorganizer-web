@@ -1,10 +1,9 @@
 "use client";
 
 import { Button, FieldError, Form, Label, Modal, TextArea, TextField } from "@heroui/react";
-import { Paperclip, Plane } from "lucide-react";
-import { useRef, useState, type SyntheticEvent } from "react";
-import { acceptedTypes, validateUploads } from "@/features/crew/models/record";
-import { AttachmentRow } from "@/features/crew/views/attachment-row";
+import { Plane } from "lucide-react";
+import { useState, type SyntheticEvent } from "react";
+import { MaintenanceFiles } from "./maintenance-files";
 import { FormField, FormSelect } from "@/shared/ui/form-fields";
 import { RecordDateField } from "@/shared/ui/record-date-field";
 import { formatRecordDate } from "@/shared/ui/record-table";
@@ -59,7 +58,6 @@ export function MaintenanceReport({ options, entry, close, saved }: {
   const [files, setFiles] = useState<File[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const picker = useRef<HTMLInputElement>(null);
   const [requestKey] = useState(() => crypto.randomUUID());
   const today = new Date().toISOString().slice(0, 10);
   const plane = options.fleet.find(p => p.id === aircraft);
@@ -135,26 +133,9 @@ export function MaintenanceReport({ options, entry, close, saved }: {
                 placeholder="Describe what you observed and when it occurred." />
               <FieldError />
             </TextField>
-            <input hidden multiple type="file" ref={picker} accept={acceptedTypes.join(",")} onChange={event => {
-              const next = [...files, ...Array.from(event.target.files ?? [])];
-              const warning = validateUploads(next);
-              event.target.value = "";
-              setError(warning ?? "");
-              if (!warning) setFiles(next);
-            }} />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" type="button" variant="outline" onPress={() => picker.current?.click()}>
-                <Paperclip size={14} aria-hidden />Add attachments
-              </Button>
-              <span className="text-xs text-muted">Private · JPG, PNG or PDF · 150 KB each · 900 KB total</span>
-            </div>
-            {attachments.map((file, index) => <AttachmentRow key={"id" in file ? file.id : index} files={attachments} index={index}
-              removed={"id" in file && removed.includes(file.id)} onToggleRemove={() => {
-                setError("");
-                if ("id" in file) {
-                  setRemoved(ids => ids.includes(file.id) ? ids.filter(id => id !== file.id) : [...ids, file.id]);
-                } else setFiles(files.filter((_, i) => i !== index - (entry?.files.length ?? 0)));
-              }} />)}
+            <MaintenanceFiles files={files} change={setFiles} error={setError} disabled={pending}
+              existing={entry?.files} removed={removed} toggle={id =>
+                setRemoved(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id])} />
             {entry && <TextField name="reason" isRequired className="min-w-0 border-t border-separator pt-4">
               <Label className="font-medium">Reason for change</Label>
               <TextArea fullWidth rows={2} maxLength={2000} className="rounded-field border border-border bg-field shadow-none" />

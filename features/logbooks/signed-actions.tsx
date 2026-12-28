@@ -2,6 +2,8 @@
 
 import { Button, Disclosure, FieldError, Form, Label, Modal, TextArea, TextField } from "@heroui/react";
 import { useEffect, useState } from "react";
+import { AttachmentRow } from "@/features/crew/views/attachment-row";
+import { formatRecordDate } from "@/shared/ui/record-table";
 import { saveCorrection, signedActions } from "./correction-action";
 import { actionNames, validateCorrection, type CorrectionInput, type CorrectionTask, type Point,
   type Proposal, type SignedLog } from "./corrections";
@@ -42,12 +44,15 @@ export function SignedActions({ id, open }: { id: string; open: (task: Correctio
     {log.actions.map(action => {
       const pending = action.history.find(item => item.decision === "pending");
       const past = action.history.filter(item => item.decision !== "pending");
+      const files = (action.attachments ?? []).map(file => ({ ...file, source: "maintenance" as const }));
       return <article key={action.id} className="grid gap-2 rounded-[9px] border border-border p-3">
         <div>
-          <h4 className="font-medium">{actionNames[action.kind]} · Version {action.version}</h4>
+          <h4 className="font-medium">{action.signoff === "resolve_watch" ? "Watch resolution" : actionNames[action.kind]} · Version {action.version}</h4>
+          {action.executionDate && <p className="text-xs text-muted">Executed {formatRecordDate(action.executionDate)}</p>}
           <p className="text-xs text-muted">{action.actor} · {utc(action.signedAt)}</p>
         </div>
         <p className="whitespace-pre-wrap">{action.detail}</p>
+        {files.map((file, index) => <AttachmentRow key={file.id} files={files} index={index} />)}
         {action.canRequest && <Button size="sm" className="justify-self-start" variant="outline"
           onPress={() => open({ kind: "request", action, latest: log.latest })}>Request correction</Button>}
         {action.ownAction && !action.canRequest && <p className="text-xs text-muted">Check your assignment and original license to request a correction.</p>}

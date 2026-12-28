@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { matchesAttachment, validateUploads } from "@/features/crew/models/record";
+import { maintenanceUploads } from "./maintenance-uploads";
 import { getScheduleSession } from "@/features/scheduling/models/access";
 import { readEdit, readReport, reportDetails, type ReportVersion } from "./maintenance";
 
@@ -14,15 +14,8 @@ export async function reportMaintenance(target: Target, form: FormData) {
   if (!session?.access.isAccount) return { error: denied };
   const input = editing ? readEdit(form) : readReport(form, new Date().toISOString().slice(0, 10));
   if (!input.values) return { error: input.error };
-  const files = form.getAll("attachment");
-  if (!files.every(file => file instanceof File)) return { error: "Invalid attachment." };
-  const warning = validateUploads(files);
-  if (warning) return { error: warning };
-  const uploads = [];
-  for (const file of files) {
-    if (!await matchesAttachment(file, file.size)) return { error: "The attachment does not match its file type." };
-    uploads.push({ name: file.name, mime: file.type, data: Buffer.from(await file.arrayBuffer()).toString("base64") });
-  }
+  const { error: warning, uploads } = await maintenanceUploads(form);
+  if (!uploads) return { error: warning };
   // The database rechecks current assignments under lock and derives the reporter from the session.
   const { data, error } = editing
     ? await session.client.rpc("edit_maintenance_report", {

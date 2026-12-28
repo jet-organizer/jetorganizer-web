@@ -8,6 +8,7 @@ import { AttachmentRow } from "@/features/crew/views/attachment-row";
 import { ReportHistory } from "./report-history";
 import type { CorrectionTask } from "./corrections";
 import { CorrectionDialog, SignedActions } from "./signed-actions";
+import { MaintenanceSignoff } from "./maintenance-signoff";
 import { AircraftReadings, MaintenanceReport } from "./maintenance-report";
 import { discrepancyTotals, matchesStatus, type Discrepancy, type ReportOptions } from "./maintenance";
 
@@ -51,7 +52,8 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<string>();
   const [task, setTask] = useState<CorrectionTask>();
-  const [correctionNotice, setCorrectionNotice] = useState("");
+  const [actionNotice, setActionNotice] = useState("");
+  const [signoff, setSignoff] = useState<Discrepancy>();
   const entry = rows.find(row => row.id === selected);
   const totals = discrepancyTotals(rows);
   const registrations = [...new Set(rows.map(row => row.registration))].sort();
@@ -77,11 +79,13 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
       secondaryFilter={{ label: "aircraft", options: ["All aircraft", ...registrations].map(label => ({ label, icon: Plane })),
         getValue: row => row.registration }}
       statusOptions={statuses} matchesStatus={matchesStatus} renderStatus={row => <Status row={row} />}
-      renderRowActions={row => <div className="flex items-center justify-end gap-1">
+      renderRowActions={row => <div className="flex flex-wrap items-center justify-end gap-1">
         <Button variant="outline" size="sm" aria-label={`View ${row.folio} for ${row.registration}`}
-          onPress={() => { setCorrectionNotice(""); setSelected(row.id); }}>View</Button>
+          onPress={() => { setActionNotice(""); setSelected(row.id); }}>View</Button>
         {options && row.canEdit && <Button variant="ghost" size="sm" aria-label={`Edit entry ${row.folio} for ${row.registration}`}
           onPress={() => { setNotice(""); setForm(row); }}>Edit</Button>}
+        {row.canSignoff && <Button size="sm" variant="secondary" aria-label={`Signoff ${row.folio} for ${row.registration}`}
+          onPress={() => { setNotice(""); setSignoff(row); }}>Signoff</Button>}
       </div>} />
 
     {form && options && <MaintenanceReport options={options} entry={form === "new" ? undefined : form}
@@ -90,11 +94,16 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
         setNotice(`Entry ${folio} ${form === "new" ? "submitted" : "updated"}.`);
         setSelected(id);
       }} />}
+    {signoff && <MaintenanceSignoff entry={signoff} close={() => setSignoff(undefined)} saved={message => {
+      setSelected(signoff.id);
+      setSignoff(undefined);
+      setActionNotice(message);
+    }} />}
     {entry && task && <CorrectionDialog entry={entry} task={task} close={message => {
       setTask(undefined);
-      setCorrectionNotice(message ?? "");
+      setActionNotice(message ?? "");
     }} />}
-    {entry && !form && !task && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
+    {entry && !form && !task && !signoff && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <Modal.Container>
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
           <Modal.Header className="gap-1">
@@ -102,7 +111,7 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
             <Status row={entry} />
           </Modal.Header>
           <Modal.Body className="space-y-4 text-sm text-foreground">
-            {entry.signed && correctionNotice && <p role="status" className="text-success">{correctionNotice}</p>}
+            {entry.signed && actionNotice && <p role="status" className="text-success">{actionNotice}</p>}
             <div>
               <h2 className="mb-1 text-xs text-muted">Discrepancy</h2>
               <p className="whitespace-pre-wrap wrap-anywhere">{entry.detail}</p>
@@ -132,7 +141,9 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
           </Modal.Body>
           <Modal.Footer>
             <Button variant="outline" size="sm" onPress={() => setSelected(undefined)}>Close</Button>
-            {entry.canEdit && options && <Button size="sm" onPress={() => { setNotice(""); setForm(entry); }}>Edit entry</Button>}
+            {entry.canEdit && options && <Button size="sm" variant={entry.canSignoff ? "secondary" : "primary"}
+              onPress={() => { setNotice(""); setForm(entry); }}>Edit entry</Button>}
+            {entry.canSignoff && <Button size="sm" onPress={() => { setNotice(""); setSignoff(entry); }}>Signoff</Button>}
           </Modal.Footer>
         </Modal.Dialog>
       </Modal.Container>

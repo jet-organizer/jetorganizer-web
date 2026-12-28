@@ -51,6 +51,32 @@ In Ardia on isolated PostgreSQL 18, an Account Superadmin edited a Pilot's MNT-0
 
 The earlier Bubble version-test walkthrough in JET-12 verified a persisted edit and locked registration and date. That fixture was already Closed on reinspection. No new Bubble edit or deletion was performed. Web keeps the original readings and deliberately blocks editing after signature. The signed correction workflow below is independent of direct edits. Voiding remains separate work.
 
+## Technician signoff
+
+Apply `20261228214022_maintenance_signoff.sql` after the correction migration. An assigned Account Technician can open **Signoff** from the list or the detail of an Open report. Management access and Pilot assignments alone cannot sign.
+
+| Operation | Required entry state | Result |
+| --- | --- | --- |
+| Corrective action (`corrective`) | Open without a watch | Closed |
+| Watch item (`watch`) | Open, including Open + MWI | Append a note, keep Open and count once in MWI |
+| Resolve watch item (`resolve_watch`) | Open + MWI | Append a corrective action, clear MWI and close |
+
+The form shows the original discrepancy, folio, aircraft, date, station, ATA and effective watch notes. Enter the execution date, work details and optional JPG, PNG or PDF evidence (150 KiB each, 900 KiB total). Choose an eligible Crew license, confirm the work allows a single signature and sign. Changing any work information clears the confirmation and drawing. **Sign and submit** appends the action under the existing folio. A closure does not issue an airworthiness release.
+
+### Account policy and rollout
+
+The migration enables no account by default. After the operator confirms its credential and inspection rules, a database administrator can provision individual rows in `private.maintenance_signoff_policy`. Each row pairs an account UUID, one operation from the table above and the exact approved Crew license type. Remove the row to disable the combination. The web client has no direct write access. The synthetic local policy in `scripts/local-test/technician.sql` is only a test fixture.
+
+Only enable work that the operator permits a single technician to sign. The confirmation records the technician's attestation. The application cannot determine inspection requirements from the narrative or independently verify a license with its issuer. Leave actions requiring an inspector disabled until the second-signature workflow is available. The current version does not manage policy through a settings screen.
+
+### Persistence and verification
+
+`maintenance_signoff_options` loads the current actor, eligible credentials, effective watch notes and ordered revision IDs. `sign_maintenance_action` locks the entry and rechecks current role, assignment, policy, document ownership, license revision, dates and expected versions. Execution must fall between the write-up or most recent watch date, whichever is later, and today in UTC. The license must cover execution through signing. The server records the authenticated signer and UTC timestamp on the immutable action version. Stale submissions fail with `40001`. Signed evidence shares the private attachment route and is retained by subsequent approved corrections. Never reuse a drawing.
+
+In Ardia on isolated PostgreSQL 18, an unassigned manager had no Signoff action. An assigned mixed-role technician added and resolved a watch and closed another entry directly. Changing the work text cleared the signature. Both notes persisted after reload. A Technician-only profile signed a watch with a sample PNG and reopened its private preview after reload. Simultaneous watch and closure requests committed once. Run `supabase/tests/maintenance_signoff.sql` for additional coverage, including access revocation, invalid files, corrected watches, repeated signatures and unchanged counters.
+
+The prior Bubble walkthrough in JET-12 exercised the watch and resolution path and accepted empty pads. Web requires a fresh signature for every action. Only the previous Closed fixture was visible on reinspection. No additional Bubble signoff, deletion or real signature was performed. Direct closure in Bubble and hosted deployment remain unverified.
+
 ## Request correction
 
 Apply `20261228203513_maintenance_corrections.sql` after the edit migration. Open **View → Signed actions** on an entry with a signed watch, deferral, corrective action, DMI resolution or release. This workflow corrects the narrative of one existing signed action. It preserves the original report, action order, evidence, category, deadlines, technical fields, folio and counters. It cannot create a signoff, close an entry or grant a release.
@@ -70,7 +96,7 @@ The existing signed action identifies the responsible signer and license. Requir
 
 In Ardia on isolated PostgreSQL 18, a synthetic assigned Technician opened a signed watch, attempted a blank signature, drew a keyboard test mark and requested a correction. The original text remained effective. A different Account Superadmin filtered by Pending review, checked the rejection form, approved the proposal and reopened it after reload. Version 2 retained the folio and Open + MWI. History showed both values and identities. Concurrent submissions yielded one proposal. Concurrent approval and rejection yielded one decision. Both stale attempts returned `40001`.
 
-Run `supabase/tests/maintenance_corrections.sql` for rejection, dual signatures, revocation, stale context, signed deferral and isolation. Original signed actions are private test fixtures until signoff creation ships. Bubble version-test showed the prior Closed fixture. The earlier JET-12 walkthrough exposed direct editing of signed notes there. Web requires an independent decision. No real signatures, Bubble edits, releases or deletions were performed.
+Run `supabase/tests/maintenance_corrections.sql` for rejection, dual signatures, revocation, stale context, signed deferral and isolation. Correction tests use synthetic original signoffs. Bubble version-test showed the prior Closed fixture. The earlier JET-12 walkthrough exposed direct editing of signed notes there. Web requires an independent decision. No real signatures, Bubble edits, releases or deletions were performed.
 
 ## Discrepancy list
 
@@ -80,7 +106,7 @@ Open, Closed, MWI and DMI totals reflect the full authorized result before searc
 
 The aircraft filter uses the registration at report time. Search includes the full discrepancy, folio, reporter, registration, aircraft type, station, ATA, status and dates. View shows the report with historical aircraft details. The detail includes historical readings and authorized attachments. The server omits role flags and file content from the list. The current RPC returns all authorized summaries, so filtering and pagination run in the browser.
 
-Ardia verification used an isolated PostgreSQL 18 cluster with seven synthetic reports on two aircraft. Account Superadmin saw seven. Pilot saw six and only the assigned registration. Aircraft Owner had no link and the direct route returned 404. The review covered pagination, DMI after closure, stable totals, combined filters, reset and ATA search. Bubble's test list was inspected read-only. Export, signed actions and operator-specific expiration rules are separate work.
+Ardia verification used an isolated PostgreSQL 18 cluster with seven synthetic reports on two aircraft. Account Superadmin saw seven. Pilot saw six and only the assigned registration. Aircraft Owner had no link and the direct route returned 404. The review covered pagination, DMI after closure, stable totals, combined filters, reset and ATA search. Bubble's test list was inspected read-only. Export and operator-specific expiration rules are separate work.
 
 ## Technician aircraft in Users
 
@@ -102,6 +128,6 @@ A proposal references the same action and the next version. Only one proposal pe
 
 ## Remaining boundaries and verification
 
-No client can yet append original technical actions, issue releases, void entries, attach evidence to signed actions or send messages. Implement those workflows only after confirming the outstanding licensing, DMI, inspection, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
+No client can yet initiate deferrals, issue releases, void entries, record parts or tools, collect a second signature on original work or send messages. Implement those workflows only after confirming the outstanding licensing, DMI, inspection, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
 
 Run `supabase/tests/maintenance_logbooks.sql` against an isolated migrated PostgreSQL database. It rolls back its test records. The report and assignment checks use authenticated RPCs. Technical events and review checks use private fixtures to exercise database invariants. The separate concurrency check submitted three parallel reports with two request IDs against the local seed. It produced MNT-00081 and MNT-00082 once each and left FLT-00041 unchanged.

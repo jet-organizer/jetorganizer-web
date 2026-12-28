@@ -1,3 +1,5 @@
+import type { Attachment } from "../crew/models/record";
+
 export const actionNames = {
   watch: "Watch item", corrective: "Corrective action", defer: "Deferral",
   resolve_dmi: "DMI resolution", release: "Airworthiness release",
@@ -14,6 +16,7 @@ export type Proposal = {
 export type SignedAction = {
   id: string; version: number; kind: keyof typeof actionNames; detail: string;
   actor: string; signedAt: string; inspector: boolean; canRequest: boolean; ownAction: boolean;
+  executionDate?: string; signoff?: string; attachments?: Attachment[];
   history: Proposal[];
 };
 export type SignedLog = { latest: string; actions: SignedAction[] };
@@ -38,15 +41,19 @@ export function validateCorrection(input: CorrectionInput) {
     return "Enter a reason of up to 2,000 characters.";
   }
   if (input.kind === "request" || input.kind === "inspect") {
-    const points = input.strokes;
-    if (!Array.isArray(points) || points.length < 3 || points.length > 2000 ||
-        points.some(p => !p || !Number.isInteger(p.x) || !Number.isInteger(p.y) ||
-          p.x < 0 || p.x > 600 || p.y < 0 || p.y > 160) ||
-        new Set(points.map(p => p.x + "," + p.y)).size < 3 ||
-        new Set(points.filter(p => !p.start).map(p => p.x + "," + p.y)).size < 2) return "Draw a new signature.";
-    const length = points.reduce((sum, p, i) => !i || p.start ? sum :
-      sum + Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y), 0);
-    if (length < 10) return "Draw a new signature.";
+    return validateSignature(input.strokes);
   }
+  return null;
+}
+
+export function validateSignature(points: Point[]) {
+  if (!Array.isArray(points) || points.length < 3 || points.length > 2000 ||
+      points.some(p => !p || !Number.isInteger(p.x) || !Number.isInteger(p.y) ||
+        p.x < 0 || p.x > 600 || p.y < 0 || p.y > 160) ||
+      new Set(points.map(p => p.x + "," + p.y)).size < 3 ||
+      new Set(points.filter(p => !p.start).map(p => p.x + "," + p.y)).size < 2) return "Draw a new signature.";
+  const length = points.reduce((sum, p, i) => !i || p.start ? sum :
+    sum + Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y), 0);
+  if (length < 10) return "Draw a new signature.";
   return null;
 }
