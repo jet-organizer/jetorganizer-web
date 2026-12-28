@@ -34,15 +34,10 @@ export function AircraftAssignments({ roleName, fleet, needsOrganization, select
       {needsOrganization || !fleet.length ? (
         <p className="text-sm text-muted" role="status">
           {needsOrganization ? "Choose an organization to see its aircraft." :
-            roleName === "Pilot" ? "No aircraft in this fleet match the selected type ratings." : "No aircraft in this account."}
+            roleName === "Pilot" ? "No aircraft match these type ratings." : "No aircraft in this account."}
         </p>
       ) : (
         <>
-          <p className="text-sm text-muted">
-            {roleName === "Pilot"
-              ? "This pilot can be selected for new flights only on assigned aircraft. Saved flights keep their crew."
-              : "This technician can perform maintenance actions only on assigned aircraft. Pilot assignments are separate."}
-          </p>
           <SearchField variant="secondary" value={search} onChange={setSearch}>
             <Label className="sr-only">Search {roleName.toLowerCase()} aircraft</Label>
             <SearchField.Group className="rounded-field border border-border bg-field shadow-none">

@@ -90,11 +90,14 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
     <Modal.Backdrop isOpen isDismissable={!pending} onOpenChange={open => { if (!open && !pending) close(); }}>
       <Modal.Container>
         <Modal.Dialog className={`rounded-[13px] border border-border ${deleting ? "sm:max-w-md" : "sm:max-w-xl"}`}>
-          <Modal.Header>
+          <Modal.Header className="gap-1">
             <Modal.Heading>{deleting ? "Delete user?" : editing ? "Edit user" : "Invite user"}</Modal.Heading>
+            {editing && <p className="wrap-anywhere text-sm text-muted">
+              {profile.email} · {typeLabels[profile.type]} · {profile.organization}
+            </p>}
           </Modal.Header>
-          <Form onSubmit={submit} className="flex min-h-0 flex-col">
-            <Modal.Body className="gap-4">
+          <Form onSubmit={submit} className="modal-form">
+            <Modal.Body className="space-y-5 text-foreground">
               {deleting ? (
                 <p className="wrap-anywhere text-sm text-muted">
                   Permanently delete <strong className="text-foreground">{profile.name}</strong> ({profile.email})
@@ -102,9 +105,6 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                 </p>
               ) : (
                 <>
-                  {profile ? <p className="wrap-anywhere text-sm text-muted">
-                    {profile.email} · {typeLabels[profile.type]} · {profile.organization}
-                  </p> : <p className="text-sm text-muted">We’ll email a secure link to set a password and join JetOrganizer.</p>}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <FormField label="First name" name="first" isRequired defaultValue={profile?.first ?? ""} />
                     <FormField label="Last name" name="last" isRequired defaultValue={profile?.last ?? ""} />
@@ -132,9 +132,9 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                   {blocked && <p role="alert" className="text-sm text-muted">
                     {type === "account" ? "Create or activate an account first." : "Create or activate an aircraft owner first."}
                   </p>}
-                  <fieldset className="border-t border-separator pt-3">
+                  <fieldset className="min-w-0 border-t border-separator pt-2">
                     <legend className="pr-2 text-sm font-medium">Roles</legend>
-                    <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
+                    <div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
                       {Object.entries(directory.roles).filter(([code]) => actor.level === "superadmin" || code !== "superadmin").map(([code, name]) => (
                         <Checkbox key={code} name="codes" value={code} defaultSelected={profile?.codes.includes(code)}
                           onChange={checked => {
@@ -142,7 +142,7 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                             if (code === "technician") setTechnician(checked);
                             setError("");
                           }}>
-                          <Checkbox.Content className="gap-2 text-sm">
+                          <Checkbox.Content className="min-h-6 gap-2 text-sm font-normal">
                             <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
                             {name}
                           </Checkbox.Content>
@@ -155,7 +155,7 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                       ratings={ratings} change={next => { setRatings(next); setError(""); }} />
                   )}
                   {((!pilot && !!profile?.ratings.length) || !!removedRegistrations.length) && (
-                    <p role="status" className="my-2 rounded-lg border border-border bg-default/40 p-3 text-sm wrap-anywhere">
+                    <p role="status" className="rounded-lg border border-border bg-default/40 p-3 text-sm wrap-anywhere">
                       {!pilot && "Removing the Pilot role clears all type ratings. "}
                       {!!removedRegistrations.length && <>Saving will unassign <strong>{removedRegistrations.join(", ")}</strong>. </>}
                       Saved flights will keep their crew.
@@ -172,7 +172,7 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                   )}
                   {!technician && !!profile?.technicianAircraft?.length && (
                     <p role="status" className="rounded-lg border border-border bg-default/40 p-3 text-sm">
-                      Removing the Technician role clears all technician aircraft assignments. Maintenance history will be preserved.
+                      Removing this role clears technician assignments. Maintenance history is preserved.
                     </p>
                   )}
                 </>

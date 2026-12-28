@@ -96,6 +96,40 @@ body {
   color: var(--foreground);
 }
 
+@layer components {
+  /* HeroUI defaults to a transparent, zero-width field border. */
+  .checkbox__control,
+  .radio__control {
+    --field-border-hover: var(--foreground);
+    border: 1px solid var(--muted);
+  }
+
+  .checkbox__control {
+    border-radius: 4px;
+  }
+
+  .radio__control {
+    border-radius: 50%;
+  }
+
+  /* A form between the header and body breaks HeroUI's sibling spacing. */
+  .modal-form {
+    @apply mt-4 flex min-h-0 flex-col gap-4;
+  }
+
+  .modal-form > .modal__footer {
+    margin-top: 0;
+  }
+
+  .modal__footer {
+    flex-wrap: wrap;
+  }
+
+  .modal__body > p + [role="alert"] {
+    margin-top: 0.75rem;
+  }
+}
+
 /* Keep keyboard focus visible when removing HeroUI's field shadows. */
 :is(.input, .select__trigger, .search-field__group, .date-input-group, .color-picker__trigger, .color-input-group),
 .record-form-view .textarea {

@@ -67,19 +67,19 @@ export function PilotActivityDialog({ pilot, catalog, close }: { pilot: Profile;
     <Modal.Backdrop isOpen isDismissable={!pending} onOpenChange={value => { if (!value && !pending) close(); }}>
       <Modal.Container scroll="inside">
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-xl">
-          <Modal.Header>
+          <Modal.Header className="gap-1">
             <Modal.Heading>{action === "list" ? "Pilot activity" : action === "create" ? "Add activity" :
               action === "edit" ? "Edit activity" : "Delete activity?"}</Modal.Heading>
             <p className="text-sm text-muted wrap-anywhere">{pilot.name} · {pilot.organization}</p>
           </Modal.Header>
-          <Form key={action} onSubmit={submit} className="flex min-h-0 flex-col">
+          <Form key={action} onSubmit={submit} className="modal-form">
             <Modal.Body>
               <div className="grid gap-3 text-sm" inert={pending}>
                 {action === "list" ? (
                   <>
                     {notice && <p role="status" className="text-success">{notice}</p>}
                     {!rows && !error && <Spinner aria-label="Loading activity" />}
-                    {rows && !rows.length && <p className="text-muted">No activity recorded. Add completed takeoffs and landings to check landing currency in Scheduling.</p>}
+                    {rows && !rows.length && <p className="text-muted">No activity recorded.</p>}
                     {rows?.map(item => (
                       <div key={item.id} className="flex items-center justify-between gap-2 border-b border-separator pb-3">
                         <div>
@@ -101,7 +101,7 @@ export function PilotActivityDialog({ pilot, catalog, close }: { pilot: Profile;
                     This changes landing currency checks and cannot be undone.</p>
                 ) : (
                   <>
-                    <p className="text-muted">Enter completed activity once per UTC date, aircraft type and source. Use External for flights outside this account.</p>
+                    <p className="text-muted">One entry per UTC date, aircraft type and source. Use External for flights outside this account.</p>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <RecordDateField name="flown" label="Activity date (UTC)" initial={row?.flown ?? today} required />
                       <FormSelect name="source" label="Source" options={Object.keys(sources)} optionLabels={sources}

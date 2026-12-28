@@ -72,7 +72,7 @@ export function AircraftTimeFields({ spec, initial }: { spec: AircraftSpec; init
           {timeFormats.map((value) => (
             <Radio key={value} value={value}>
               <Radio.Content>
-                <Radio.Control className="border border-border"><Radio.Indicator /></Radio.Control>
+                <Radio.Control><Radio.Indicator /></Radio.Control>
                 {value}
               </Radio.Content>
             </Radio>

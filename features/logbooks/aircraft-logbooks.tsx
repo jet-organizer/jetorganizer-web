@@ -182,12 +182,12 @@ function LogbookDialog({ entry, names, close }: {
   return <Modal.Backdrop isOpen isDismissable={!pending} onOpenChange={value => { if (!value && !pending) close(); }}>
     <Modal.Container scroll="inside">
       <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-2xl">
-        <Modal.Header>
+        <Modal.Header className="gap-1">
           <Modal.Heading>{titles[step]}</Modal.Heading>
           <p className="text-sm">{entry.registration} · {entry.origin} → {entry.destination} · {entry.number ?? entry.status}</p>
           <p className="text-xs text-muted">Scheduled for {formatRecordDate(entry.scheduled)} · {entry.timing}</p>
         </Modal.Header>
-        <Form ref={form} onSubmit={preview} className="flex min-h-0 flex-col">
+        <Form ref={form} onSubmit={preview} className="modal-form">
           <Modal.Body key={step}>
             <div inert={pending} className="grid gap-4 text-sm">
               {editing && <FlightFields entry={entry} names={names} values={values} files={files} setFiles={setFiles} />}
@@ -213,8 +213,8 @@ function LogbookDialog({ entry, names, close }: {
                 <FormField label="Reason" name="reason" value={reason} onChange={setReason} isRequired />}
             </div>
           </Modal.Body>
-          {error && <p role="alert" className="px-5 py-2 text-sm text-danger">{error}</p>}
-          <Modal.Footer className="flex-wrap">
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          <Modal.Footer>
             <Button size="sm" variant="outline" isDisabled={pending} onPress={() => {
               if (step === "review") go(correcting ? "correct" : "fill");
               else if (step === "view" || step === "fill") close();

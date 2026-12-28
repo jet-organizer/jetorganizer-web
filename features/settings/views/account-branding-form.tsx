@@ -12,8 +12,10 @@ function BrandColorField({ color }: { color: string | null }) {
   return (
     <div className="flex flex-col gap-2">
       <Checkbox isSelected={useDefaultColor} onChange={setUseDefaultColor}>
-        <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-        <Checkbox.Content>Use the JetOrganizer color</Checkbox.Content>
+        <Checkbox.Content className="gap-2">
+          <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+          Use the JetOrganizer color
+        </Checkbox.Content>
       </Checkbox>
       <HexColorPicker
         label="Accent color"
@@ -52,8 +54,10 @@ export function AccountBrandingForm({
         <p id="account-logo-description" className="text-xs text-muted">PNG, JPEG, or WebP. Up to 768 KB.</p>
         {logoUrl && (
           <Checkbox name="removeLogo" value="on">
-            <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-            <Checkbox.Content>Use the JetOrganizer logo</Checkbox.Content>
+            <Checkbox.Content className="gap-2">
+              <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+              Use the JetOrganizer logo
+            </Checkbox.Content>
           </Checkbox>
         )}
       </div>

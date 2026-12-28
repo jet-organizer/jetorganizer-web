@@ -18,6 +18,12 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 This project uses [`next/font`](https://nextjs.org/docs/app/getting-started/fonts) to load Inter and Geist Mono. The HeroUI theme is defined in `app/globals.css`. Light is the default, and setting `data-theme="dark"` on the root element applies the dark palette.
 
+## Modal forms and selection controls
+
+Use `modal-form` on a HeroUI `Form` between `Modal.Header` and `Modal.Body`. Place `Modal.Footer` inside the form. The body scrolls while actions remain accessible. Use `space-y-4` for stacked sections in a block body or `gap-4` inside a grid. Keep identifying details in the header and reserve helper text for constraints and consequences.
+
+Place each checkbox or radio control, its indicator and its label inside the corresponding `Content`. The shared styles in `app/globals.css` provide the empty border. HeroUI handles selected, disabled, invalid and keyboard focus states.
+
 ## Dashboard access
 
 [Local test mode](docs/local-test-mode.md) lets a designated JetOrg superadmin switch between synthetic roles and try Aircraft Logbooks with persistent, isolated data on localhost.

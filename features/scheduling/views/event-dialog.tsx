@@ -166,7 +166,7 @@ export function EventDialog({ preview, access, initial, date, preferred, initial
         }}
       >
         <Modal.Container scroll="inside" className="max-sm:p-0">
-          <Modal.Dialog className="gap-4 rounded-[13px] border border-border p-5 max-sm:h-full max-sm:max-w-none max-sm:rounded-none max-sm:p-4 sm:max-w-[840px]">
+          <Modal.Dialog className="rounded-[13px] border border-border p-5 max-sm:h-full max-sm:max-w-none max-sm:rounded-none max-sm:p-4 sm:max-w-[840px]">
             <Modal.Header className="flex-row flex-wrap items-center justify-between gap-2">
               <Modal.Heading className="text-lg">
                 {initial ? "Edit " + kind.toLowerCase() : "Add event"}
@@ -191,7 +191,7 @@ export function EventDialog({ preview, access, initial, date, preferred, initial
             </Modal.Header>
             <Form
               ref={form}
-              className="flex min-h-0 flex-col gap-3 max-sm:flex-1"
+              className="modal-form gap-3 max-sm:flex-1"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!prompt) void submit();
@@ -284,7 +284,7 @@ export function EventDialog({ preview, access, initial, date, preferred, initial
                     </span>
                   ) : (
                     <span className="text-[11px] text-muted">
-                      Approx. {Math.floor((remaining * 0.75) / 1024)} KB available for attachments
+                      Attachments · ~{Math.floor((remaining * 0.75) / 1024)} KB left
                     </span>
                   )}
                 </div>
