@@ -6,12 +6,13 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import type { TestProfile } from "./profiles";
 
-// These identities exist only in scripts/local-test/seed.sql.
+// These identities exist only in the local test fixtures.
 const actors: Record<TestProfile, string> = {
   admin: "00000000-0000-4000-8000-000000000001",
   pilot: "00000000-0000-4000-8000-000000000002",
   owner: "00000000-0000-4000-8000-000000000003",
   jetorg: "00000000-0000-4000-8000-000000000004",
+  technician: "00000000-0000-4000-8000-000000000005",
 };
 
 const socketPath = join(homedir(), ".local/share/jetorganizer-web/rest.sock");

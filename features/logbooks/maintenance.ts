@@ -22,6 +22,7 @@ type Report = {
   revision?: string;
   version?: number;
   canEdit?: boolean;
+  canSignoff?: boolean;
   signed?: boolean;
   correction?: "Awaiting inspector" | "Pending review" | null;
   id: string;
@@ -65,6 +66,7 @@ export function discrepancyRow(report: Report) {
     id, date, folio, station, reporter, status, detail, registration, type, owner, serial,
     ...details, readings: snapshot, revision: report.revision, version: report.version,
     signed: report.signed === true, correction: report.correction,
+    canSignoff: status === "Open" && report.canSignoff === true && !!report.revision,
     canEdit: status === "Open" && !report.signed && !report.correction && report.canEdit === true && !!report.revision,
     mwi, dmi, due: dmi ? report.due ?? "" : "",
     searchText: [station, ata && "ATA " + ata, type, mwi && "MWI", dmi && "DMI", classification].filter(Boolean).join(" "),

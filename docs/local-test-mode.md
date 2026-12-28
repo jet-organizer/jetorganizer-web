@@ -6,16 +6,23 @@ Use this environment to exercise the migrated database workflows with synthetic 
 
 Open **Flight Ops → Logbooks → Aircraft**. The initial Jet Labs account has one AT45, `TEST-LB-01`, owned by Miami Aviation. Both legs of KMIA → KFLL → KOPF start as Pending on the UTC date when the database is first created. Use **Scheduling** to add more flights.
 
-The profile selector uses a session cookie shared across tabs. Save work before switching and refresh any other open tabs. Switching returns to Aircraft Logbooks or, for JetOrg, Home.
+The profile selector uses a session cookie shared across tabs. Save work before switching and refresh any other open tabs. Switching opens Maintenance Logbooks for Technician, Home for JetOrg and Aircraft Logbooks for other profiles.
 
 | Profile | Initial access |
 | --- | --- |
 | Account superadmin (default) | Fill, review corrections and void entries in Jet Labs. |
 | Pilot · Alex Morgan | Fill assigned legs and request corrections. Cannot approve or void. |
+| Technician · Casey Lane | Sign eligible single-signature work on TEST-LB-01 with a fictional A&P license. |
 | Aircraft owner | Miami Aviation aircraft only. The owner superadmin can select the eligible owner pilot, Sam Rivera. |
 | JetOrg superadmin | Synthetic JetOrg identity. No Aircraft Logbooks access. |
 
 Check that a pilot can save a draft, close it with the required landing and pilot, then request a correction. Switch to the account superadmin to review it. Reload and compare history, aircraft counters and pilot activity. See [Aircraft Logbooks](aircraft-logbooks.md) for the detailed rules.
+
+## Testing Maintenance Logbooks
+
+Choose **Technician · Casey Lane** in Local test mode. Open **Add new entry** for TEST-LB-01 and enter a synthetic discrepancy. Open **Signoff**, select **Watch item (MWI)**, add a test note, confirm the single-signature condition and draw a test mark. Reopen the entry and select **Resolve watch item** with a different mark. After reload both actions should appear under **Signed actions** with the same folio. Use another test report for a direct corrective closure.
+
+The local starter installs this profile, assignment and test policy once on new and existing local clusters. Subsequent starts preserve assignment, license and policy changes. If the original training aircraft was removed or renamed, assign an available training aircraft in Users. Never use real signatures or credentials in test records.
 
 ## Setup and lifecycle
 
@@ -27,7 +34,7 @@ Check that a pilot can save a draft, close it with the required landing and pilo
 
 ## Isolation and limits
 
-The hosted service verifies the signed-in user and their current JetOrg superadmin role on each test request. Development mode, the configured UUID and a loopback host with consistent origin and forwarding headers are required. Only the four predefined local profiles can be selected. Production ignores the setting.
+The hosted service verifies the signed-in user and their current JetOrg superadmin role on each test request. Development mode, the configured UUID and a loopback host with consistent origin and forwarding headers are required. Only the five predefined local profiles can be selected. Production ignores the setting.
 
 Next.js sends database calls over a private Unix socket to PostgREST, which runs the project's RPCs and row-level policies as `authenticated`. The local Auth shim maps a server-selected synthetic identity to `auth.uid()`. Only the local OS user should have access to these sockets. Use synthetic records only. Never apply the bootstrap or seed SQL to a hosted project. No hosted database fallback is used for test operations.
 

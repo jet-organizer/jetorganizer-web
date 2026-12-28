@@ -78,6 +78,10 @@ if (fresh) {
     airports.map(row => columns.map(key => escape(row[key])).join("\t")).join("\n"), "\\.",
     read("scripts/local-test/seed.sql"));
 }
+// Upgrade existing local clusters once, preserving later role, license and assignment edits.
+if (!applied.has("local_technician")) {
+  commands.push(read("scripts/local-test/technician.sql"), "insert into auth.local_migrations values ('local_technician');");
+}
 if (commands.length) sql([...commands, "notify pgrst, 'reload schema';"].join("\n"));
 
 function ready() {
