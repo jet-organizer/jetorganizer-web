@@ -33,9 +33,10 @@ function DocumentFields({ kind, record }: { kind: Kind; record?: CrewRecord }) {
         <FormSelect name="licenseType" label="License type" options={licenseTypes} defaultValue={details?.licenseType} isRequired />
         {text("number", "License or document number")}
         {text("authority")}
-        <Checkbox name="permanent" className="self-center" isSelected={permanent} onChange={setPermanent}>
+        <Checkbox variant="secondary" name="permanent" className="self-center" isSelected={permanent} onChange={setPermanent}>
           <Checkbox.Content className="gap-2 text-sm">
-            <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>No expiration date
+            <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+            No expiration date
           </Checkbox.Content>
         </Checkbox>
       </>}

@@ -91,6 +91,7 @@ function Crew({
         )}
         {matches.map((c) => (
           <Checkbox
+            variant="secondary"
             key={c.id}
             isSelected={selected.includes(c.id)}
             onChange={(checked) => change({ ...flight, crew: checked ? [...selected, c.id] : selected.filter((id) => id !== c.id) })}

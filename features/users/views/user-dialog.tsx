@@ -136,13 +136,13 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                     <legend className="pr-2 text-sm font-medium">Roles</legend>
                     <div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
                       {Object.entries(directory.roles).filter(([code]) => actor.level === "superadmin" || code !== "superadmin").map(([code, name]) => (
-                        <Checkbox key={code} name="codes" value={code} defaultSelected={profile?.codes.includes(code)}
+                        <Checkbox variant="secondary" key={code} name="codes" value={code} defaultSelected={profile?.codes.includes(code)}
                           onChange={checked => {
                             if (code === "pilot") setPilot(checked);
                             if (code === "technician") setTechnician(checked);
                             setError("");
                           }}>
-                          <Checkbox.Content className="min-h-6 gap-2 text-sm font-normal">
+                          <Checkbox.Content className="min-h-6 gap-2.5 text-sm font-normal">
                             <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
                             {name}
                           </Checkbox.Content>
