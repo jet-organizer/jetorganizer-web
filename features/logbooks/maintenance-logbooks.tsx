@@ -1,0 +1,101 @@
+"use client";
+
+import { Button, Chip, Modal } from "@heroui/react";
+import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Eye, FileText, Hash, ListFilter, Plane, Radio, UserRound, Wrench } from "lucide-react";
+import { useState } from "react";
+import { formatRecordDate, RecordTable } from "@/shared/ui/record-table";
+import { discrepancyTotals, matchesStatus, type Discrepancy } from "./maintenance";
+
+const columns = [
+  { id: "folio", label: "Folio", icon: Hash, isRowHeader: true },
+  { id: "registration", label: "Aircraft", icon: Plane },
+  { id: "detail", label: "Discrepancy", icon: FileText, className: "w-[26%]",
+    format: (value: string) => value.length > 100 ? value.slice(0, 100) + "…" : value },
+  { id: "reporter", label: "Reported by", icon: UserRound },
+  { id: "date", label: "Entry date", icon: CalendarDays, format: formatRecordDate },
+  { id: "status", label: "Status", icon: Radio },
+  { id: "due", label: "DMI due", icon: CalendarClock, format: formatRecordDate },
+] as const;
+
+const indicators = [
+  { label: "Open", icon: CircleDot, caption: "Open entries" },
+  { label: "Closed", icon: CircleCheck, caption: "Closed entries" },
+  { label: "MWI", icon: Eye, caption: "Watch items (MWI)" },
+  { label: "DMI", icon: CalendarClock, caption: "Deferred items (DMI)" },
+] as const;
+const statuses = [
+  { label: "All statuses", icon: ListFilter }, ...indicators,
+  { label: "Closed/DMI", icon: CalendarClock }, { label: "Voided", icon: Ban },
+];
+
+function Status({ row }: { row: Discrepancy }) {
+  return <div className="flex flex-wrap items-center justify-end gap-1 md:justify-start">
+    <Chip size="sm" variant="soft" color={row.status === "Closed" && !row.dmi ? "success" : "default"}>
+      {row.status}
+    </Chip>
+    {row.mwi && <Chip size="sm" variant="soft" color="accent">MWI</Chip>}
+    {row.dmi && <Chip size="sm" variant="soft" color="warning">DMI</Chip>}
+  </div>;
+}
+
+export function MaintenanceLogbooks({ rows }: { rows: Discrepancy[] }) {
+  const [selected, setSelected] = useState<string>();
+  const entry = rows.find(row => row.id === selected);
+  const totals = discrepancyTotals(rows);
+  const registrations = [...new Set(rows.map(row => row.registration))].sort();
+  return <>
+    <RecordTable headingId="maintenance-heading" title="Maintenance Logbooks" icon={Wrench}
+      itemName="discrepancy" itemPlural="discrepancies" rows={rows} columns={columns}
+      defaultSort="date" newestFirst isLoading={false} addLabel={null}
+      emptyDescription="No discrepancies are available for the aircraft you can access."
+      summary={
+        <dl className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="All accessible discrepancies before filters">
+          {indicators.map(({ label, caption, icon: Icon }) => (
+            <div key={label} className="rounded-[9px] border border-border px-3.5 py-3">
+              <dt className="flex items-center gap-2 text-xs text-(--home-secondary)">
+                <Icon aria-hidden="true" size={15} className="shrink-0" />{caption}
+              </dt>
+              <dd className="mt-1.5 text-2xl font-medium tabular-nums">{totals[label].toLocaleString("en-US")}</dd>
+            </div>
+          ))}
+        </dl>
+      }
+      secondaryFilter={{ label: "aircraft", options: ["All aircraft", ...registrations].map(label => ({ label, icon: Plane })),
+        getValue: row => row.registration }}
+      statusOptions={statuses} matchesStatus={matchesStatus} renderStatus={row => <Status row={row} />}
+      renderRowActions={row => <Button variant="outline" size="sm" aria-label={`View ${row.folio} for ${row.registration}`}
+        onPress={() => setSelected(row.id)}>View</Button>} />
+
+    {entry && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
+      <Modal.Container>
+        <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
+          <Modal.Header>
+            <Modal.Heading className="wrap-anywhere">{entry.folio} · {entry.registration}</Modal.Heading>
+            <Status row={entry} />
+          </Modal.Header>
+          <Modal.Body className="gap-4 text-sm">
+            <div>
+              <h2 className="mb-1 text-xs text-muted">Discrepancy</h2>
+              <p className="whitespace-pre-wrap wrap-anywhere">{entry.detail}</p>
+            </div>
+            <dl className="grid grid-cols-2 gap-4 border-t border-separator pt-4">
+              {[
+                ["Entry date", formatRecordDate(entry.date)], ["Reported by", entry.reporter],
+                ["Station", entry.station], ["ATA", entry.ata],
+                ["Aircraft type", entry.type], ["Serial number", entry.serial],
+                ["Owner at entry", entry.owner], ["DMI due date", formatRecordDate(entry.due)],
+              ].map(([label, value]) => <div key={label}>
+                <dt className="mb-1 text-xs text-muted">{label}</dt>
+                <dd className="wrap-anywhere">{value || "—"}</dd>
+              </div>)}
+            </dl>
+            {entry.dmi && <p className="rounded-lg border border-border p-3">The deferred item remains open until a signed resolution is recorded.</p>}
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="outline" size="sm" onPress={() => setSelected(undefined)}>Close</Button>
+          </Modal.Footer>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>}
+  </>;
+}

@@ -9,7 +9,7 @@ import { ModuleLoading } from "@/shared/ui/module-loading";
 
 type SectionPageProps = { params: Promise<{ section: string[] }> };
 
-const implementedPaths = new Set([accountsPath, aircraftOwnersPath, aircraftPath, usersPath, "/app/documents", "/app/scheduling", "/app/logbooks/aircraft"]);
+const implementedPaths = new Set([accountsPath, aircraftOwnersPath, aircraftPath, usersPath, "/app/documents", "/app/scheduling", "/app/logbooks/aircraft", "/app/logbooks/maintenance"]);
 const placeholderSections = dashboardSections.filter(({ href }) => !implementedPaths.has(href));
 
 export function generateStaticParams() {

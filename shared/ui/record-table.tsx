@@ -48,12 +48,20 @@ type RecordTableProps<Id extends string, Row extends Record<Id, string> & TableR
   onAdd?: () => void;
   addLabel?: string | null;
   statusOptions?: readonly { label: string; icon: LucideIcon }[];
+  summary?: ReactNode;
+  secondaryFilter?: {
+    label: string;
+    options: readonly { label: string; icon: LucideIcon }[];
+    getValue: (row: Row) => string;
+  };
+  matchesStatus?: (row: Row, status: string) => boolean;
+  renderStatus?: (row: Row) => ReactNode;
   positiveStatus?: string;
   newestFirst?: boolean;
   renderRowActions: (row: Row) => ReactNode;
 };
 
-type TableRecord = { id: string; status: string };
+type TableRecord = { id: string; status: string; searchText?: string };
 
 export function RecordTable<Id extends string, Row extends Record<Id, string> & TableRecord>(
   props: RecordTableProps<Id, Row>,
@@ -94,6 +102,7 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
             </h1>
             {addButton}
           </div>
+          {props.summary}
           <RecordTableContent {...props} />
         </>
       )}
@@ -102,12 +111,14 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
 }
 
 function RecordTableContent<Id extends string, Row extends Record<Id, string> & TableRecord>({
-  headingId, itemName, itemPlural = itemName, rows, columns, defaultSort, newestFirst, renderRowActions, statusOptions = statuses, positiveStatus = "Active",
+  headingId, itemName, itemPlural = itemName, rows, columns, defaultSort, newestFirst, renderRowActions,
+  statusOptions = statuses, positiveStatus = "Active", secondaryFilter, matchesStatus, renderStatus,
 }: RecordTableProps<Id, Row>) {
   const itemTitle = itemPlural.charAt(0).toUpperCase() + itemPlural.slice(1);
   const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All statuses");
+  const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<SortDescriptor>({
     column: defaultSort,
     direction: newestFirst ? "descending" : "ascending",
@@ -118,8 +129,9 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
   const sortColumn = columns.find(({ id }) => id === sort.column) ?? columns[0];
   const query = search.trim().toLocaleLowerCase("en-US");
   const filteredRows = rows
-    .filter((row) => status === "All statuses" || row.status === status)
-    .filter((row) => columns.some(({ id, format }) => {
+    .filter((row) => status === "All statuses" || (matchesStatus ? matchesStatus(row, status) : row.status === status))
+    .filter((row) => !filter || !secondaryFilter || secondaryFilter.getValue(row) === filter)
+    .filter((row) => row.searchText?.toLocaleLowerCase("en-US").includes(query) || columns.some(({ id, format }) => {
       const value = row[id];
       return value.toLocaleLowerCase("en-US").includes(query)
         || format?.(value).toLocaleLowerCase("en-US").includes(query);
@@ -136,6 +148,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
 
   function renderValue(row: Row, column: RecordColumn<Id>) {
     if (column.id === "status") {
+      if (renderStatus) return renderStatus(row);
       return (
         <Chip color={row.status === positiveStatus ? "success" : "default"} size="sm" variant="soft" className="gap-1.5 px-2">
           <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
@@ -154,6 +167,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
   function clearSearchAndFilters() {
     setSearch("");
     setStatus("All statuses");
+    setFilter("");
     setPage(1);
     searchInput.current?.focus();
   }
@@ -163,7 +177,11 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
       <RecordToolbar itemPlural={itemPlural} search={search} inputRef={searchInput}
         onSearch={value => { setSearch(value); setPage(1); }}
         columns={columns} sort={sort} onSort={changeSort}>
-        <RecordFilter label="status" menuLabel={`${itemTitle} status`} placeholder="Filter" options={statusOptions}
+        {secondaryFilter && <RecordFilter label={secondaryFilter.label} menuLabel={secondaryFilter.label}
+          placeholder={secondaryFilter.options[0].label} options={secondaryFilter.options}
+          value={filter || secondaryFilter.options[0].label}
+          onChange={value => { setFilter(value === secondaryFilter.options[0].label ? "" : value); setPage(1); }} />}
+        <RecordFilter label="status" menuLabel={`${itemTitle} status`} placeholder={secondaryFilter ? "Status" : "Filter"} options={statusOptions}
           value={status} onChange={value => { setStatus(value); setPage(1); }} />
       </RecordToolbar>
 
