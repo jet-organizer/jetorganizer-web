@@ -8,6 +8,7 @@ declare
   tech uuid:=gen_random_uuid();
   pilot uuid:=gen_random_uuid();
   admin uuid:=gen_random_uuid();
+  chief uuid:=gen_random_uuid();
   other uuid:=gen_random_uuid();
   outsider uuid:=gen_random_uuid();
   actor uuid;
@@ -30,15 +31,17 @@ declare
   mark jsonb:='[{"x":1,"y":1,"start":true},{"x":32,"y":50},{"x":74,"y":72}]';
   files jsonb:='[{"name":"qa.pdf","mime":"application/pdf","data":"JVBERi0xLjQ="}]';
   wrong text;
+  permissions jsonb:='[{"type":"A&P","operation":"watch"},{"type":"A&P","operation":"resolve_watch"},
+    {"type":"A&P","operation":"corrective"}]';
 begin
   insert into public.accounts(id,account_name) values(tenant,'Signoff tests'),(other,'Other');
   insert into public.aircraft_owners(id,account_id,aircraft_owner_name) values(owner,tenant,'Test owner');
-  insert into auth.users(id,email_confirmed_at) select id,now() from unnest(array[tech,pilot,admin,outsider]) id;
+  insert into auth.users(id,email_confirmed_at) select id,now() from unnest(array[tech,pilot,admin,outsider,chief]) id;
   insert into public.users(id,user_type,account_id,full_name) values
     (tech,'account',tenant,'QA Technician'),(pilot,'account',tenant,'QA Pilot'),
-    (admin,'account',tenant,'QA Admin'),(outsider,'account',other,'Other technician');
+    (admin,'account',tenant,'QA Admin'),(outsider,'account',other,'Other technician'),(chief,'account',tenant,'QA Chief');
   insert into public.user_roles(user_id,role_code) values(tech,'technician'),(pilot,'pilot'),
-    (admin,'admin'),(admin,'technician'),(outsider,'superadmin'),(outsider,'technician');
+    (admin,'admin'),(admin,'technician'),(outsider,'superadmin'),(outsider,'technician'),(chief,'superadmin');
   insert into public.aircraft(id,registration,aircraft_type,aircraft_owner_id,account_id,created_by,
     fuel_unit,fuel_on_board,maintenance_email,maintenance_contract,uses_aircraft_logbook,
     aircraft_logbook_prefix,aircraft_logbook_starting_number,maintenance_logbook_prefix,
@@ -74,10 +77,8 @@ begin
     perform public.sign_maintenance_action(report,original,'watch',today,'Test',license_id,license_rev,true,mark,files);
     raise exception 'No policy';
   exception when insufficient_privilege then null; end;
-  reset role;
-  insert into private.maintenance_signoff_policy(account_id,operation,license_type)
-    values(tenant,'watch','A&P'),(tenant,'resolve_watch','A&P'),(tenant,'corrective','A&P');
-  set local role authenticated;
+  perform set_config('request.jwt.claim.sub',chief::text,true);
+  perform public.save_maintenance_signoff_settings(tenant,0,permissions);
   foreach actor in array array[pilot,admin,outsider] loop
     perform set_config('request.jwt.claim.sub',actor::text,true);
     if public.maintenance_signoff_options(report) is not null or public.maintenance_logbooks(plane) @> '[{"canSignoff":true}]'
@@ -172,6 +173,20 @@ begin
     or log#>>'{actions,2,detail}'<>'Updated watch' or (log#>>'{actions,2,attachments,0,id}')::uuid<>evidence
     then raise exception 'Lost history %',log; end if;
   versions:=array[(public.maintenance_signoff_options(direct)#>>'{versions,0}')::uuid];
+  perform set_config('request.jwt.claim.sub',chief::text,true);
+  perform public.save_maintenance_signoff_settings(tenant,1,permissions-2);
+  perform set_config('request.jwt.claim.sub',tech::text,true);
+  if public.maintenance_signoff_options(direct)->'choices' @> '[{"operation":"corrective"}]'
+    or public.maintenance_corrections(report) is distinct from log or public.maintenance_attachment(evidence) is distinct from files->0
+    then raise exception 'Revocation changed signed work or left a revoked option'; end if;
+  begin
+    perform public.sign_maintenance_action(direct,versions,'corrective',today,'Revoked',license_id,license_rev,true,
+      jsonb_set(mark,'{1,x}','51'),'[]');
+    raise exception 'Stale form ignored revoked permission';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claim.sub',chief::text,true);
+  perform public.save_maintenance_signoff_settings(tenant,2,permissions);
+  perform set_config('request.jwt.claim.sub',tech::text,true);
   perform public.sign_maintenance_action(direct,versions,'corrective',today,'Direct closure',license_id,license_rev,true,
     jsonb_set(mark,'{1,x}','51'),'[]');
   for row_data in select value from jsonb_array_elements(public.maintenance_logbooks(plane)) loop

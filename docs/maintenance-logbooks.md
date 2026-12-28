@@ -65,9 +65,15 @@ The form shows the original discrepancy, folio, aircraft, date, station, ATA and
 
 ### Account policy and rollout
 
-The migration enables no account by default. After the operator confirms its credential and inspection rules, a database administrator can provision individual rows in `private.maintenance_signoff_policy`. Each row pairs an account UUID, one operation from the table above and the exact approved Crew license type. Remove the row to disable the combination. The web client has no direct write access. The synthetic local policy in `scripts/local-test/technician.sql` is only a test fixture.
+Apply `20261228234619_maintenance_signoff_settings.sql` after the signoff migration. Both migrations leave new accounts disabled and preserve existing grants. The card appears in **Settings → Maintenance signoff** when the settings RPC is available. An active Account Superadmin can change the current account's policy. Account Admins can view the policy and history. Other roles alone, JetOrg and Aircraft Owners have no access to the card or its data. A management role alone never authorizes a signature.
 
-Only enable work that the operator permits a single technician to sign. The confirmation records the technician's attestation. The application cannot determine inspection requirements from the narrative or independently verify a license with its issuer. Leave actions requiring an inspector disabled until the second-signature workflow is available. The current version does not manage policy through a settings screen.
+Select **A&P** or **Avionics** independently for each action. These are candidate Crew document types. The operator determines eligibility and inspection requirements. Leave actions requiring an inspector disabled until the second-signature workflow is available. The application cannot verify a license with its issuer or infer inspection requirements from a narrative. Other pre-existing license types remain visible and read-only. The synthetic local policy in `scripts/local-test/technician.sql` is only a test fixture.
+
+Choose **Save changes**, review the exact additions and removals, then **Confirm changes**. An action with no authorized types is unavailable. Changes apply to new Signoff submissions, including open forms. Signed entries, evidence and the independent correction workflow remain unchanged. **View history** shows the most recent changes first, with the editor and UTC time. History starts with the first change through Settings.
+
+The RPC derives the account and permissions from the authenticated user, serializes saves per account and rejects stale revisions. It updates `private.maintenance_signoff_policy` and appends before and after snapshots to `private.maintenance_signoff_history` atomically. Use Settings for subsequent changes so the history and revision stay current. Neither table grants direct client access.
+
+Ardia verified that a local Superadmin could enable Avionics for Watch item, reload, revoke it and see both changes after another reload. Bubble version-test Settings opened the user profile. No equivalent account policy editor was verified there. The web policy is a product decision for JET-12. Run `supabase/tests/maintenance_signoff_settings.sql` and `supabase/tests/maintenance_signoff.sql` on an isolated database to check access, revisions, history, revocation and retained evidence.
 
 ### Persistence and verification
 

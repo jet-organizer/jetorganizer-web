@@ -4,6 +4,7 @@ import { AccountSettings } from "@/features/auth/views/account-settings";
 import { accountsPath, aircraftOwnersPath, aircraftPath, dashboardSections, dashboardSettings, usersPath } from "@/features/dashboard/navigation";
 import { DashboardSectionView } from "@/features/dashboard/views/dashboard-section-view";
 import { AccountBrandingSettings } from "@/features/settings/views/account-branding-settings";
+import { SignoffSettingsCard } from "@/features/settings/views/signoff-settings";
 import { MockModeSettings } from "@/features/settings/views/mock-mode-settings";
 import { ModuleLoading } from "@/shared/ui/module-loading";
 
@@ -31,6 +32,7 @@ async function SectionContent({ params }: SectionPageProps) {
         <>
           <AccountSettings />
           <AccountBrandingSettings />
+          <SignoffSettingsCard />
           <MockModeSettings />
         </>
       ) : undefined}
