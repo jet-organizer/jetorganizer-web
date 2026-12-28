@@ -20,9 +20,19 @@ Tables have RLS enabled and no client grants. Public invoker functions call narr
 
 ## RPC contract
 
-- `technician_assignments(member)` returns the target profile revision and aircraft IDs. Account directory managers replace the set using `technician_assignments(member, expected_revision, planes)`. An empty array clears it. A stale revision fails. Inviting or editing a pilot does not grant technical access. The Users UI still needs a separate picker.
+- `technician_assignments(member)` returns the target profile revision and aircraft IDs. Account directory managers replace the set using `technician_assignments(member, expected_revision, planes)`. An empty array clears it. A stale revision fails. Inviting or editing a pilot does not grant technical access.
 - `report_maintenance(plane_id, request_key, reported_on, station_code, discrepancy, ata_chapter, ata_section)` returns the entry UUID. Generate one request UUID per logical submission and reuse it on network retries. ATA fields are optional two-digit strings. A section requires a chapter. Catalog membership still needs validation. Report dates use the UTC calendar and cannot be in the future.
 - `maintenance_logbooks(plane_id)` lists scoped summaries for one aircraft. Omit the argument to list the visible fleet. Unavailable records return an empty array. Summaries contain the effective discrepancy, ATA fields, snapshot, status, watch and deferral flags, due date and role capabilities. They omit file bytes and pending proposals.
+
+## Technician aircraft in Users
+
+Apply `20261228142609_directory_technician_aircraft.sql` after the maintenance model. The picker appears when `user_directory` returns `canAssignTechnicianAircraft` for an Account directory manager editing or inviting an Account technician. Admins cannot edit Superadmins or read their technical assignments. JetOrg, Aircraft Owner and read-only sessions receive no technical assignments.
+
+The picker uses the account fleet independently of pilot ratings. Search by registration, type or owner. Bulk actions affect only the current matches. A technician may have zero assigned aircraft. Removing the role revokes its assignments and preserves maintenance history.
+
+The directory sends `technicianAircraft` separately from pilot `aircraft`. Omitting the field preserves existing assignments while an explicit empty array revokes them. Edits check the profile revision and commit both sets with the profile and roles. Invitations validate the selection at reservation and again when Auth inserts the user. The trigger uses the stored invitation actor and details.
+
+In Ardia, the existing Bubble test technician's edit page showed the role without a dedicated aircraft picker. The Web picker makes this scope explicit. On localhost, an Account Superadmin assigned and cleared a temporary technician's registration and reopened the profile after each reload. The invitation form was checked without sending email. Run `supabase/tests/directory_technician_aircraft.sql` to verify reservation, Auth insertion, isolation, rollback, stale edits and role removal. Hosted email delivery and Bubble invitation persistence remain unverified.
 
 ## Numbering and history
 
