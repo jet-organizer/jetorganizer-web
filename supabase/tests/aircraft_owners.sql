@@ -16,7 +16,8 @@ declare
     "contact_first_name":"Test","contact_last_name":"Vega","phone_international_number":"+12025550147",
     "billing_same_as_address":true,"city":"Miami","billing_city":"Stale","brand_color":"#123456"}';
 begin
-  insert into auth.users(id) values (manager), (reader), (jetorg), (owner_user);
+  -- Creating an aircraft requires a confirmed Account session.
+  insert into auth.users(id,email_confirmed_at) values (manager,now()), (reader,null), (jetorg,null), (owner_user,null);
   insert into public.accounts(id,account_name) values (tenant,'QA A'), (other,'QA B');
   insert into public.users(id,user_type,account_id) values
     (manager,'account',tenant), (reader,'account',tenant), (jetorg,'jetorg',null);
@@ -80,7 +81,7 @@ begin
   delete from public.users where id=owner_user;
   insert into public.aircraft(created_by,aircraft_type,registration,owner_name,account_id,aircraft_owner_id,fuel_unit,
     maintenance_email,maintenance_contract,uses_aircraft_logbook)
-  values(manager::text,(select aircraft_type from public.aircraft_types limit 1),'N000QA','Sam Vega',tenant,target,
+  values(manager::text,'AT45','N000QA','Sam Vega',tenant,target,
     'LB','qa@example.com','QA',false);
   begin
     update public.aircraft set aircraft_owner_id=other_owner where aircraft_owner_id=target;

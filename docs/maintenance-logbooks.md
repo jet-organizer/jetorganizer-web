@@ -1,0 +1,39 @@
+# Maintenance logbook data model
+
+[Business rules and Bubble evidence · JET-12](https://linear.app/jetorg/issue/JET-12) · [Access decisions · JET-6](https://linear.app/jetorg/issue/JET-6)
+
+Migration `20261228140927_maintenance_logbook_model.sql` adds the database model and three authenticated RPCs. It has no data import, email sender or UI. Apply it after `20261228042237_logbook_print.sql` before connecting a client. A Git merge alone does not apply the hosted migration.
+
+## Relationships
+
+| Private relation | Purpose |
+| --- | --- |
+| `technician_aircraft` | Registration assignments linked to the Technician role. Removing the role or aircraft removes its assignments. Pilot eligibility stays separate. |
+| `maintenance_entries` | One immutable report header per aircraft and folio. The header captures its tenant, aircraft, reporter, date, station, request key and aircraft readings. |
+| `maintenance_actions` | Ordered events on an entry. Kinds are report, watch, defer, corrective, resolve_dmi, release and void. Actor identity and acting role belong to the event. |
+| `maintenance_versions` | Original contents and proposed changes for each action, including signature evidence, reason, review and DMI deadline. |
+| `maintenance_attachments` | Private JPG, PNG or PDF evidence up to 150 KiB per file, linked to the exact version. |
+| `maintenance_deliveries` | Delivery outcomes for repair and tracking messages, keyed by request and linked to a version. |
+| `maintenance_current` | View selecting the latest effective version of each action. Pending and rejected proposals stay out of the projection. |
+
+Tables have RLS enabled and no client grants. Public invoker functions call narrowly granted private functions with a fixed search path. Account membership, roles and assignments come from live database rows. A management role grants fleet access. Pilot and Technician capabilities each require their own registration assignment. Pilot eligibility also requires the current aircraft type rating. Mixed roles can see the union of assigned aircraft. Aircraft Owner, JetOrg and Dispatcher without Pilot do not receive maintenance access through these functions.
+
+## RPC contract
+
+- `technician_assignments(member)` returns the target profile revision and aircraft IDs. Account directory managers replace the set using `technician_assignments(member, expected_revision, planes)`. An empty array clears it. A stale revision fails. Inviting or editing a pilot does not grant technical access. The Users UI still needs a separate picker.
+- `report_maintenance(plane_id, request_key, reported_on, station_code, discrepancy, ata_chapter, ata_section)` returns the entry UUID. Generate one request UUID per logical submission and reuse it on network retries. ATA fields are optional two-digit strings. A section requires a chapter. Catalog membership still needs validation. Report dates use the UTC calendar and cannot be in the future.
+- `maintenance_logbooks(plane_id)` lists scoped summaries for one aircraft. Omit the argument to list the visible fleet. Unavailable records return an empty array. Summaries contain the effective discrepancy, ATA fields, snapshot, status, watch and deferral flags, due date and role capabilities. They omit file bytes and pending proposals.
+
+## Numbering and history
+
+The aircraft row lock serializes report issuance and captures readings before the maintenance counter advances. Identical retries by the same reporter on the same aircraft return the original ID. Conflicting retries fail. A new Web aircraft configured with 81 starts at MNT-00081. Before importing Bubble data, reconcile the last used counter and all prior issued numbers, including voids. Set the next unused serial to at least the highest used number plus one. Neither reporting nor review posts flight hours, landings, engine or APU cycles, fuel or a scheduled maintenance date.
+
+An Open report can have a watch. A corrective action closes the report and ends the watch. A deferral closes the original discrepancy while keeping a separate DMI flag and deadline until resolution. Release is a separate action. Expiration must use the approved operator policy. The schema does not infer a cutoff from the Bubble example.
+
+A proposal references the same action and the next version. Only one proposal per entry can be pending. An independent in-scope manager can decide the unchanged proposal. Rejection requires a reason. A newer action prevents approval against stale context. Signed corrections require new evidence. The database checks stroke structure and signer identity. A trusted signing service must still verify credentials, obtain explicit consent and bind evidence to the exact action content.
+
+## Remaining boundaries and verification
+
+No client can yet append technical actions, submit or decide amendments, issue releases, void entries, upload evidence or send messages. Implement those workflows only after confirming the outstanding licensing, DMI, inspection, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
+
+Run `supabase/tests/maintenance_logbooks.sql` against an isolated migrated PostgreSQL database. It rolls back its test records. The report and assignment checks use authenticated RPCs. Technical events and review checks use private fixtures to exercise database invariants. The separate concurrency check submitted three parallel reports with two request IDs against the local seed. It produced MNT-00081 and MNT-00082 once each and left FLT-00041 unchanged.
