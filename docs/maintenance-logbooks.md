@@ -49,7 +49,28 @@ Apply `20261228201914_maintenance_edit.sql` after the report migration. The list
 
 In Ardia on isolated PostgreSQL 18, an Account Superadmin edited a Pilot's MNT-00081. The form required a reason. After reload the list and detail showed the corrected discrepancy and station. Version 1 still previewed the removed PNG and showed the original reporter and station. Two concurrent saves against a separate report produced one version 2 and one stale rejection. Run `supabase/tests/maintenance_edit.sql` and `supabase/tests/maintenance_logbooks.sql` for permissions, transaction rollback, attachments and action locks.
 
-The earlier Bubble version-test walkthrough in JET-12 verified a persisted edit and locked registration and date. That fixture was already Closed on reinspection. No new Bubble edit or deletion was performed. Web keeps the original readings and deliberately blocks editing after signature. Signed corrections and voiding remain separate work.
+The earlier Bubble version-test walkthrough in JET-12 verified a persisted edit and locked registration and date. That fixture was already Closed on reinspection. No new Bubble edit or deletion was performed. Web keeps the original readings and deliberately blocks editing after signature. The signed correction workflow below is independent of direct edits. Voiding remains separate work.
+
+## Request correction
+
+Apply `20261228203513_maintenance_corrections.sql` after the edit migration. Open **View → Signed actions** on an entry with a signed watch, deferral, corrective action, DMI resolution or release. This workflow corrects the narrative of one existing signed action. It preserves the original report, action order, evidence, category, deadlines, technical fields, folio and counters. It cannot create a signoff, close an entry or grant a release.
+
+1. The original signer chooses **Request correction**, edits the text, gives a reason and signs again. Editing the text or reason clears the pad. Use a pointer or focus the pad and use Space and the arrow keys. **Sign and request** records explicit confirmation. A signed watch follows the same process while the entry is Open.
+2. If the original action had an inspector, the same person signs the frozen proposal under **Inspect correction**. The list shows **Awaiting inspector** until that step is complete.
+3. Under **Pending review**, an independent Account Admin or Superadmin opens **Review correction** to compare the two versions. Approval publishes exactly that proposal. Rejection requires a reason. Neither signer can review. An outdated proposal can still be rejected to unblock a new request.
+4. Expand **Correction history** under the action for the before and after text, reason, actors, decision and UTC times. In-scope readers see approved changes. Only the signers and in-scope managers also see pending and rejected content. The list carries the workflow status separately from Open, Closed, MWI and DMI.
+
+### Signing and authorization
+
+`maintenance_corrections` resolves the signed actions on demand. `request_maintenance_correction`, `inspect_maintenance_correction` and `review_maintenance_correction` lock the entry before checking live scope, revision and action order. They use the authenticated identity and server timestamps. The database binds new evidence to the immutable proposal UUID, including the role, credential snapshot and stroke coordinates. It rejects blank or malformed paths and exact coordinate reuse by that signer. Neither strokes nor credential records are returned by the read API.
+
+The existing signed action identifies the responsible signer and license. Require a current assignment for that role, including a type rating for Pilot, and one matching Crew license valid on the UTC day. The original inspector must still have Technician scope. Where a prior credential snapshot exists, also match its record, type and authority. Approval rechecks both signers and their license revisions. A manager role alone never authorizes signing. Operator authorization for original signoffs, replacement signers and imported credentials still needs verification. Drawing a mark is not external verification of a person's credentials.
+
+### Verification
+
+In Ardia on isolated PostgreSQL 18, a synthetic assigned Technician opened a signed watch, attempted a blank signature, drew a keyboard test mark and requested a correction. The original text remained effective. A different Account Superadmin filtered by Pending review, checked the rejection form, approved the proposal and reopened it after reload. Version 2 retained the folio and Open + MWI. History showed both values and identities. Concurrent submissions yielded one proposal. Concurrent approval and rejection yielded one decision. Both stale attempts returned `40001`.
+
+Run `supabase/tests/maintenance_corrections.sql` for rejection, dual signatures, revocation, stale context, signed deferral and isolation. Original signed actions are private test fixtures until signoff creation ships. Bubble version-test showed the prior Closed fixture. The earlier JET-12 walkthrough exposed direct editing of signed notes there. Web requires an independent decision. No real signatures, Bubble edits, releases or deletions were performed.
 
 ## Discrepancy list
 
@@ -77,10 +98,10 @@ The aircraft row lock serializes report issuance and captures readings before th
 
 An Open report can have a watch. A corrective action closes the report and ends the watch. A deferral closes the original discrepancy while keeping a separate DMI flag and deadline until resolution. Release is a separate action. Expiration must use the approved operator policy. The schema does not infer a cutoff from the Bubble example.
 
-A proposal references the same action and the next version. Only one proposal per entry can be pending. An independent in-scope manager can decide the unchanged proposal. Rejection requires a reason. A newer action prevents approval against stale context. Signed corrections require new evidence. The database checks stroke structure and signer identity. A trusted signing service must still verify credentials, obtain explicit consent and bind evidence to the exact action content.
+A proposal references the same action and the next version. Only one proposal per entry can be pending. An independent in-scope manager can decide the unchanged proposal. Rejection requires a reason. A newer action prevents approval against stale context. Signed corrections require new evidence. The correction workflow checks stroke structure, signer identity and the credential on file. Initial signoff and operator authorization remain separate.
 
 ## Remaining boundaries and verification
 
-No client can yet append technical actions, submit or decide amendments, issue releases, void entries, attach evidence to signed actions or send messages. Implement those workflows only after confirming the outstanding licensing, DMI, inspection, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
+No client can yet append original technical actions, issue releases, void entries, attach evidence to signed actions or send messages. Implement those workflows only after confirming the outstanding licensing, DMI, inspection, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
 
 Run `supabase/tests/maintenance_logbooks.sql` against an isolated migrated PostgreSQL database. It rolls back its test records. The report and assignment checks use authenticated RPCs. Technical events and review checks use private fixtures to exercise database invariants. The separate concurrency check submitted three parallel reports with two request IDs against the local seed. It produced MNT-00081 and MNT-00082 once each and left FLT-00041 unchanged.
