@@ -122,13 +122,13 @@ export function CrewDialog({ members, dialog, close }: Props) {
     <Modal.Backdrop isOpen isDismissable={!pending} onOpenChange={open => { if (!open && !pending) close(); }}>
       <Modal.Container>
         <Modal.Dialog className={`rounded-[13px] border border-border ${deleting ? "sm:max-w-md" : "sm:max-w-xl"}`}>
-          <Modal.Header>
+          <Modal.Header className="gap-1">
             <Modal.Heading>{title}</Modal.Heading>
             {(record || editable.length === 1) && member &&
               <p className="wrap-anywhere text-sm text-muted">{member.name} · {member.organization}</p>}
           </Modal.Header>
-          <Form onSubmit={submit} className="flex min-h-0 flex-col">
-            <Modal.Body className="flex flex-col gap-4">
+          <Form onSubmit={submit} className="modal-form">
+            <Modal.Body className="space-y-4 text-foreground">
               {deleting && record ? (
                 <p className="wrap-anywhere text-sm">Delete <strong>{titleOf(record)}</strong> and all its attachments?
                   This action cannot be undone.</p>

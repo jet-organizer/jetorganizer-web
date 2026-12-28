@@ -81,16 +81,16 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
     {entry && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <Modal.Container>
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
-          <Modal.Header>
+          <Modal.Header className="gap-1">
             <Modal.Heading className="wrap-anywhere">{entry.folio} · {entry.registration}</Modal.Heading>
             <Status row={entry} />
           </Modal.Header>
-          <Modal.Body className="gap-4 text-sm">
+          <Modal.Body className="space-y-4 text-sm text-foreground">
             <div>
               <h2 className="mb-1 text-xs text-muted">Discrepancy</h2>
               <p className="whitespace-pre-wrap wrap-anywhere">{entry.detail}</p>
             </div>
-            <dl className="grid grid-cols-2 gap-4 border-t border-separator pt-4">
+            <dl className="grid grid-cols-1 gap-4 border-t sm:grid-cols-2 border-separator pt-4">
               {[
                 ["Entry date", formatRecordDate(entry.date)], ["Reported by", entry.reporter],
                 ["Station", entry.station], ["ATA", [entry.ata, entry.classification].filter(Boolean).join(" · ")],

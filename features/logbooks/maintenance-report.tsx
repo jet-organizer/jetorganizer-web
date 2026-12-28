@@ -83,12 +83,12 @@ export function MaintenanceReport({ options, close, saved }: {
   return <Modal.Backdrop isOpen isDismissable={!pending} onOpenChange={open => { if (!open && !pending) close(); }}>
     <Modal.Container>
       <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-2xl">
-        <Modal.Header>
+        <Modal.Header className="gap-1">
           <Modal.Heading>Add new entry</Modal.Heading>
-          <p className="text-sm text-muted">Reported by {options.reporter} · The folio is assigned when you submit.</p>
+          <p className="text-sm text-muted">Reported by {options.reporter}</p>
         </Modal.Header>
-        <Form onSubmit={submit} className="flex min-h-0 flex-col">
-          <Modal.Body className="gap-4 text-sm">
+        <Form onSubmit={submit} className="modal-form">
+          <Modal.Body className="space-y-4 text-sm text-foreground">
             <div className="grid min-w-0 gap-3 sm:grid-cols-2">
               <FormSelect label="Aircraft" icon={Plane} isRequired options={options.fleet.map(p => p.id)}
                 optionLabels={Object.fromEntries(options.fleet.map(p => [p.id, p.registration + " · " + p.readings.type]))}
@@ -97,13 +97,11 @@ export function MaintenanceReport({ options, close, saved }: {
               <div className="sm:col-span-2">
                 <FormField key={aircraft} label="Station" name="station" isRequired defaultValue={plane?.station ?? ""}
                   placeholder="Airport or station code" />
-                {plane?.station && <p className="mt-1 text-xs text-muted">Check the suggested station against the actual location.</p>}
               </div>
             </div>
             {plane && <section className="grid gap-2">
-              <h3 className="font-medium">Aircraft readings</h3>
+              <h3 className="font-medium">Current aircraft readings</h3>
               <AircraftReadings readings={plane.readings} />
-              <p className="text-xs text-muted">The latest readings are captured at submission.</p>
             </section>}
             <div className="grid gap-3 border-t border-separator pt-4 sm:grid-cols-2">
               <AtaSelect label="ATA chapter (optional)" items={options.chapters} value={chapter}
@@ -133,9 +131,9 @@ export function MaintenanceReport({ options, close, saved }: {
             {files.map((file, index) => <AttachmentRow key={index} files={files} index={index}
               onToggleRemove={() => { setError(""); setFiles(files.filter((_, i) => i !== index)); }} />)}
           </Modal.Body>
-          {error && <p role="alert" className="px-6 pt-2 text-sm text-danger">{error}</p>}
-          <Modal.Footer className="flex-wrap">
-            <p className="mr-auto text-xs text-muted">Aircraft and date cannot be changed after submission.</p>
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          <Modal.Footer>
+            <p className="mr-auto text-xs text-muted">Aircraft and date are locked after submission.</p>
             <Button type="button" variant="outline" size="sm" isDisabled={pending} onPress={close}>Cancel</Button>
             <Button type="submit" size="sm" isPending={pending} isDisabled={!plane}>Submit</Button>
           </Modal.Footer>

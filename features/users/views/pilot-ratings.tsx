@@ -31,7 +31,7 @@ export function PilotRatings({ catalog, fleet, ratings, change }: Props) {
           </TagGroup.List>
         </TagGroup>
       ) : (
-        <p className="text-sm text-muted">Add at least one type rating to see matching aircraft. Assign registrations separately.</p>
+        <p className="text-sm text-muted">Add a rating to see eligible aircraft.</p>
       )}
     </div>
   );
