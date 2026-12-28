@@ -8,6 +8,7 @@ Migration `20261228140927_maintenance_logbook_model.sql` adds the database model
 
 | Private relation | Purpose |
 | --- | --- |
+| `ata_chapters` and `ata_sections` | Bubble catalog with distinct keys for variants that share a display code. Section keys are scoped to a chapter. |
 | `technician_aircraft` | Registration assignments linked to the Technician role. Removing the role or aircraft removes its assignments. Pilot eligibility stays separate. |
 | `maintenance_entries` | One immutable report header per aircraft and folio. The header captures its tenant, aircraft, reporter, date, station, request key and aircraft readings. |
 | `maintenance_actions` | Ordered events on an entry. Kinds are report, watch, defer, corrective, resolve_dmi, release and void. Actor identity and acting role belong to the event. |
@@ -21,8 +22,20 @@ Tables have RLS enabled and no client grants. Public invoker functions call narr
 ## RPC contract
 
 - `technician_assignments(member)` returns the target profile revision and aircraft IDs. Account directory managers replace the set using `technician_assignments(member, expected_revision, planes)`. An empty array clears it. A stale revision fails. Inviting or editing a pilot does not grant technical access.
-- `report_maintenance(plane_id, request_key, reported_on, station_code, discrepancy, ata_chapter, ata_section)` returns the entry UUID. Generate one request UUID per logical submission and reuse it on network retries. ATA fields are optional two-digit strings. A section requires a chapter. Catalog membership still needs validation. Report dates use the UTC calendar and cannot be in the future.
+- `report_maintenance(plane_id, request_key, reported_on, station_code, discrepancy, ata_chapter, ata_section)` returns the entry UUID. Generate one request UUID per logical submission and reuse it on network retries. ATA fields are optional catalog keys. A section requires a matching chapter. Report dates use the UTC calendar and cannot be in the future.
 - `maintenance_logbooks(plane_id)` lists scoped summaries for one aircraft. Omit the argument to list the visible fleet. Unavailable records return an empty array. Summaries contain the effective discrepancy, ATA fields, snapshot, status, watch and deferral flags, due date and role capabilities. They omit file bytes and pending proposals.
+
+## Add new entry
+
+Apply `20261228151446_maintenance_report.sql` after the maintenance model and directory migrations. It also fixes the original attachment constraint to compare the complete eight-byte PNG signature.
+
+- `maintenance_report_options()` returns the signed-in reporter, eligible aircraft with current readings and the ATA catalog. With no eligible aircraft it returns null and the page hides Add new entry. Active, logbook-enabled aircraft are eligible even with no existing entries or scheduled maintenance. The station defaults to the latest Filled or Amended flight destination, falling back to home base. Confirm or correct it before submitting.
+- `submit_maintenance_report` accepts the same fields as `report_maintenance` plus an array of uploads with name, MIME type and base64 data. It returns the ID and folio. The database derives the reporter and captures readings under the aircraft lock. Attachments, report and number commit together. Reusing a request ID with changed fields or different files fails. The form follows the shared upload limits of 150 KiB per file and 900 KiB per submission.
+- `maintenance_attachment(file_id)` checks current access to the aircraft and the effective report version on every request. The list contains only attachment IDs, names and sizes. The private download route sends no-store responses and returns 404 for unavailable files.
+
+The December 28, 2026 Bubble test menus contain 85 chapter choices and 410 section rows across those choices. Retain leading zeros and three-digit codes including 33-101. The two 72 choices use keys `72-R` and `72-T`. Bubble showed the same combined section list for both. Preserve distinct labels for repeated numbers and collapse only identical choices in the picker. Store both labels and codes with the report. Changing the chapter clears the selected section.
+
+In Ardia, an Account Superadmin created MNT-00081 with ATA 33-101 and a PNG on an isolated local PostgreSQL 18 database, reloaded the list, reopened the entry and previewed the saved image. A rejected upload left the first number available. An anonymous file request returned 404. Bubble form inspection was read-only. No Bubble folio was issued. Editing and voiding are separate audited workflows. Run `supabase/tests/maintenance_report.sql` for catalog, upload, retry, scope and revocation checks.
 
 ## Discrepancy list
 
@@ -30,9 +43,9 @@ Open Flight Ops → Logbooks → Maintenance at `/app/logbooks/maintenance`. The
 
 Open, Closed, MWI and DMI totals reflect the full authorized result before search, filters and pagination. A discrepancy can count toward multiple indicators. Voided reports remain searchable without contributing to the totals. Closed/DMI entries retain the outstanding DMI badge and date. No expiration cutoff is inferred.
 
-The aircraft filter uses the registration at report time. Search includes the full discrepancy, folio, reporter, registration, aircraft type, station, ATA, status and dates. View shows the report with historical aircraft details. The server omits unused readings and role flags. The current RPC returns all authorized summaries, so filtering and pagination run in the browser.
+The aircraft filter uses the registration at report time. Search includes the full discrepancy, folio, reporter, registration, aircraft type, station, ATA, status and dates. View shows the report with historical aircraft details. The detail includes historical readings and authorized attachments. The server omits role flags and file content from the list. The current RPC returns all authorized summaries, so filtering and pagination run in the browser.
 
-Ardia verification used an isolated PostgreSQL 18 cluster with seven synthetic reports on two aircraft. Account Superadmin saw seven. Pilot saw six and only the assigned registration. Aircraft Owner had no link and the direct route returned 404. The review covered pagination, DMI after closure, stable totals, combined filters, reset and ATA search. Bubble's test list was inspected read-only. Export, new reports, signed actions and operator-specific expiration rules are separate work.
+Ardia verification used an isolated PostgreSQL 18 cluster with seven synthetic reports on two aircraft. Account Superadmin saw seven. Pilot saw six and only the assigned registration. Aircraft Owner had no link and the direct route returned 404. The review covered pagination, DMI after closure, stable totals, combined filters, reset and ATA search. Bubble's test list was inspected read-only. Export, signed actions and operator-specific expiration rules are separate work.
 
 ## Technician aircraft in Users
 
@@ -54,6 +67,6 @@ A proposal references the same action and the next version. Only one proposal pe
 
 ## Remaining boundaries and verification
 
-No client can yet append technical actions, submit or decide amendments, issue releases, void entries, upload evidence or send messages. Implement those workflows only after confirming the outstanding licensing, DMI, inspection, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
+No client can yet append technical actions, submit or decide amendments, issue releases, void entries, attach evidence to signed actions or send messages. Implement those workflows only after confirming the outstanding licensing, DMI, inspection, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
 
 Run `supabase/tests/maintenance_logbooks.sql` against an isolated migrated PostgreSQL database. It rolls back its test records. The report and assignment checks use authenticated RPCs. Technical events and review checks use private fixtures to exercise database invariants. The separate concurrency check submitted three parallel reports with two request IDs against the local seed. It produced MNT-00081 and MNT-00082 once each and left FLT-00041 unchanged.

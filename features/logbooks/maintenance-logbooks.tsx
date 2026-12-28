@@ -4,7 +4,9 @@ import { Button, Chip, Modal } from "@heroui/react";
 import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Eye, FileText, Hash, ListFilter, Plane, Radio, UserRound, Wrench } from "lucide-react";
 import { useState } from "react";
 import { formatRecordDate, RecordTable } from "@/shared/ui/record-table";
-import { discrepancyTotals, matchesStatus, type Discrepancy } from "./maintenance";
+import { AttachmentRow } from "@/features/crew/views/attachment-row";
+import { AircraftReadings, MaintenanceReport } from "./maintenance-report";
+import { discrepancyTotals, matchesStatus, type Discrepancy, type ReportOptions } from "./maintenance";
 
 const columns = [
   { id: "folio", label: "Folio", icon: Hash, isRowHeader: true },
@@ -38,15 +40,19 @@ function Status({ row }: { row: Discrepancy }) {
   </div>;
 }
 
-export function MaintenanceLogbooks({ rows }: { rows: Discrepancy[] }) {
+export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; options: ReportOptions | null }) {
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<string>();
   const entry = rows.find(row => row.id === selected);
   const totals = discrepancyTotals(rows);
   const registrations = [...new Set(rows.map(row => row.registration))].sort();
   return <>
+    {notice && <p className="mx-6 mt-4 text-sm text-success" role="status">{notice}</p>}
     <RecordTable headingId="maintenance-heading" title="Maintenance Logbooks" icon={Wrench}
       itemName="discrepancy" itemPlural="discrepancies" rows={rows} columns={columns}
-      defaultSort="date" newestFirst isLoading={false} addLabel={null}
+      defaultSort="date" newestFirst isLoading={false} addLabel="Add new entry"
+      onAdd={options?.fleet.length ? () => { setNotice(""); setCreating(true); } : undefined}
       emptyDescription="No discrepancies are available for the aircraft you can access."
       summary={
         <dl className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="All accessible discrepancies before filters">
@@ -66,6 +72,12 @@ export function MaintenanceLogbooks({ rows }: { rows: Discrepancy[] }) {
       renderRowActions={row => <Button variant="outline" size="sm" aria-label={`View ${row.folio} for ${row.registration}`}
         onPress={() => setSelected(row.id)}>View</Button>} />
 
+    {creating && options && <MaintenanceReport options={options} close={() => setCreating(false)}
+      saved={(id, folio) => {
+        setCreating(false);
+        setNotice(`Entry ${folio} submitted.`);
+        setSelected(id);
+      }} />}
     {entry && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <Modal.Container>
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
@@ -81,7 +93,7 @@ export function MaintenanceLogbooks({ rows }: { rows: Discrepancy[] }) {
             <dl className="grid grid-cols-2 gap-4 border-t border-separator pt-4">
               {[
                 ["Entry date", formatRecordDate(entry.date)], ["Reported by", entry.reporter],
-                ["Station", entry.station], ["ATA", entry.ata],
+                ["Station", entry.station], ["ATA", [entry.ata, entry.classification].filter(Boolean).join(" · ")],
                 ["Aircraft type", entry.type], ["Serial number", entry.serial],
                 ["Owner at entry", entry.owner], ["DMI due date", formatRecordDate(entry.due)],
               ].map(([label, value]) => <div key={label}>
@@ -89,6 +101,14 @@ export function MaintenanceLogbooks({ rows }: { rows: Discrepancy[] }) {
                 <dd className="wrap-anywhere">{value || "—"}</dd>
               </div>)}
             </dl>
+            {entry.readings.engines && <section className="grid gap-2">
+              <h3 className="font-medium">Readings at submission</h3>
+              <AircraftReadings readings={entry.readings} />
+            </section>}
+            {entry.files.length > 0 && <section className="grid gap-2">
+              <h3 className="font-medium">Attachments</h3>
+              {entry.files.map((file, index) => <AttachmentRow key={file.id} files={entry.files} index={index} />)}
+            </section>}
             {entry.dmi && <p className="rounded-lg border border-border p-3">The deferred item remains open until a signed resolution is recorded.</p>}
           </Modal.Body>
           <Modal.Footer>
