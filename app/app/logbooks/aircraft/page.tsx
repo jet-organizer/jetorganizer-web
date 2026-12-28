@@ -12,6 +12,9 @@ async function LogbookContent() {
   if (!session) notFound();
   const { data, error } = await session.client.rpc("aircraft_logbooks_list");
   if (error) return <p role="alert" className="p-6">Unable to load aircraft logbooks. Reload to try again.</p>;
+  if (!Array.isArray(data) || data.some(entry => !entry.status || !("fuel_limit" in entry) || !Array.isArray(entry.history))) {
+    return <p role="alert" className="p-6">Aircraft logbooks are awaiting a database update. Try again after the update.</p>;
+  }
   const names = Object.fromEntries(session.access.crew.map(({ id, name }) => [id, name]));
   return <AircraftLogbooks entries={data} names={names} />;
 }

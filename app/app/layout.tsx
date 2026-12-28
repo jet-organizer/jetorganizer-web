@@ -7,7 +7,7 @@ import { getAircraftSession } from "@/features/aircraft/models/access";
 import { getDirectorySession } from "@/features/users/models/access";
 import { SignOutForm } from "@/features/auth/views/sign-out-form";
 import { getOwnerSession } from "@/features/aircraft-owners/models/owner-access";
-import { getVerifiedClient } from "@/features/auth/models/verified-client";
+import { getVerifiedSession } from "@/features/auth/models/verified-client";
 import { DashboardShell } from "@/features/dashboard/views/dashboard-shell";
 import { getAccountBranding, getAccountLogoUrl } from "@/features/settings/models/account-branding";
 import { getSupabaseConfig, isDashboardPreview } from "@/shared/supabase/config";
@@ -15,12 +15,13 @@ import { getSupabaseConfig, isDashboardPreview } from "@/shared/supabase/config"
 export const metadata: Metadata = { title: "Dashboard | JetOrganizer" };
 
 async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
-  const client = await getVerifiedClient();
+  const session = await getVerifiedSession();
 
-  if (!client) {
+  if (!session) {
     redirect("/auth");
   }
 
+  const { client, profile } = session;
   const [account, owners, directory, aircraft, scheduling] = await Promise.all([
     getAccountBranding(client), getOwnerSession(), getDirectorySession(), getAircraftSession(), getSchedulePage(),
   ]);
@@ -33,6 +34,7 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
   }
   return (
     <DashboardShell
+      testProfile={profile}
       logbooks={scheduling?.mode === "live" ? (scheduling.session.access.isAccount ? "account" : "owner") : "hidden"}
       showScheduling={Boolean(scheduling)}
       showAircraft={Boolean(aircraft)}

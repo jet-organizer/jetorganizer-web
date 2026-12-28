@@ -2,6 +2,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { getVerifiedSession } from "@/features/auth/models/verified-client";
 import { usersPath } from "@/features/dashboard/navigation";
 import { getSupabaseConfig } from "@/shared/supabase/config";
 import { getDirectorySession } from "./access";
@@ -29,6 +30,7 @@ function failure(code?: string) {
 }
 
 async function invite(actorId: string, address: string, details: object) {
+  if ((await getVerifiedSession())?.profile) return "Invitations are disabled in local test mode.";
   const config = getSupabaseConfig();
   const secret = process.env.SUPABASE_SECRET_KEY;
   const base = process.env.APP_URL;

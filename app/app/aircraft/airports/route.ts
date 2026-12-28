@@ -7,9 +7,8 @@ import {
   minimumAirportQueryLength,
   type Airport,
 } from "@/features/aircraft/models/airport";
-import { getVerifiedUserId } from "@/features/auth/models/session";
-import { getSupabaseConfig, isDashboardPreview } from "@/shared/supabase/config";
-import { createSupabaseClient } from "@/shared/supabase/server";
+import { getVerifiedSession } from "@/features/auth/models/verified-client";
+import { isDashboardPreview } from "@/shared/supabase/config";
 
 let previewCatalog: Promise<Airport[]> | undefined;
 
@@ -38,8 +37,8 @@ export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("q")?.trim() ?? "";
   const preview = isDashboardPreview();
   try {
-    const client = getSupabaseConfig() ? await createSupabaseClient() : null;
-    if (!preview && (!client || !(await getVerifiedUserId(client)))) {
+    const client = (await getVerifiedSession())?.client;
+    if (!preview && !client) {
       return Response.json({ error: "Sign in to search airports." }, { status: 401 });
     }
     if (query.length < minimumAirportQueryLength || query.length > maximumAirportQueryLength) {

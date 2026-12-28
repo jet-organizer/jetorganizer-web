@@ -1,17 +1,13 @@
 import { Card } from "@heroui/react";
-import { getVerifiedUserId } from "@/features/auth/models/session";
+import { getVerifiedSession } from "@/features/auth/models/verified-client";
 import { canManageAccountBranding, getAccountBranding, getAccountLogoUrl } from "@/features/settings/models/account-branding";
-import { getSupabaseConfig } from "@/shared/supabase/config";
-import { createSupabaseClient } from "@/shared/supabase/server";
 import { AccountBrandingForm } from "./account-branding-form";
 
 export async function AccountBrandingSettings() {
-  if (!getSupabaseConfig()) return null;
+  const session = await getVerifiedSession();
+  if (!session || session.profile || !await canManageAccountBranding(session.client, session.userId)) return null;
 
-  const client = await createSupabaseClient();
-  const userId = await getVerifiedUserId(client);
-  if (!userId || !await canManageAccountBranding(client, userId)) return null;
-
+  const { client } = session;
   const account = await getAccountBranding(client);
   if (!account) return null;
 

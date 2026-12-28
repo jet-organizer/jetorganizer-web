@@ -2,6 +2,8 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useState, type CSSProperties, type ReactNode } from "react";
+import { TestModeBar } from "@/features/test-mode/test-mode-bar";
+import type { TestProfile } from "@/features/test-mode/profiles";
 import { contrastingText } from "@/shared/ui/contrasting-text";
 import { agentPath } from "@/features/agent/models/conversation";
 import { AgentChatProvider } from "@/features/agent/view-models/agent-chat";
@@ -14,6 +16,7 @@ import "./home.css";
 
 type DashboardShellProps = {
   children: ReactNode;
+  testProfile?: TestProfile | null;
   ownerMenu?: OwnerMenu;
   logbooks?: LogbookMenu;
   showScheduling?: boolean;
@@ -28,7 +31,7 @@ function getAccentStyle(color: string): CSSProperties {
   return { "--accent": color, "--accent-foreground": contrastingText(color) } as CSSProperties;
 }
 
-function DashboardShellContent({ children, brandColor, logoUrl, brandName, ownerMenu = "owners", logbooks = "hidden", showScheduling = true, showAircraft = true, showUsers = true }: DashboardShellProps) {
+function DashboardShellContent({ children, testProfile, brandColor, logoUrl, brandName, ownerMenu = "owners", logbooks = "hidden", showScheduling = true, showAircraft = true, showUsers = true }: DashboardShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const sectionPath = getDashboardSectionPath(pathname);
@@ -51,6 +54,7 @@ function DashboardShellContent({ children, brandColor, logoUrl, brandName, owner
       />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {testProfile && <TestModeBar profile={testProfile} />}
         <main className={isHome ? "flex flex-1 flex-col" : `dashboard-panel min-h-0 flex-1 ${isAgent ? "overflow-hidden" : "overflow-auto"}`}>
           {children}
         </main>

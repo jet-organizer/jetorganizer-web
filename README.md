@@ -20,6 +20,8 @@ This project uses [`next/font`](https://nextjs.org/docs/app/getting-started/font
 
 ## Dashboard access
 
+[Local test mode](docs/local-test-mode.md) lets a designated JetOrg superadmin switch between synthetic roles and try Aircraft Logbooks with persistent, isolated data on localhost.
+
 `/` redirects to `/auth`. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local` using [`.env.example`](.env.example) as a reference. Users sign in with their email and password, land on `/app`, and can sign out from Settings.
 
 Provision the initial JetOrg superadmin with a confirmed Auth identity, matching active profile and role. Use **Accounts → Users → Invite user** for subsequent identities. Enable the email provider and turn off **Allow new users to sign up** in the hosted project's Auth settings to match the local configuration. Account identities live in `auth.users`. Existing Clerk or Bubble users need Supabase accounts before they can sign in. Legacy aircraft without account membership remain private. Before cutover, reconcile their account and aircraft owner with the source records.
@@ -48,9 +50,9 @@ Run `supabase/tests/pilot_aircraft.sql` and `supabase/tests/scheduling.sql` on a
 
 ## Aircraft Logbooks and pilot activity
 
-Open **Flight Ops → Logbooks → Aircraft**. Flights on aircraft with JetOrganizer logbooks enabled appear as pending legs. Choose **Fill logbook**, select the pilot flying at landing and record that pilot’s actual UTC date and day/night counts. PIC and SIC positions alone do not grant credit. Only completed legs contribute to **Users → Pilot activity** and **Scheduling**. Edit or delete a completed leg from Aircraft Logbooks. Removing the logbook restores a pending row if its plan still exists.
+Open **Flight Ops → Logbooks → Aircraft**. Each scheduled leg on a logbook-enabled aircraft starts as Pending. Save a draft without a pilot or review and close with a currently eligible pilot flying and at least one landing. A closure assigns a number, posts aircraft counters and credits the pilot. To correct a closed entry, choose **View → Correct logbook**, explain the change and submit it for review. Only an authorized Admin or Superadmin can approve, reject or void. Closed entries keep their numbers and version history.
 
-Account and Aircraft Owner sessions follow the Scheduling visibility rules. Writes require pilot activity management access and a pilot on the leg’s crew with a current type rating and registration assignment. These are provisional permissions pending further Bubble role checks. The activity-only form covers one pilot per leg. It does not change aircraft or maintenance counters, numbering, fuel or receipts.
+See [JET-11 · Aircraft logbooks](docs/aircraft-logbooks.md) for permissions, posting rules, migration behavior and test coverage.
 
 A manual Account total and completed logbooks cannot coexist for the same account, pilot, aircraft type and UTC day. Review the manual total before replacing it with all corresponding legs. External activity remains additive. Multiple completed legs on one day count independently. A completed row retains the original plan and crew even after a calendar change or deletion. The link uses trip ID, airport pair and occurrence within the trip. Review repeated routes after reordering or removing identical legs.
 
