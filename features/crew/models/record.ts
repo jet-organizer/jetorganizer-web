@@ -22,7 +22,7 @@ export type Member = {
   canManage: boolean;
 };
 
-export type Attachment = { source?: "fuel"; id: string; name: string; size: number };
+export type Attachment = { source?: "fuel" | "maintenance"; id: string; name: string; size: number };
 export type CrewRecord = {
   id: string;
   member: string;
@@ -95,7 +95,7 @@ export function validateUploads(files: File[]) {
     return "Use file names between 1 and 240 characters.";
   }
   if (files.reduce((total, file) => total + file.size, 0) > 900 * 1024) {
-    return "Save up to 900 KB at a time. Edit the record to attach more files.";
+    return "Select up to 900 KB of attachments at a time.";
   }
   return null;
 }
