@@ -4,12 +4,13 @@ import type { DirectoryAircraft } from "../models/directory";
 
 type Props = {
   fleet: DirectoryAircraft[];
-  needsOrganization: boolean;
+  roleName: "Pilot" | "Technician";
+  needsOrganization?: boolean;
   selected: string[];
   change: (ids: string[]) => void;
 };
 
-export function PilotAircraft({ fleet, needsOrganization, selected, change }: Props) {
+export function AircraftAssignments({ roleName, fleet, needsOrganization, selected, change }: Props) {
   const [search, setSearch] = useState("");
   const term = search.trim().toLowerCase();
   const matches = fleet.filter(plane =>
@@ -29,18 +30,21 @@ export function PilotAircraft({ fleet, needsOrganization, selected, change }: Pr
 
   return (
     <fieldset className="grid min-w-0 gap-2 border-t border-separator pt-2">
-      <legend className="pr-2 text-sm font-medium">Pilot aircraft</legend>
+      <legend className="pr-2 text-sm font-medium">{roleName} aircraft</legend>
       {needsOrganization || !fleet.length ? (
         <p className="text-sm text-muted" role="status">
-          {needsOrganization ? "Choose an organization to see its aircraft." : "No aircraft in this fleet match the selected type ratings."}
+          {needsOrganization ? "Choose an organization to see its aircraft." :
+            roleName === "Pilot" ? "No aircraft in this fleet match the selected type ratings." : "No aircraft in this account."}
         </p>
       ) : (
         <>
           <p className="text-sm text-muted">
-            This pilot can be selected for new flights only on assigned aircraft. Saved flights keep their crew.
+            {roleName === "Pilot"
+              ? "This pilot can be selected for new flights only on assigned aircraft. Saved flights keep their crew."
+              : "This technician can perform maintenance actions only on assigned aircraft. Pilot assignments are separate."}
           </p>
           <SearchField variant="secondary" value={search} onChange={setSearch}>
-            <Label className="sr-only">Search aircraft</Label>
+            <Label className="sr-only">Search {roleName.toLowerCase()} aircraft</Label>
             <SearchField.Group className="rounded-field border border-border bg-field shadow-none">
               <SearchField.SearchIcon />
               <SearchField.Input className="min-w-0 flex-1" placeholder="Search by registration, type or owner" />

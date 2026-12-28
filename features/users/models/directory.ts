@@ -20,6 +20,7 @@ export type Profile = Omit<Access, "level"> & {
   codes: string[];
   ratings: string[];
   aircraft: string[];
+  technicianAircraft: string[];
   status: "active" | "inactive";
   pending: boolean;
   revision: string;
@@ -51,6 +52,7 @@ export function ratedAircraft(fleet: DirectoryAircraft[], ratings: string[], ass
 
 export type Directory = {
   rows: Profile[];
+  canAssignTechnicianAircraft: boolean;
   aircraftTypes: string[];
   aircraft: DirectoryAircraft[];
   roles: Record<string, string>;
@@ -62,6 +64,11 @@ export function targetTypes(type: UserType): UserType[] {
   if (type === "jetorg") return ["jetorg", "account"];
   if (type === "account") return ["account", "aircraft_owner"];
   return ["aircraft_owner"];
+}
+
+function validAircraft(ids: string[]) {
+  return new Set(ids.map(id => id.toLowerCase())).size === ids.length &&
+    ids.every(id => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id));
 }
 
 export function readUser(form: FormData, actor: Access, editing: boolean) {
@@ -88,10 +95,13 @@ export function readUser(form: FormData, actor: Access, editing: boolean) {
     ratings.some(code => !/^[A-Z0-9]{2,4}$/.test(code)))) {
     return { error: "Choose distinct aircraft type ratings from the catalog." };
   }
-  if (aircraft.length && (!pilot ||
-    new Set(aircraft).size !== aircraft.length ||
-    aircraft.some(id => !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)))) {
+  if (aircraft.length && (!pilot || !validAircraft(aircraft))) {
     return { error: "Choose valid aircraft for this pilot." };
+  }
+  const technicianAircraft = form.getAll("technicianAircraft").map(String);
+  const technician = actor.type === "account" && type === "account" && codes.includes("technician");
+  if (technicianAircraft.length && (!technician || !validAircraft(technicianAircraft))) {
+    return { error: "Choose valid aircraft for this technician." };
   }
   if (actor.level !== "superadmin" && (actor.level !== "admin" || codes.includes("superadmin"))) return { error: "You cannot assign these roles." };
   if (!editing && (!targetTypes(actor.type).includes(type) || (type !== "jetorg" && !account) || (type === "aircraft_owner" && !owner))) {
@@ -100,6 +110,8 @@ export function readUser(form: FormData, actor: Access, editing: boolean) {
   if (status !== "active" && status !== "inactive") return { error: "Choose a valid status." };
   return { email, details: {
     first, last, phone: phone.number, country: "+" + phone.countryCallingCode, national: phone.nationalNumber,
-    codes, ratings, aircraft, status, ...(editing ? {} : { type, account, owner }),
+    codes, ratings, aircraft, status,
+    ...(technician && (technicianAircraft.length || form.has("editTechnicianAircraft")) ? { technicianAircraft } : {}),
+    ...(editing ? {} : { type, account, owner }),
   } };
 }

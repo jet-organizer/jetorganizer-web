@@ -97,3 +97,23 @@ test("editing cannot transfer an identity or replace its email", () => {
   assert.equal(details.status, "inactive");
   for (const field of ["type", "account", "owner", "email"]) assert.ok(!(field in details));
 });
+
+test("Technician assignments need an Account manager and Account technician, but no ratings", () => {
+  const id = "75b69036-df33-4bea-b01b-fc5d83f5cc04";
+  const fields = { technicianAircraft: id };
+  const roles = ["technician"];
+  assert.deepEqual(parse(account, fields, roles).details.technicianAircraft, [id]);
+  assert.ok(parse(jet, { ...fields, type: "account", account: "A" }, roles).error);
+  assert.ok(parse(account, { ...fields, type: "aircraft_owner", owner: "O" }, roles).error);
+  assert.ok(parse(owner, fields, roles).error);
+  assert.ok(parse(account, fields, ["admin"]).error);
+  for (const invalid of [[id, id.toUpperCase()], ["BAD"], [""]]) {
+    assert.ok(parse(account, { technicianAircraft: invalid }, roles).error);
+  }
+  const draft = { status: "active", ratings: "AT45", aircraft: id };
+  const mixed = ["pilot", "technician"];
+  const clear = parse(account, { ...draft, editTechnicianAircraft: "true" }, mixed, true).details;
+  assert.deepEqual(clear.aircraft, [id]);
+  assert.deepEqual(clear.technicianAircraft, []);
+  assert.ok(!("technicianAircraft" in parse(account, draft, mixed, true).details));
+});

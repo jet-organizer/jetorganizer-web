@@ -5,7 +5,7 @@ import { useState, type SyntheticEvent } from "react";
 import { FormField, FormSelect } from "@/shared/ui/form-fields";
 import { changeUser } from "../models/actions";
 import { pilotFleet, ratedAircraft, readUser, targetTypes, typeLabels, type Access, type Directory, type Profile, type UserType } from "../models/directory";
-import { PilotAircraft } from "./pilot-aircraft";
+import { AircraftAssignments } from "./aircraft-assignments";
 import { PilotRatings } from "./pilot-ratings";
 
 export type DialogState = { operation: "invite"; profile?: never } | { operation: "edit" | "delete"; profile: Profile };
@@ -21,6 +21,8 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
   const [type, setType] = useState<UserType>(profile?.type ?? actor.type);
   const [organization, setOrganization] = useState("");
   const [pilot, setPilot] = useState(profile?.codes.includes("pilot") ?? false);
+  const [technician, setTechnician] = useState(profile?.codes.includes("technician") ?? false);
+  const [technical, setTechnical] = useState<string[]>(profile?.technicianAircraft ?? []);
   const [ratings, setRatings] = useState<string[]>(profile?.ratings ?? []);
   const [assigned, setAssigned] = useState<string[]>(profile?.aircraft ?? []);
   const [pending, setPending] = useState(false);
@@ -39,11 +41,14 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
     || (type === "aircraft_owner" && actor.type === "account" && !Object.keys(directory.owners).length));
   const showRatings = pilot && type !== "jetorg" && !blocked;
 
+  const showTechnician = technician && actor.type === "account" && type === "account" && directory.canAssignTechnicianAircraft;
+
   function changeOrganization(id: string, nextType = type) {
     if (id === organization && type === nextType) return;
     setType(nextType);
     setOrganization(id);
     setAssigned([]);
+    setTechnical([]);
     setError("");
   }
 
@@ -60,6 +65,10 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
       if (pilot && type !== "jetorg") {
         ratings.forEach(code => form.append("ratings", code));
         selected.forEach(id => form.append("aircraft", id));
+      }
+      if (showTechnician) {
+        form.set("editTechnicianAircraft", "true");
+        technical.forEach(id => form.append("technicianAircraft", id));
       }
       const result = readUser(form, actor, editing);
       if (result.error) return setError(result.error);
@@ -128,7 +137,11 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                     <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
                       {Object.entries(directory.roles).filter(([code]) => actor.level === "superadmin" || code !== "superadmin").map(([code, name]) => (
                         <Checkbox key={code} name="codes" value={code} defaultSelected={profile?.codes.includes(code)}
-                          onChange={code === "pilot" ? checked => { setPilot(checked); setError(""); } : undefined}>
+                          onChange={checked => {
+                            if (code === "pilot") setPilot(checked);
+                            if (code === "technician") setTechnician(checked);
+                            setError("");
+                          }}>
                           <Checkbox.Content className="gap-2 text-sm">
                             <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
                             {name}
@@ -149,9 +162,18 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                     </p>
                   )}
                   {showRatings && !!ratings.length && (
-                    <PilotAircraft key={type + organization + ratings.join(",")} fleet={eligible}
+                    <AircraftAssignments roleName="Pilot" key={type + organization + ratings.join(",")} fleet={eligible}
                       needsOrganization={!account || owner === ""} selected={selected}
                       change={ids => setAssigned([...ids, ...removed.map(plane => plane.id)])} />
+                  )}
+                  {showTechnician && (
+                    <AircraftAssignments roleName="Technician" fleet={directory.aircraft.filter(plane => plane.account === account)}
+                      selected={technical} change={setTechnical} />
+                  )}
+                  {!technician && !!profile?.technicianAircraft?.length && (
+                    <p role="status" className="rounded-lg border border-border bg-default/40 p-3 text-sm">
+                      Removing the Technician role clears all technician aircraft assignments. Maintenance history will be preserved.
+                    </p>
                   )}
                 </>
               )}
