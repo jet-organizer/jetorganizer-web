@@ -24,6 +24,16 @@ Tables have RLS enabled and no client grants. Public invoker functions call narr
 - `report_maintenance(plane_id, request_key, reported_on, station_code, discrepancy, ata_chapter, ata_section)` returns the entry UUID. Generate one request UUID per logical submission and reuse it on network retries. ATA fields are optional two-digit strings. A section requires a chapter. Catalog membership still needs validation. Report dates use the UTC calendar and cannot be in the future.
 - `maintenance_logbooks(plane_id)` lists scoped summaries for one aircraft. Omit the argument to list the visible fleet. Unavailable records return an empty array. Summaries contain the effective discrepancy, ATA fields, snapshot, status, watch and deferral flags, due date and role capabilities. They omit file bytes and pending proposals.
 
+## Discrepancy list
+
+Open Flight Ops → Logbooks → Maintenance at `/app/logbooks/maintenance`. The route requires the same active Account session as the Maintenance link. The authenticated `maintenance_logbooks` RPC separately checks the role-specific scope for every row. A user with no visible reports sees an empty state. A missing database function displays an update notice.
+
+Open, Closed, MWI and DMI totals reflect the full authorized result before search, filters and pagination. A discrepancy can count toward multiple indicators. Voided reports remain searchable without contributing to the totals. Closed/DMI entries retain the outstanding DMI badge and date. No expiration cutoff is inferred.
+
+The aircraft filter uses the registration at report time. Search includes the full discrepancy, folio, reporter, registration, aircraft type, station, ATA, status and dates. View shows the report with historical aircraft details. The server omits unused readings and role flags. The current RPC returns all authorized summaries, so filtering and pagination run in the browser.
+
+Ardia verification used an isolated PostgreSQL 18 cluster with seven synthetic reports on two aircraft. Account Superadmin saw seven. Pilot saw six and only the assigned registration. Aircraft Owner had no link and the direct route returned 404. The review covered pagination, DMI after closure, stable totals, combined filters, reset and ATA search. Bubble's test list was inspected read-only. Export, new reports, signed actions and operator-specific expiration rules are separate work.
+
 ## Technician aircraft in Users
 
 Apply `20261228142609_directory_technician_aircraft.sql` after the maintenance model. The picker appears when `user_directory` returns `canAssignTechnicianAircraft` for an Account directory manager editing or inviting an Account technician. Admins cannot edit Superadmins or read their technical assignments. JetOrg, Aircraft Owner and read-only sessions receive no technical assignments.
