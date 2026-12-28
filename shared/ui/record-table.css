@@ -32,10 +32,6 @@
   background: var(--sidebar-background);
 }
 
-.record-table-grid {
-  table-layout: fixed;
-}
-
 .record-table-grid thead th,
 .record-table-grid tbody td {
   padding-inline: 10px;
@@ -77,14 +73,6 @@
 
 .record-list {
   display: none;
-}
-
-[data-dense="true"] .record-table-grid {
-  table-layout: auto;
-}
-
-[data-dense="true"] .record-table-grid thead th:last-child {
-  width: 3.25rem;
 }
 
 @container records (56rem <= width < 75rem) {

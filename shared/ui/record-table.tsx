@@ -206,7 +206,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
                     )}
                   </Table.Column>
                 ))}
-                <Table.Column className="w-20"><span className="sr-only">Actions</span></Table.Column>
+                <Table.Column className="w-px"><span className="sr-only">Actions</span></Table.Column>
               </Table.Header>
               <Table.Body items={visibleRows}>
                 {(row) => (
@@ -216,7 +216,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
                         {renderValue(row, column)}
                       </Table.Cell>
                     ))}
-                    <Table.Cell>{renderRowActions(row)}</Table.Cell>
+                    <Table.Cell className="text-end whitespace-nowrap">{renderRowActions(row)}</Table.Cell>
                   </Table.Row>
                 )}
               </Table.Body>

@@ -22,7 +22,7 @@ export type Member = {
   canManage: boolean;
 };
 
-export type Attachment = { id: string; name: string; size: number };
+export type Attachment = { source?: "fuel"; id: string; name: string; size: number };
 export type CrewRecord = {
   id: string;
   member: string;

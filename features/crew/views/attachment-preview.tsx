@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Modal, Spinner } from "@heroui/react";
-import { ChevronLeft, ChevronRight, Download, FileWarning, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, FileWarning, Printer, ZoomIn, ZoomOut } from "lucide-react";
 import Image from "next/image";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -135,7 +135,37 @@ export function AttachmentPreview({ files, initialIndex = 0, close }: Props) {
   );
 }
 
-function PreviewContent({ file }: { file: Attachment | File }) {
+type GeneratedPdf = { documentUrl: string; name: string };
+
+async function loadPreview(file: Attachment | File | GeneratedPdf, signal: AbortSignal) {
+  if (!("documentUrl" in file)) return loadAttachment(file, signal);
+  const response = await fetch(file.documentUrl, { signal, cache: "no-store", redirect: "error" });
+  if (!response.ok || response.headers.get("Content-Type") !== "application/pdf") throw new Error("Unavailable");
+  return response.blob();
+}
+
+function PrintButton({ pdf }: { pdf: Blob }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const target = frame.current;
+    if (!target) return;
+    const url = URL.createObjectURL(pdf);
+    target.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [pdf]);
+  return <>
+    <iframe ref={frame} title="Printable logbook" aria-hidden tabIndex={-1}
+      className="pointer-events-none absolute size-px opacity-0"
+      onLoad={() => { if (frame.current?.src.startsWith("blob:")) setReady(true); }} />
+    <Button type="button" variant="outline" size="sm" isDisabled={!ready}
+      onPress={() => frame.current?.contentWindow?.print()}>
+      <Printer size={15} aria-hidden />Print
+    </Button>
+  </>;
+}
+
+export function PreviewContent({ file }: { file: Attachment | File | GeneratedPdf }) {
   const [attachment, setAttachment] = useState<Blob>();
   const [preview, setPreview] = useState<Preview>();
   const [failed, setFailed] = useState(false);
@@ -149,7 +179,7 @@ function PreviewContent({ file }: { file: Attachment | File }) {
     let task: PDFDocumentLoadingTask | undefined;
     let src: string | undefined;
     async function open() {
-      const blob = await loadAttachment(file, signal);
+      const blob = await loadPreview(file, signal);
       if (signal.aborted) return;
       setAttachment(blob);
       if (blob.type !== "application/pdf") {
@@ -202,9 +232,11 @@ function PreviewContent({ file }: { file: Attachment | File }) {
           <Button isIconOnly type="button" variant="ghost" size="sm" aria-label="Zoom in"
             isDisabled={!preview || zoom === 300} onPress={() => setZoom(zoom + 25)}><ZoomIn size={17} /></Button>
         </div>}
-        {"id" in file && <Button size="sm" type="button" variant="outline" className="gap-2 rounded-lg sm:ml-auto"
+        {"documentUrl" in file && attachment && <PrintButton pdf={attachment} />}
+        {("id" in file || "documentUrl" in file) && <Button size="sm" type="button"
+          variant={"documentUrl" in file ? "primary" : "outline"} className="gap-2 rounded-lg sm:ml-auto"
           isDisabled={!attachment} onPress={() => attachment && saveAttachment(file.name, attachment)}>
-          <Download size={15} aria-hidden />Download
+          <Download size={15} aria-hidden />{"documentUrl" in file ? "Download PDF" : "Download"}
         </Button>}
       </Modal.Footer>
     </>

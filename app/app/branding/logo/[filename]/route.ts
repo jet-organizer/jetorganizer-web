@@ -1,17 +1,14 @@
-import { getVerifiedUserId } from "@/features/auth/models/session";
+import { getVerifiedSession } from "@/features/auth/models/verified-client";
 import { accountLogoBucket, accountLogoTypes, getAccountBranding } from "@/features/settings/models/account-branding";
-import { getSupabaseConfig } from "@/shared/supabase/config";
-import { createSupabaseClient } from "@/shared/supabase/server";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ filename: string }> }) {
   const { filename } = await params;
   const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
   const notFound = () => new Response(null, { status: 404, headers });
-  if (!getSupabaseConfig()) return notFound();
+  const session = await getVerifiedSession();
+  if (!session || session.profile) return notFound();
 
-  const client = await createSupabaseClient();
-  if (!await getVerifiedUserId(client)) return notFound();
-
+  const { client } = session;
   const account = await getAccountBranding(client);
   if (!account?.logo_path || account.logo_path !== `${account.id}/${filename}`) return notFound();
 

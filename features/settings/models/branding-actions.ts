@@ -1,8 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getVerifiedUserId } from "@/features/auth/models/session";
-import { createSupabaseClient } from "@/shared/supabase/server";
+import { getVerifiedSession } from "@/features/auth/models/verified-client";
 import { accountLogoBucket, canManageAccountBranding, getAccountBranding } from "./account-branding";
 
 type BrandingResult = { success: boolean; message: string } | null;
@@ -14,12 +13,12 @@ const logoExtensions: Readonly<Record<string, string>> = {
 };
 
 export async function saveAccountBranding(_previous: BrandingResult, formData: FormData): Promise<BrandingResult> {
-  const client = await createSupabaseClient();
-  const userId = await getVerifiedUserId(client);
-  if (!userId || !await canManageAccountBranding(client, userId)) {
+  const session = await getVerifiedSession();
+  if (!session || session.profile || !await canManageAccountBranding(session.client, session.userId)) {
     return { success: false, message: "Only account admins can edit branding." };
   }
 
+  const { client } = session;
   const account = await getAccountBranding(client);
   if (!account) {
     return { success: false, message: "Your account is unavailable." };

@@ -50,6 +50,7 @@ export const sampleDocuments: CrewRecord[] = [
 ];
 
 export function attachmentUrl(file: Attachment) {
+  if (file.source === "fuel") return "/app/logbooks/aircraft/receipts/" + file.id;
   const sample = sampleTraining.files.find(item => item.id === file.id);
   return sample ? `/samples/${sample.name}` : `/app/documents/files/${file.id}`;
 }

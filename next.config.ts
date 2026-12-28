@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const devOriginHost = process.env.NEXT_DEV_ORIGIN_HOST;
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: {
+    "/app/logbooks/aircraft/document/*": ["./node_modules/@expo-google-fonts/inter/{400Regular,600SemiBold}/*.ttf"],
+  },
   allowedDevOrigins: devOriginHost ? [devOriginHost] : [],
   redirects() {
     return [

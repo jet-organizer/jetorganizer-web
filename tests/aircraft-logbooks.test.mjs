@@ -1,3 +1,4 @@
+import { convertUplift, fuelFigures, impact, readLogbook, timing, validateClose } from "../features/logbooks/logbooks.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { dashboardNavigation, dashboardLinks, visibleLinks } from "../features/dashboard/navigation.ts";
@@ -14,4 +15,80 @@ test("Logbook submenu, search and chat agree independently of schedule preview",
     const group = visibleLinks(items, "hidden", false, false, true, menu).find(x => x.label === "Logbooks");
     assert.deepEqual(group?.children.map(x => x.href) ?? [], expected);
   }
+});
+
+
+test("Draft values preserve blanks and zeros. Closing requires a pilot, date and landing.", () => {
+  const form = new FormData();
+  for (const key of ["takeoff_day", "takeoff_night", "landing_day", "landing_night"]) form.set(key, "0");
+  form.set("distance", "");
+  form.set("flown", "2026-12-27");
+  const draft = readLogbook(form);
+  assert.equal(draft.distance, undefined);
+  assert.equal(draft.takeoff_day, 0);
+  assert.match(validateClose(draft, draft.flown), /pilot/);
+  const flight = { ...draft, member: "pilot" };
+  assert.match(validateClose(flight, draft.flown), /landing/);
+  flight.landing_night = 1;
+  assert.match(validateClose(flight, "2026-12-26"), /date/);
+  assert.equal(validateClose(flight, draft.flown), undefined);
+  assert.match(validateClose({ ...flight, fuel_on: 100 }, draft.flown), /fuel/);
+});
+
+test("UTC times distinguish airborne and block time across midnight", () => {
+  const flight = { out: "23:50", off: "23:53", on: "00:05", in: "00:08" };
+  assert.deepEqual(timing(flight), { flight_minutes: 12, block_minutes: 18 });
+  assert.equal(timing({ ...flight, on: "00:12" }), null);
+  assert.equal(timing({ ...flight, on: "24:00" }), null);
+  assert.equal(timing({ off: "13:10" }), null);
+});
+
+test("Amendments apply differences, voids undo only the latest credit", () => {
+  const flight = { flight_minutes: 12, landing_day: 2, apu_cycles: 1, apu_minutes: 15,
+    fuel_off: 3670, fuel_on: 2900, uplift: 670 };
+  const revised = { ...flight, landing_day: 3, flight_minutes: 15, fuel_on: 2880 };
+  assert.deepEqual(impact(flight, revised), { minutes: 3, landings: 1, cycles: 0, apu: 0, apuCycles: 0, fuel: -20 });
+  const close = impact(null, flight), change = impact(flight, revised), cancel = impact(revised, null);
+  for (const key of Object.keys(close)) assert.equal(close[key] + change[key] + cancel[key], 0);
+});
+
+test("Uplifts use US gallons as the reference and round only the final amount", () => {
+  assert.equal(convertUplift(100, "GL", "LB"), 670);
+  assert.equal(convertUplift(100, "IMP GL", "LB"), 804.64);
+  assert.equal(convertUplift(100, "LTS", "LB"), 177);
+  assert.equal(convertUplift(100, "GL", "KG"), 303.91);
+  assert.equal(convertUplift(100, "LTS", "GL"), 26.42);
+  assert.equal(convertUplift(0.05, "GL", "LB"), 0.34);
+  assert.equal(convertUplift(13.79, "KG", "KG"), 13.79);
+});
+
+test("Fuel on sets the balance even with a correction. Engine runs are explanatory.", () => {
+  const form = new FormData();
+  const entry = { unit: "LB", fuel_balance: 3010, fuel_limit: 200, version: 0 };
+  const today = "2026-12-28";
+  for (const [key, value] of Object.entries({ flown: today, member: "pilot", landing_day: 1, landing_night: 0,
+    takeoff_day: 1, takeoff_night: 0, uplift_amount: 100, uplift_unit: "GL", fuel_off: 3450, fuel_on: 3000 })) {
+    form.set(key, String(value));
+  }
+  const read = () => readLogbook(form, entry);
+  const check = () => validateClose(read(), today, entry);
+  assert.match(check(), /uplifted/);
+  form.set("uplift_date", today);
+  for (const amount of ["3480", "3681"]) {
+    form.set("fuel_off", amount);
+    assert.equal(check(), undefined);
+  }
+  form.set("fuel_off", "3479");
+  assert.match(check(), /cause/);
+  form.set("fuel_off", "3450");
+  form.set("fuel_cause", "Maintenance Engine Run");
+  form.set("engine_run", "180");
+  assert.equal(check(), undefined);
+  const closed = read();
+  assert.deepEqual(fuelFigures(closed, entry), { fuel_before: 3010, uplift: 670, fuel_correction: 230, fuel_used: 450 });
+  assert.equal(impact(null, closed).fuel, -10);
+  form.set("fuel_on", "2990");
+  assert.equal(impact(closed, read()).fuel, -10);
+  assert.equal(impact(read(), null).fuel, 20);
+  assert.deepEqual(fuelFigures({}, entry), {});
 });
