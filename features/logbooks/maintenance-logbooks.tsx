@@ -1,14 +1,14 @@
 "use client";
 
-import { Button, Chip, Modal } from "@heroui/react";
-import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Eye, FileText, Hash, ListFilter, Plane, Radio, UserRound, Wrench } from "lucide-react";
+import { Button, Chip, Dropdown, Modal } from "@heroui/react";
+import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Ellipsis, Eye, FileText, Hash, ListFilter, Plane, Radio, UserRound, UserRoundPen, Wrench } from "lucide-react";
 import { useState } from "react";
 import { formatRecordDate, RecordTable } from "@/shared/ui/record-table";
 import { AttachmentRow } from "@/features/crew/views/attachment-row";
 import { ReportHistory } from "./report-history";
 import type { CorrectionTask } from "./corrections";
 import { CorrectionDialog, SignedActions } from "./signed-actions";
-import { InspectionHistory, InspectionReview } from "./inspection-review";
+import { InspectionHistory, InspectionReview, ReassignInspector } from "./inspection-review";
 import { MaintenanceSignoff } from "./maintenance-signoff";
 import { AircraftReadings, MaintenanceReport } from "./maintenance-report";
 import { discrepancyTotals, matchesStatus, type Discrepancy, type ReportOptions } from "./maintenance";
@@ -57,6 +57,7 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
   const [task, setTask] = useState<CorrectionTask>();
   const [actionNotice, setActionNotice] = useState("");
   const [review, setReview] = useState<Discrepancy>();
+  const [reassignment, setReassignment] = useState<Discrepancy>();
   const [signoff, setSignoff] = useState<Discrepancy>();
   const entry = rows.find(row => row.id === selected);
   const totals = discrepancyTotals(rows);
@@ -90,6 +91,18 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
           onPress={() => { setNotice(""); setForm(row); }}>Edit</Button>}
         {row.canInspect && <Button size="sm" variant="secondary" aria-label={`Review inspection ${row.folio} for ${row.registration}`}
           onPress={() => { setActionNotice(""); setReview(row); }}>Review inspection</Button>}
+        {row.canReassign && <Dropdown>
+          <Button isIconOnly size="sm" variant="ghost" aria-label={`Inspection actions for ${row.folio}`}>
+            <Ellipsis aria-hidden="true" size={16} />
+          </Button>
+          <Dropdown.Popover placement="bottom end" className="record-actions-popover">
+            <Dropdown.Menu aria-label="Inspection actions">
+              <Dropdown.Item id="reassign" textValue="Reassign inspector" onAction={() => setReassignment(row)}>
+                <UserRoundPen aria-hidden="true" size={14} />Reassign inspector
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>}
         {row.canSignoff && <Button size="sm" variant="secondary" aria-label={`Signoff ${row.folio} for ${row.registration}`}
           onPress={() => { setNotice(""); setSignoff(row); }}>Signoff</Button>}
       </div>} />
@@ -100,6 +113,10 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
         setNotice(`Entry ${folio} ${form === "new" ? "submitted" : "updated"}.`);
         setSelected(id);
       }} />}
+    {reassignment && <ReassignInspector entry={reassignment} close={message => {
+      if (message) { setSelected(reassignment.id); setActionNotice(message); }
+      setReassignment(undefined);
+    }} />}
     {review && <InspectionReview entry={review} close={message => {
       if (message) { setSelected(review.id); setActionNotice(message); }
       setReview(undefined);
@@ -113,7 +130,7 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
       setTask(undefined);
       setActionNotice(message ?? "");
     }} />}
-    {entry && !form && !task && !signoff && !review && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
+    {entry && !form && !task && !signoff && !review && !reassignment && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <Modal.Container>
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
           <Modal.Header className="gap-1">
@@ -155,6 +172,7 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
             {entry.canEdit && options && <Button size="sm" variant={entry.canSignoff ? "secondary" : "primary"}
               onPress={() => { setNotice(""); setForm(entry); }}>Edit entry</Button>}
             {entry.canInspect && <Button size="sm" onPress={() => setReview(entry)}>Review inspection</Button>}
+            {entry.canReassign && <Button size="sm" variant="secondary" onPress={() => setReassignment(entry)}>Reassign inspector</Button>}
             {entry.canSignoff && <Button size="sm" onPress={() => { setNotice(""); setSignoff(entry); }}>Signoff</Button>}
           </Modal.Footer>
         </Modal.Dialog>

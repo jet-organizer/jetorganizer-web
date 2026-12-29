@@ -52,6 +52,9 @@ export type Inspection = {
   decision: "pending" | "approved" | "returned"; decidedAt: string | null; reason: string | null;
   attachments: import("../crew/models/record").Attachment[];
   canReview: boolean;
+  assignmentRevision?: number;
+  replacements?: { id: string; name: string }[] | null;
+  reassignments?: { revision: number; from: string; to: string; actor: string; at: string; reason: string }[];
   licenses: { id: string; revision: string; type: string; number: string; authority: string }[];
 };
 

@@ -26,6 +26,7 @@ type Report = {
   inspection?: "Awaiting inspection" | "Returned" | null;
   hasInspections?: boolean;
   canInspect?: boolean;
+  canReassign?: boolean;
   signed?: boolean;
   correction?: "Awaiting inspector" | "Pending review" | null;
   id: string;
@@ -71,6 +72,7 @@ export function discrepancyRow(report: Report) {
     signed: report.signed === true, correction: report.correction,
     inspection: report.inspection, hasInspections: report.hasInspections === true,
     canInspect: status === "Open" && report.inspection === "Awaiting inspection" && report.canInspect === true,
+    canReassign: status === "Open" && report.inspection === "Awaiting inspection" && !report.correction && report.canReassign === true,
     canSignoff: status === "Open" && report.inspection !== "Awaiting inspection" && report.canSignoff === true && !!report.revision,
     canEdit: status === "Open" && !report.inspection && !report.signed && !report.correction && report.canEdit === true && !!report.revision,
     mwi, dmi, due: dmi ? report.due ?? "" : "",
