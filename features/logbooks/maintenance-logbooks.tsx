@@ -8,6 +8,7 @@ import { AttachmentRow } from "@/features/crew/views/attachment-row";
 import { ReportHistory } from "./report-history";
 import type { CorrectionTask } from "./corrections";
 import { CorrectionDialog, SignedActions } from "./signed-actions";
+import { InspectionHistory, InspectionReview } from "./inspection-review";
 import { MaintenanceSignoff } from "./maintenance-signoff";
 import { AircraftReadings, MaintenanceReport } from "./maintenance-report";
 import { discrepancyTotals, matchesStatus, type Discrepancy, type ReportOptions } from "./maintenance";
@@ -32,6 +33,7 @@ const indicators = [
 const statuses = [
   { label: "All statuses", icon: ListFilter }, ...indicators,
   { label: "Closed/DMI", icon: CalendarClock }, { label: "Voided", icon: Ban },
+  { label: "Awaiting inspection", icon: Eye }, { label: "Returned", icon: FileText },
   { label: "Awaiting inspector", icon: Eye }, { label: "Pending review", icon: FileText },
 ];
 
@@ -42,6 +44,7 @@ function Status({ row }: { row: Discrepancy }) {
     </Chip>
     {row.mwi && <Chip size="sm" variant="soft" color="accent">MWI</Chip>}
     {row.dmi && <Chip size="sm" variant="soft" color="warning">DMI</Chip>}
+    {row.inspection && <Chip size="sm" variant="soft" color="warning">{row.inspection}</Chip>}
     {row.correction && <Chip size="sm" variant="soft" color="warning">{row.correction}</Chip>}
   </div>;
 }
@@ -53,6 +56,7 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
   const [selected, setSelected] = useState<string>();
   const [task, setTask] = useState<CorrectionTask>();
   const [actionNotice, setActionNotice] = useState("");
+  const [review, setReview] = useState<Discrepancy>();
   const [signoff, setSignoff] = useState<Discrepancy>();
   const entry = rows.find(row => row.id === selected);
   const totals = discrepancyTotals(rows);
@@ -84,6 +88,8 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
           onPress={() => { setActionNotice(""); setSelected(row.id); }}>View</Button>
         {options && row.canEdit && <Button variant="ghost" size="sm" aria-label={`Edit entry ${row.folio} for ${row.registration}`}
           onPress={() => { setNotice(""); setForm(row); }}>Edit</Button>}
+        {row.canInspect && <Button size="sm" variant="secondary" aria-label={`Review inspection ${row.folio} for ${row.registration}`}
+          onPress={() => { setActionNotice(""); setReview(row); }}>Review inspection</Button>}
         {row.canSignoff && <Button size="sm" variant="secondary" aria-label={`Signoff ${row.folio} for ${row.registration}`}
           onPress={() => { setNotice(""); setSignoff(row); }}>Signoff</Button>}
       </div>} />
@@ -94,6 +100,10 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
         setNotice(`Entry ${folio} ${form === "new" ? "submitted" : "updated"}.`);
         setSelected(id);
       }} />}
+    {review && <InspectionReview entry={review} close={message => {
+      if (message) { setSelected(review.id); setActionNotice(message); }
+      setReview(undefined);
+    }} />}
     {signoff && <MaintenanceSignoff entry={signoff} close={() => setSignoff(undefined)} saved={message => {
       setSelected(signoff.id);
       setSignoff(undefined);
@@ -103,7 +113,7 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
       setTask(undefined);
       setActionNotice(message ?? "");
     }} />}
-    {entry && !form && !task && !signoff && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
+    {entry && !form && !task && !signoff && !review && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <Modal.Container>
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
           <Modal.Header className="gap-1">
@@ -111,11 +121,12 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
             <Status row={entry} />
           </Modal.Header>
           <Modal.Body className="space-y-4 text-sm text-foreground">
-            {entry.signed && actionNotice && <p role="status" className="text-success">{actionNotice}</p>}
+            {actionNotice && <p role="status" className="text-success">{actionNotice}</p>}
             <div>
               <h2 className="mb-1 text-xs text-muted">Discrepancy</h2>
               <p className="whitespace-pre-wrap wrap-anywhere">{entry.detail}</p>
             </div>
+            {entry.hasInspections && <InspectionHistory key={entry.id + entry.inspection} id={entry.id} />}
             {entry.signed && <SignedActions key={entry.id} id={entry.id} open={setTask} />}
             <dl className="grid grid-cols-1 gap-4 border-t sm:grid-cols-2 border-separator pt-4">
               {[
@@ -143,6 +154,7 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
             <Button variant="outline" size="sm" onPress={() => setSelected(undefined)}>Close</Button>
             {entry.canEdit && options && <Button size="sm" variant={entry.canSignoff ? "secondary" : "primary"}
               onPress={() => { setNotice(""); setForm(entry); }}>Edit entry</Button>}
+            {entry.canInspect && <Button size="sm" onPress={() => setReview(entry)}>Review inspection</Button>}
             {entry.canSignoff && <Button size="sm" onPress={() => { setNotice(""); setSignoff(entry); }}>Signoff</Button>}
           </Modal.Footer>
         </Modal.Dialog>

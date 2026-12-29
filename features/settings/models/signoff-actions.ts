@@ -13,11 +13,11 @@ export async function loadSignoffSettings(before: number | null = null): Promise
   return data;
 }
 
-export async function saveSignoffSettings(account: string, revision: number, selections: Permission[]) {
+export async function saveSignoffSettings(account: string, revision: number, selections: Permission[], extended: boolean) {
   const client = await getVerifiedClient();
   if (!client) return { error: "Sign in again to update permissions." };
   const { data, error } = await client.rpc("save_maintenance_signoff_settings", {
-    expected_account: account, expected_revision: revision, selections,
+    expected_account: account, expected_revision: revision, selections: extended ? { permissions: selections } : selections,
   });
   if (error || !data) {
     if (error?.code === "40001") return { error: "Permissions changed. Reload and review the latest settings." };

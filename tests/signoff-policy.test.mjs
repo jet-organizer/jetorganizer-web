@@ -23,3 +23,13 @@ test("The confirmation and history list exactly the added and removed permission
   ]);
   assert.deepEqual(policyChanges([watch], []), [{ ...watch, enabled: false }]);
 });
+
+test("The same action and license grant different privileges to technicians and inspectors", () => {
+  const inspector = { ...watch, scope: "inspector" };
+  const required = { operation: "watch", scope: "required" };
+  assert.equal(includesPermission([watch], inspector), false);
+  assert.equal(includesPermission([inspector], watch), false);
+  assert.deepEqual(policyChanges([watch, required], [watch, inspector]), [
+    { ...inspector, enabled: true }, { ...required, enabled: false },
+  ]);
+});

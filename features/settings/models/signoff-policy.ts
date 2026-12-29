@@ -1,7 +1,9 @@
 import type { Operation } from "@/features/logbooks/signoff";
 
 export const maintenanceLicenses = ["A&P", "Avionics"];
-export type Permission = { type: string; operation: Operation };
+export type Permission = { operation: Operation } & (
+  { type: string; scope?: "inspector" } | { scope: "required"; type?: never }
+);
 export type PolicyChange = {
   revision: number;
   at: string;
@@ -13,13 +15,14 @@ export type SignoffSettings = {
   account: string;
   name: string;
   editable: boolean;
+  supportsInspections?: boolean;
   revision: number;
   policy: Permission[];
   history: PolicyChange[];
 };
 
 export function includesPermission(policy: Permission[], permission: Permission) {
-  return policy.some(row => row.type === permission.type && row.operation === permission.operation);
+  return policy.some(row => row.scope === permission.scope && row.type === permission.type && row.operation === permission.operation);
 }
 
 export function policyChanges(previous: Permission[], next: Permission[]) {

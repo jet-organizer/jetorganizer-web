@@ -4,7 +4,7 @@ import type { DirectoryAircraft } from "../models/directory";
 
 type Props = {
   fleet: DirectoryAircraft[];
-  roleName: "Pilot" | "Technician";
+  roleName: "Pilot" | "Technician" | "Inspector";
   needsOrganization?: boolean;
   selected: string[];
   change: (ids: string[]) => void;
@@ -34,7 +34,8 @@ export function AircraftAssignments({ roleName, fleet, needsOrganization, select
       {needsOrganization || !fleet.length ? (
         <p className="text-sm text-muted" role="status">
           {needsOrganization ? "Choose an organization to see its aircraft." :
-            roleName === "Pilot" ? "No aircraft match these type ratings." : "No aircraft in this account."}
+            roleName === "Pilot" ? "No aircraft match these type ratings." :
+            roleName === "Inspector" ? "Assign technician aircraft first." : "No aircraft in this account."}
         </p>
       ) : (
         <>

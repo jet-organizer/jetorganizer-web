@@ -28,7 +28,7 @@ test("test mode accepts only loopback hosts and matching forwarded hosts and ori
 });
 
 test("only seeded local profiles can be selected", () => {
-  for (const key of ["admin", "owner", "pilot", "technician", "jetorg"]) assert.ok(isTestProfile(key));
+  for (const key of ["admin", "owner", "pilot", "technician", "inspector", "jetorg"]) assert.ok(isTestProfile(key));
   for (const key of ["live", "constructor", "__proto__", "service_role", undefined, ["pilot"]]) {
     assert.equal(isTestProfile(key), false);
   }

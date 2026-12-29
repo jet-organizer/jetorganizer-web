@@ -50,6 +50,7 @@ export function SignedActions({ id, open }: { id: string; open: (task: Correctio
           <h4 className="font-medium">{action.signoff === "resolve_watch" ? "Watch resolution" : actionNames[action.kind]} · Version {action.version}</h4>
           {action.executionDate && <p className="text-xs text-muted">Executed {formatRecordDate(action.executionDate)}</p>}
           <p className="text-xs text-muted">{action.actor} · {utc(action.signedAt)}</p>
+          {action.inspectedAt && <p className="text-xs text-muted">Inspected by {action.inspectorName} · {utc(action.inspectedAt)}</p>}
         </div>
         <p className="whitespace-pre-wrap">{action.detail}</p>
         {files.map((file, index) => <AttachmentRow key={file.id} files={files} index={index} />)}

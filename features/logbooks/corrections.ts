@@ -16,6 +16,7 @@ export type Proposal = {
 export type SignedAction = {
   id: string; version: number; kind: keyof typeof actionNames; detail: string;
   actor: string; signedAt: string; inspector: boolean; canRequest: boolean; ownAction: boolean;
+  inspectorName?: string; inspectedAt?: string;
   executionDate?: string; signoff?: string; attachments?: Attachment[];
   history: Proposal[];
 };

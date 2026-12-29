@@ -42,7 +42,7 @@ export function FormField({ label, placeholder, min, max, step, ...props }: Form
 
 type FormSelectProps = Pick<
   ComponentProps<typeof Select<object, "single">>,
-  "name" | "defaultValue" | "isRequired" | "value" | "onChange"
+  "name" | "defaultValue" | "isRequired" | "isDisabled" | "value" | "onChange"
 > & {
   label: string;
   icon?: LucideIcon;

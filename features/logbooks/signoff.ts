@@ -8,6 +8,9 @@ export type LicenseChoice = {
 };
 export type SignoffOptions = {
   technician: string;
+  required?: Operation[];
+  inspectors?: { id: string; name: string; operation: Operation }[];
+  returned?: { operation: Operation; detail: string; date: string; reason: string } | null;
   versions: string[];
   earliest: string;
   watches: { id: string; date: string | null; actor: string; detail: string }[];
@@ -32,9 +35,26 @@ export function readSignoff(form: FormData, today: string) {
   }
   if (!detail || detail.length > 12000) return { error: "Enter work details of up to 12,000 characters." };
   if (!value("license") || !value("licenseRevision")) return { error: "Select a current license for this action." };
-  if (value("singleSignature") !== "yes") return { error: "Confirm this work does not require a second signature." };
+  const inspection = value("inspection") === "yes";
+  const inspector = value("inspector");
+  if (inspection && (!inspector || value("singleSignature") === "yes")) return { error: "Choose an inspector for this work." };
+  if (!inspection && value("singleSignature") !== "yes") return { error: "Confirm this work does not require a second signature." };
   return { values: {
     operation, executed_on: date, description: detail, license_id: value("license"),
-    license_revision: value("licenseRevision"), single_signature: true,
+    license_revision: value("licenseRevision"), single_signature: !inspection,
+    ...(inspection ? { inspector_id: inspector } : {}),
   } };
 }
+
+export type Inspection = {
+  id: string; operation: Operation; date: string; detail: string;
+  technician: string; licenseType: string; signedAt: string; inspector: string;
+  decision: "pending" | "approved" | "returned"; decidedAt: string | null; reason: string | null;
+  attachments: import("../crew/models/record").Attachment[];
+  canReview: boolean;
+  licenses: { id: string; revision: string; type: string; number: string; authority: string }[];
+};
+
+export type InspectionDecision =
+  | { approve: true; license: string; revision: string; strokes: import("./corrections").Point[] }
+  | { approve: false; reason: string };

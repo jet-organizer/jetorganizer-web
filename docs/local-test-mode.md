@@ -13,6 +13,7 @@ The profile selector uses a session cookie shared across tabs. Save work before 
 | Account superadmin (default) | Fill, review corrections and void entries in Jet Labs. |
 | Pilot · Alex Morgan | Fill assigned legs and request corrections. Cannot approve or void. |
 | Technician · Casey Lane | Sign eligible single-signature work on TEST-LB-01 with a fictional A&P license. |
+| Inspector · Jordan Reed | Technician on TEST-LB-01 with a fictional A&P license. A Superadmin must enable inspection authority. |
 | Aircraft owner | Miami Aviation aircraft only. The owner superadmin can select the eligible owner pilot, Sam Rivera. |
 | JetOrg superadmin | Synthetic JetOrg identity. No Aircraft Logbooks access. |
 
@@ -24,6 +25,10 @@ Choose **Technician · Casey Lane** in Local test mode. Open **Add new entry** f
 
 The local starter installs this profile, assignment and test policy once on new and existing local clusters. Subsequent starts preserve assignment, license and policy changes. If the original training aircraft was removed or renamed, assign an available training aircraft in Users. Never use real signatures or credentials in test records.
 
+### Testing a second signature
+
+As Account superadmin, edit Jordan Reed in Users. Enable Authorized inspector for TEST-LB-01, then enable A&P for the desired action in Settings under Inspector licenses. Set that action to Always. As Casey Lane, submit a synthetic entry and request inspection from Jordan. Confirm that the entry stays Open. Switch to Jordan Reed to return it with a reason or sign and approve. After a return, Casey can revise the work and sign again. Verify both timestamps after reload. The local starter installs Jordan once and preserves later permission changes.
+
 ## Setup and lifecycle
 
 1. Configure the normal Supabase sign-in variables in `.env.local`. Set the server-only `JET_TEST_USER_ID` to the designated user's Supabase Auth UUID. Keep it out of version control.
@@ -34,7 +39,7 @@ The local starter installs this profile, assignment and test policy once on new 
 
 ## Isolation and limits
 
-The hosted service verifies the signed-in user and their current JetOrg superadmin role on each test request. Development mode, the configured UUID and a loopback host with consistent origin and forwarding headers are required. Only the five predefined local profiles can be selected. Production ignores the setting.
+The hosted service verifies the signed-in user and their current JetOrg superadmin role on each test request. Development mode, the configured UUID and a loopback host with consistent origin and forwarding headers are required. Only the six predefined local profiles can be selected. Production ignores the setting.
 
 Next.js sends database calls over a private Unix socket to PostgREST, which runs the project's RPCs and row-level policies as `authenticated`. The local Auth shim maps a server-selected synthetic identity to `auth.uid()`. Only the local OS user should have access to these sockets. Use synthetic records only. Never apply the bootstrap or seed SQL to a hosted project. No hosted database fallback is used for test operations.
 

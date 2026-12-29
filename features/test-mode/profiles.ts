@@ -2,6 +2,7 @@ export const profiles = {
   admin: "Account superadmin",
   pilot: "Pilot · Alex Morgan",
   technician: "Technician · Casey Lane",
+  inspector: "Inspector · Jordan Reed",
   owner: "Aircraft owner",
   jetorg: "JetOrg superadmin",
 };
