@@ -4,6 +4,8 @@
 
 Migration `20261228140927_maintenance_logbook_model.sql` adds the database model and three authenticated RPCs. It has no data import, email sender or UI. Apply it after `20261228042237_logbook_print.sql` before connecting a client. A Git merge alone does not apply the hosted migration.
 
+For a local check before historical import, see [Maintenance history reconciliation](maintenance-reconciliation.md).
+
 ## Relationships
 
 | Private relation | Purpose |

@@ -1,0 +1,26 @@
+{
+  "asOf": "2026-12-29",
+  "engineCount": 2,
+  "hasApu": true,
+  "sourceAccount": "demo",
+  "targetAccount": "00000000-0000-4000-8000-000000000001",
+  "target": {
+    "sourceId": "plane",
+    "id": "00000000-0000-4000-8000-000000000002",
+    "account_id": "00000000-0000-4000-8000-000000000001",
+    "registration": "TEST-LB-28Q",
+    "maintenance_logbook_prefix": "MNT",
+    "maintenance_logbook_starting_number": 81,
+    "folios": []
+  },
+  "users": [
+    {
+      "sourceId": "demo-user",
+      "account": "demo",
+      "id": "00000000-0000-4000-8000-000000000003",
+      "account_id": "00000000-0000-4000-8000-000000000001"
+    }
+  ],
+  "stations": { "airport": "KOPF" },
+  "files": {}
+}
