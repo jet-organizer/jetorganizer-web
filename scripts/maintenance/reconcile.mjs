@@ -1,5 +1,5 @@
 import { discrepancyTotals } from "../../features/logbooks/maintenance.ts";
-import { creator, day, evidenceReader, id, loadExport, present, text } from "./bubble.mjs";
+import { checkInventory, creator, day, evidenceReader, id, loadExport, present, text } from "./bubble.mjs";
 import { actionTypes, checkPart, classification, history, readings } from "./history.mjs";
 import { numbering } from "./numbering.mjs";
 
@@ -27,9 +27,12 @@ export function reconcile(directory) {
     return byId;
   }
 
-  if (!text(sourceAccount) || !uuid(targetAccount) || !uuid(target.id) || target.account_id !== targetAccount ||
-      plane.account !== sourceAccount || !text(id(plane)) || id(plane) !== target.sourceId ||
-      !text(plane.aircraft_registration) || plane.aircraft_registration !== target.registration) {
+  const sourceOnly = target === null;
+  checkInventory(data, flag);
+  if (!text(sourceAccount) || plane.account !== sourceAccount || !text(id(plane)) ||
+      !text(plane.aircraft_registration) || plane.aircraft_registration !== (sourceOnly ? context.registration : target.registration) ||
+      (!sourceOnly && (!uuid(targetAccount) || !uuid(target.id) || target.account_id !== targetAccount ||
+        id(plane) !== target.sourceId))) {
     throw new Error("Aircraft identity, registration or account mapping does not match.");
   }
   // Fail before emitting a folio or reading any evidence from an unrelated aircraft.
@@ -37,9 +40,10 @@ export function reconcile(directory) {
     throw new Error("Maintenance export includes missing or out-of-scope references.");
   }
   const users = index(context.users, "context.users", user => user.sourceId);
-  index(context.users, "context.users", user => user.id);
+  if (sourceOnly) flag("TARGET_NOT_VERIFIED", "context.target");
+  else index(context.users, "context.users", user => user.id);
   context.users.forEach((user, i) => {
-    if (user.account !== sourceAccount || user.account_id !== targetAccount || !uuid(user.id)) {
+    if (user.account !== sourceAccount || (!sourceOnly && (user.account_id !== targetAccount || !uuid(user.id)))) {
       users.delete(user.sourceId);
       flag("INVALID_USER_MAPPING", `context.users[${i}]`);
     }
@@ -66,6 +70,7 @@ export function reconcile(directory) {
   });
 
   const numbers = numbering(plane, target, maintenance, flag);
+  if (findings.some(f => f.code === "INCOMPLETE_EXPORT")) numbers.candidate = null;
   const entries = maintenance.map((row, i) => {
     const path = `maintenance[${i}]`;
     const problem = (code, field, details) => flag(code, path + "." + field, details);
@@ -93,7 +98,7 @@ export function reconcile(directory) {
     };
   });
   return {
-    mode: "dry-run", result: findings.length ? "review" : "checked",
+    mode: sourceOnly ? "source-only" : "dry-run", result: findings.length ? "review" : "checked",
     totals: discrepancyTotals(entries.filter(e => e.status).map(e => ({
       status: e.status, mwi: e.activeWatch, dmi: e.activeDmi,
     }))),

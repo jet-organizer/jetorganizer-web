@@ -44,13 +44,40 @@ export function loadExport(directory) {
     if (!Array.isArray(rows) || !rows.every(record)) throw new Error(`Expected an array of objects in ${name}.json.`);
     data[name] = rows;
   }
-  if (data.aircraft.length !== 1 || !record(context) || !record(context.target) ||
-      !Array.isArray(context.users) || !context.users.every(record) || !Array.isArray(context.target.folios) ||
+  if (data.aircraft.length !== 1 || !record(context) ||
+      !Array.isArray(context.users) || !context.users.every(record) ||
       !record(context.stations) || !record(context.files) || day(context.asOf) !== context.asOf || !text(context.asOf) ||
       ![1, 2, 3].includes(context.engineCount) || typeof context.hasApu !== "boolean") {
     throw new Error("Check context.json and supply exactly one source aircraft.");
   }
+  if (context.target === null && context.targetAccount === null) {
+    if (!record(context.inventory) || !text(context.registration) || context.users.some(u => "id" in u || "account_id" in u)) {
+      throw new Error("Source-only review needs an inventory, registration and source users only.");
+    }
+  } else if (!record(context.target) || !Array.isArray(context.target.folios)) {
+    throw new Error("Supply a complete target or explicitly select source-only review.");
+  }
   return data;
+}
+
+// Record IDs observed independently in App Data, including confirmed empty tables.
+// Reject unexpected rows before inspecting files or reporting any aircraft data.
+export function checkInventory(data, flag) {
+  const inventory = data.context.inventory;
+  if (inventory === undefined) return;
+  for (const name of tables) {
+    const expected = inventory?.[name];
+    if (!Array.isArray(expected) || !expected.every(text) || new Set(expected).size !== expected.length ||
+        (name === "aircraft" && expected.length !== 1)) {
+      throw new Error(`Check the independent inventory for ${name}.`);
+    }
+    const remaining = new Set(expected);
+    for (const row of data[name]) {
+      if ((present(row._id) && present(row["unique id"]) && row._id !== row["unique id"]) ||
+          !remaining.delete(id(row))) throw new Error(`Unexpected or repeated record in ${name}.json.`);
+    }
+    if (remaining.size) flag("INCOMPLETE_EXPORT", name, { expected: expected.length, actual: data[name].length });
+  }
 }
 
 // The checked-in seed is the source of truth, including duplicate chapter and section codes.

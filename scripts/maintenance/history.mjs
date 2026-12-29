@@ -70,11 +70,15 @@ export function history(row, actions, date, context, users, files, path, flag) {
   for (const field of ["MWI", "DMI", "deferral?", "signoff?", "inspector_required?", "airworthiness_release"]) {
     if (present(row[field]) && typeof row[field] !== "boolean") flag("INVALID_FLAG", path + "." + field);
   }
-  const byType = new Map();
+  const types = new Set();
+  const matched = new Set();
   const sequence = [];
   for (const { type, action, at, field } of actions) {
-    if (byType.has(type) || row[field] !== id(action)) flag("ACTION_LINK_CONFLICT", at);
-    byType.set(type, action);
+    if (types.has(type)) flag("REPEATED_ACTION_TYPE", at);
+    types.add(type);
+    if (!present(row[field])) flag("MISSING_ACTION_BACKLINK", at);
+    else if (row[field] !== id(action)) flag("ACTION_LINK_CONFLICT", at);
+    else matched.add(type);
     const executed = day(action.date);
     if (!executed || executed < date || executed > context.asOf) flag("INVALID_ACTION_DATE", at + ".date");
     if (!text(action.detail) || action.detail.trim().length > 12000) flag("INVALID_ACTION_DETAIL", at);
@@ -85,10 +89,12 @@ export function history(row, actions, date, context, users, files, path, flag) {
     const bytes = type === "deferrals" && action.attachments === undefined ? 0 :
       files.attachments(action.attachments, at + ".attachments");
     if (bytes > 900 * 1024) flag("ATTACHMENTS_TOO_LARGE", at);
-    sequence.push({ type, date: executed, bytes, sourceDate: action.date });
+    sequence.push({ type, path: at, date: executed, bytes, sourceDate: action.date });
   }
   for (const [type, field] of Object.entries(actionTypes)) {
-    if (present(row[field]) && !byType.has(type)) flag("MISSING_ACTION", path + "." + field);
+    if (present(row[field]) && !matched.has(type)) {
+      flag("MISSING_ACTION", path + "." + field);
+    }
   }
   // Preserve workflow order for day-only ties. Compare instants when both timestamps exist.
   sequence.sort((a, b) => {
@@ -97,7 +103,7 @@ export function history(row, actions, date, context, users, files, path, flag) {
     if (a.sourceDate.length === 10 || b.sourceDate.length === 10) return 0;
     return Date.parse(a.sourceDate) - Date.parse(b.sourceDate);
   });
-  const watch = byType.get("watch"), corrective = byType.get("corrective"), deferred = byType.get("deferrals");
+  const watch = types.has("watch"), corrective = types.has("corrective"), deferred = types.has("deferrals");
   if (corrective && sequence.at(-1).type !== "corrective") flag("ACTION_ORDER_CONFLICT", path);
   if (deferred && corrective) flag("REVIEW_DMI_RESOLUTION", path);
   const due = day(row.dmi_expire_date);
@@ -107,16 +113,16 @@ export function history(row, actions, date, context, users, files, path, flag) {
   if ((row.DMI === true || row["deferral?"] || has("Deferral") || dmi) && !deferred) flag("MISSING_DEFERRAL_HISTORY", path);
   if ((row["signoff?"] || has("Signoff")) && !watch && !corrective) flag("MISSING_SIGNOFF_HISTORY", path);
   if (watch && deferred) flag("REVIEW_WATCH_DEFERRAL", path);
-  const activeWatch = !voided && !!watch && !corrective;
+  const activeWatch = !voided && watch && !corrective;
   if (!voided && (closed !== !!(corrective || deferred) || activeWatch !== has("MWI") ||
-      dmi !== (!!deferred && !corrective))) flag("STATUS_HISTORY_CONFLICT", path);
+      dmi !== (deferred && !corrective))) flag("STATUS_HISTORY_CONFLICT", path);
   if (voided && (dmi || has("MWI"))) flag("VOID_WITH_ACTIVE_FLAGS", path);
   if (row.airworthiness_release) flag("REVIEW_RELEASE_EVIDENCE", path);
   files.signature(row.signature, path + ".signature", false);
   files.signature(row.signature_inspector, path + ".signature_inspector", row["inspector_required?"] === true);
   return { status: !validStatus ? null : voided ? "Voided" : closed ? "Closed" : "Open",
     activeWatch, activeDmi: !voided && dmi, dmiDue: due,
-    sequence: sequence.map(({ type, date, bytes }) => ({ type, date, bytes })) };
+    sequence: sequence.map(({ type, path, date, bytes }) => ({ type, path, date, bytes })) };
 }
 
 export const actionTypes = { watch: "mwi_action", deferrals: "dmi_action", corrective: "corrective_action" };

@@ -217,3 +217,100 @@ test("malformed or partial files and unsupported arguments stop before producing
   rmSync(join(dir, "aircraft.json"));
   assert.throws(() => reconcile(dir), /aircraft.json/);
 });
+
+function sourceReview(t) {
+  const sample = fixture(t);
+  sample.change("context", context => {
+    context.registration = context.target.registration;
+    context.targetAccount = null;
+    context.target = null;
+    context.users = context.users.map(({ sourceId, account }) => ({ sourceId, account }));
+    context.inventory = {
+      aircraft: ["plane"], maintenance: ["entry-82", "entry-83"], watch: ["watch-82"],
+      corrective: ["work-82"], deferrals: [], parts: [], chapters: ["lights"], sections: ["cabin"],
+    };
+  });
+  return sample;
+}
+
+test("source-only review verifies original IDs without fabricating Web mappings or a next folio", t => {
+  const { change, dir } = sourceReview(t);
+  change("aircraft", ([plane]) => { plane.engine2_minutes = 52; });
+  change("maintenance", rows => {
+    Object.assign(rows[0], { engine2_min: 52, engine3_hor: 0, engine3_min: 0, engine3_cycles: 0 });
+    delete rows[0].mwi_action;
+    delete rows[0].corrective_action;
+  });
+  change("context", c => c.inventory.watch.push("watch-82-early"));
+  change("watch", rows => {
+    rows[0].date = "2026-12-28T09:57:00-04:00";
+    rows.push({ ...rows[0], _id: "watch-82-early", date: "2026-12-28T09:54:00-04:00" });
+  });
+  change("corrective", rows => { rows[0].date = "2026-12-28T09:57:00-04:00"; });
+  const run = execute(dir);
+  assert.equal(run.status, 1);
+  const report = JSON.parse(run.stdout);
+  assert.equal(report.mode, "source-only");
+  assert.equal(report.result, "review");
+  assert.deepEqual(report.totals, { Open: 1, Closed: 1, MWI: 0, DMI: 0 });
+  assert.deepEqual(report.numbers, {
+    lastBubble: 83, highestSource: 83, highestTarget: null, webNext: null, candidate: null, flightReference: "FLT-00043",
+  });
+  assert.deepEqual(report.entries[0].sequence.map(a => a.path), ["watch[1]", "watch[0]", "corrective[0]"]);
+  assert.deepEqual(codes(report).sort(), [
+    "TARGET_NOT_VERIFIED", "REPEATED_ACTION_TYPE", ...Array(3).fill("MISSING_ACTION_BACKLINK"),
+    ...Array(3).fill("MISSING_SIGNATURE"), "UNEXPECTED_COMPONENT", "UNEXPECTED_COMPONENT",
+  ].sort());
+  assert.doesNotMatch(run.stdout, /watch-82|work-82|demo-user|test-license/);
+});
+
+test("scope errors stop source review before reporting any folios or inspecting files", t => {
+  const { change, check, dir } = sourceReview(t);
+  change("parts", rows => rows.push({ _id: "private-unrelated-id", logbook_maintenance: "entry-82" }));
+  const run = execute(dir);
+  assert.equal(run.status, 2);
+  assert.equal(run.stdout, "");
+  assert.doesNotMatch(run.stderr, /private-unrelated-id/);
+  change("parts", rows => rows.pop());
+  change("maintenance", rows => rows.push(rows[0]));
+  assert.throws(check, /repeated record/);
+  change("maintenance", rows => rows.pop());
+  change("aircraft", rows => { rows[0]["unique id"] = rows[0]._id; rows[0]._id = "different-id"; });
+  assert.throws(check, /Unexpected or repeated record/);
+  change("aircraft", rows => { delete rows[0]._id; });
+  change("context", c => { c.registration = "unrelated"; });
+  assert.throws(check, /identity/);
+  change("context", c => { c.registration = "TEST-LB-28Q"; c.sourceAccount = "other"; });
+  assert.throws(check, /identity/);
+});
+
+test("source review cannot silently replace a partial target or a missing inventory", t => {
+  const { change, check } = sourceReview(t);
+  change("context", c => { delete c.target; });
+  assert.throws(check, /complete target/);
+  change("context", c => { c.target = null; c.users[0].id = "unexpected"; });
+  assert.throws(check, /source users only/);
+  change("context", c => { delete c.users[0].id; delete c.inventory.parts; });
+  assert.throws(check, /inventory for parts/);
+  change("context", c => { c.inventory.parts = []; c.inventory.watch.push("watch-82"); });
+  assert.throws(check, /inventory for watch/);
+  change("context", c => { delete c.inventory; });
+  assert.throws(check, /inventory/);
+});
+
+test("a missing first report or missing action blocks numbering even when the last folio matches", t => {
+  const { change, check } = fixture(t);
+  change("context", c => {
+    c.inventory = {
+      aircraft: ["plane"], maintenance: ["earlier", "entry-82", "entry-83"], watch: ["watch-82", "missing-watch"],
+      corrective: ["work-82"], deferrals: [], parts: [], chapters: ["lights"], sections: ["cabin"],
+    };
+  });
+  const result = check();
+  assert.equal(result.numbers.candidate, null);
+  assert.equal(result.numbers.highestSource, result.numbers.lastBubble);
+  assert.deepEqual(result.findings.filter(f => f.code === "INCOMPLETE_EXPORT"), [
+    { code: "INCOMPLETE_EXPORT", path: "maintenance", expected: 3, actual: 2 },
+    { code: "INCOMPLETE_EXPORT", path: "watch", expected: 2, actual: 1 },
+  ]);
+});
