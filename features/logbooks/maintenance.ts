@@ -64,7 +64,7 @@ export function reportDetails({ ata: codes, attachments }: Pick<Report, "ata" | 
 }
 
 // Forward only the specific capability, never raw roles or file bytes.
-export function discrepancyRow(report: Report, testDate?: string) {
+export function discrepancyRow(report: Report, testDate?: string, repairSent?: boolean) {
   const { id, date, folio, station, reporter, status, detail, snapshot } = report;
   const { registration, type, owner, serial } = snapshot;
   const details = reportDetails(report);
@@ -82,6 +82,8 @@ export function discrepancyRow(report: Report, testDate?: string) {
     signed: report.signed === true, correction: report.correction,
     inspection: report.inspection, hasInspections: report.hasInspections === true,
     released, releaseAuthorized,
+    canRepair: status === "Open" || dmi, hasRepairs: repairSent !== undefined, repairSent: repairSent === true,
+    repairSimulated: !!testDate && repairSent === true,
     releaseWork: releaseAuthorized && status === "Closed" && !mwi && !dmi && report.signed
       ? report.releaseWork ?? null : null,
     canInspect: reviewing && report.canInspect === true,

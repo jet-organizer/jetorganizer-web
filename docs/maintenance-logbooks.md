@@ -188,6 +188,20 @@ The database locks the entry while reserving the request and checking the last r
 
 Apply the migration under [JET-26](https://linear.app/jetorg/issue/JET-26) and verify server-only access to the reservation and outcome RPCs. Set server-only `SUPABASE_SECRET_KEY`, `SENDGRID_API_KEY` and a verified `MAINTENANCE_TRACKING_FROM`. Set `MAINTENANCE_TRACKING_ENABLED=true` only in the intended environment after reviewing the aircraft addresses. Verify with controlled recipients before operational use. Unconfigured delivery stays disabled. Test profiles always use the isolated [local outbox](local-test-mode.md#testing-maintenance-tracking).
 
+## Send for repair
+
+[JET-82](https://linear.app/jetorg/issue/JET-82) adds `20261229060734_maintenance_repair.sql` after the tracking migration. The Bubble [menu](https://bubble.io/page?id=jet-organizer&tab=Design&name=Menu+-+logbooks+maintenance&type=custom) shows **Send for repair** for Open or DMI entries. Its vendor dropdown searches the current account by company name and the technician email starts blank. The [send workflow](https://bubble.io/page?id=jet-organizer&tab=Workflow&name=Menu+-+logbooks+maintenance&type=custom&wf_item=bUAgH0) uses SendGrid with the discrepancy, link and code. The comparison used the editor and prior role walkthroughs. No Bubble email was sent.
+
+Open the row menu or **View → Send for repair**. Account Admins and Superadmins, assigned and type-rated Pilots and assigned Technicians can request repair within their current Maintenance scope. This includes Open with MWI and Closed with an outstanding DMI. Resolved, closed without DMI and voided entries cannot send. Select an account vendor, enter one technician email and review the message before confirming. A repair email has no PDF, private attachments or hidden copy. Tracking email, signed work, aircraft counters and operational status are independent.
+
+The server checks the current publication, vendor and last reviewed attempt under the entry lock. The immutable request and delivery outcome retain the sender, UTC time, revision, company and destination. **Sent for repair** records provider acceptance of the current revision. Local captures show **Repair simulated**. History stays available after closure and after a new revision clears the indicator. Review any unconfirmed result before resending. Only a successful replacement invalidates an earlier accepted link for the same publication.
+
+The public `/repair` page receives the random link token in the URL fragment. Only the code submission goes to the server with that token. The database stores digests and allows five incorrect eight-digit codes per link. Access expires after 72 hours and fails if the publication changes, the sender loses scope, the vendor is no longer in scope or the report becomes ineligible. The link and code travel together in the same email. Anyone who has that email can read the shared fields during the validity window. The page exposes only the registration, folio, report date, station, ATA and discrepancy text. It offers no account access, file retrieval, signing or edits.
+
+### Hosted repair setup
+
+Under [JET-26](https://linear.app/jetorg/issue/JET-26), apply the migration and import the account's vendor names into `private.repair_vendors` with the correct account IDs. This narrow lookup is the only vendor data required until the full vendor directory migrates. Verify the service-role grants and configure the trusted HTTPS `APP_URL`, server-only Supabase secret, SendGrid API key and verified `MAINTENANCE_TRACKING_FROM`. Use the independent `MAINTENANCE_REPAIR_ENABLED` opt-in for a controlled staging test before operational rollout. Verify the fragment survives the recipient's email client and that the old link fails on resend. No external technician writes are included.
+
 ## Discrepancy list
 
 Open Flight Ops → Logbooks → Maintenance at `/app/logbooks/maintenance`. The route requires the same active Account session as the Maintenance link. The authenticated `maintenance_logbooks` RPC separately checks the role-specific scope for every row. A user with no visible reports sees an empty state. A missing database function displays an update notice.
@@ -218,6 +232,6 @@ A proposal references the same action and the next version. Only one proposal pe
 
 ## Remaining boundaries and verification
 
-Hosted clients cannot yet initiate deferrals, issue releases, void entries, record parts or tools or send repair requests. Implement those workflows only after confirming the outstanding licensing, DMI, release, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
+Hosted clients cannot yet initiate deferrals, issue releases, void entries or record parts or tools. Implement those workflows only after confirming the outstanding licensing, DMI, release and void policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
 
 Run `supabase/tests/maintenance_logbooks.sql` against an isolated migrated PostgreSQL database. It rolls back its test records. The report and assignment checks use authenticated RPCs. Technical events and review checks use private fixtures to exercise database invariants. The separate concurrency check submitted three parallel reports with two request IDs against the local seed. It produced MNT-00081 and MNT-00082 once each and left FLT-00041 unchanged.

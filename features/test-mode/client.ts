@@ -20,14 +20,14 @@ const actors: Record<TestProfile, string> = {
 const socketPath = join(homedir(), ".local/share/jetorganizer-web/rest.sock");
 
 // Only forward PostgREST requests. Never send hosted keys or cookies to the test cluster.
-function localFetch(actor: string): typeof fetch {
+function localFetch(actor?: string): typeof fetch {
   return async (input, init) => {
     const source = new Request(input, init);
     const url = new URL(source.url);
     if (url.origin !== "http://localhost" || !url.pathname.startsWith("/rest/v1/")) {
       return Response.json({ message: "Unavailable in local test mode." }, { status: 501 });
     }
-    const headers: Record<string, string> = { "x-local-actor": actor };
+    const headers: Record<string, string> = actor ? { "x-local-actor": actor } : {};
     for (const name of ["accept", "accept-profile", "content-profile", "content-type", "prefer", "range", "range-unit"]) {
       const value = source.headers.get(name);
       if (value) headers[name] = value;
@@ -51,11 +51,14 @@ function localFetch(actor: string): typeof fetch {
   };
 }
 
-export function createTestSession(profile: TestProfile) {
-  const userId = actors[profile];
-  const client = createClient("http://localhost", "local-test", {
+export function localClient(userId?: string) {
+  return createClient("http://localhost", "local-test", {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     global: { fetch: localFetch(userId) },
   });
-  return { client, userId, profile };
+}
+
+export function createTestSession(profile: TestProfile) {
+  const userId = actors[profile];
+  return { client: localClient(userId), userId, profile };
 }

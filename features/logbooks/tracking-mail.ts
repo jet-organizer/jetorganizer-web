@@ -34,7 +34,7 @@ export function trackingMessage(book: MaintenanceDocument, pdf: Buffer, from: st
 }
 
 // A 202 means accepted for processing. Never retry an ambiguous network outcome automatically.
-export async function submitTracking(message: ReturnType<typeof trackingMessage>, apiKey: string, send = fetch): Promise<TrackingOutcome> {
+export async function submitTracking(message: Pick<ReturnType<typeof trackingMessage>, "personalizations" | "from" | "subject" | "content">, apiKey: string, send = fetch): Promise<TrackingOutcome> {
   try {
     const response = await send("https://api.sendgrid.com/v3/mail/send", {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(15000),

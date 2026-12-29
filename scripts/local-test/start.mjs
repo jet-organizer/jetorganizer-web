@@ -91,6 +91,11 @@ if (!applied.has("local_pilot_license")) {
 if (!applied.has("local_release_authority")) {
   commands.push(read("scripts/local-test/release.sql"), "insert into auth.local_migrations values ('local_release_authority');");
 }
+if (!applied.has("local_repair_vendor")) {
+  commands.push(`insert into private.repair_vendors(account_id,company)
+    select account_id,'Test Airframe Services' from public.users where id='00000000-0000-4000-8000-000000000001';
+    insert into auth.local_migrations values ('local_repair_vendor');`);
+}
 if (commands.length) sql([...commands, "notify pgrst, 'reload schema';"].join("\n"));
 
 function ready() {
