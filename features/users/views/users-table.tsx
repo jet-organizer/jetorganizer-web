@@ -60,14 +60,14 @@ export function UsersTable({ actor, directory, crewIds = [] }: { actor?: Access;
           const readOnly = !manager || (!superadmin && profile.codes.includes("superadmin"));
           const crew = crewIds.includes(profile.id);
           if (readOnly && !crew) return null;
-          return <div className="flex justify-end">
+          return (
             <RecordTableActions name={name} readOnly={readOnly}
               onActivity={profile.account && profile.codes.includes("pilot") ? () => setActivity(profile) : undefined}
               onDocuments={crew ? () => router.push("/app/documents?user=" + profile.id) : undefined}
               onEdit={() => open({ operation: "edit", profile })}
               onDelete={superadmin && profile.id !== actor?.id ? () => open({ operation: "delete", profile }) : undefined}
             />
-          </div>;
+          );
         }}
       />
       {activity && manager && directory && (

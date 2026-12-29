@@ -40,7 +40,7 @@ In Ardia, an Account Superadmin created MNT-00081 with ATA 33-101 and a PNG on a
 
 ## Edit entry
 
-Apply `20261228201914_maintenance_edit.sql` after the report migration. The list supplies an edit capability and a revision UUID. Open **Edit** in a row or **Edit entry** in the detail to correct the station, ATA classification, discrepancy or private attachments. Supply a reason of up to 2,000 characters. Aircraft, folio, date, original reporter and captured readings stay fixed.
+Apply `20261228201914_maintenance_edit.sql` after the report migration. The list supplies an edit capability and a revision UUID. Choose **More actions → Edit entry** in a row or **Edit entry** in the detail to correct the station, ATA classification, discrepancy or private attachments. Supply a reason of up to 2,000 characters. Aircraft, folio, date, original reporter and captured readings stay fixed.
 
 - An active Account Admin or Superadmin may edit a report in scope. A reporter needs current aircraft access through an assigned Technician registration or an assigned Pilot registration with a valid type rating. A different crew member with read access cannot edit another reporter's entry.
 - Direct edits require an Open report before the first signature. A signed MWI blocks editing even while Open. Pending review, deferral, closure, release and void also block it. Changes to signed records require a separate correction workflow.
@@ -214,6 +214,8 @@ The public `/repair` page receives the random link token in the URL fragment. On
 Under [JET-26](https://linear.app/jetorg/issue/JET-26), apply the migration and import the account's vendor names into `private.repair_vendors` with the correct account IDs. This narrow lookup is the only vendor data required until the full vendor directory migrates. Verify the service-role grants and configure the trusted HTTPS `APP_URL`, server-only Supabase secret, SendGrid API key and verified `MAINTENANCE_TRACKING_FROM`. Use the independent `MAINTENANCE_REPAIR_ENABLED` opt-in for a controlled staging test before operational rollout. Verify the fragment survives the recipient's email client and that the old link fails on resend. No external technician writes are included.
 
 ## Discrepancy list
+
+The table and mobile cards keep **View** and **Print Logbook** together. **More actions** contains the available edit, inspection, deferral, signoff, DMI resolution and repair actions. It only appears when at least one of those actions is available. The detail dialog keeps its direct actions.
 
 Open Flight Ops → Logbooks → Maintenance at `/app/logbooks/maintenance`. The route requires the same active Account session as the Maintenance link. The authenticated `maintenance_logbooks` RPC separately checks the role-specific scope for every row. A user with no visible reports sees an empty state. A missing database function displays an update notice.
 

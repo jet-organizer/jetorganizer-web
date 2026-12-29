@@ -21,7 +21,7 @@ const columns = [
 function AircraftActions({ aircraft, onDelete }: { aircraft: Aircraft; onDelete?: () => void }) {
   const router = useRouter();
   return (
-    <div className="flex items-center justify-end gap-1">
+    <>
       {!aircraft.hasScheduledMaintenance && (
         <Tooltip delay={250} closeDelay={100}>
           <Button
@@ -43,7 +43,7 @@ function AircraftActions({ aircraft, onDelete }: { aircraft: Aircraft; onDelete?
       )}
       {onDelete && <RecordTableActions name={aircraft.registration}
         onEdit={() => router.push(`${aircraftPath}/${aircraft.id}/edit`)} onDelete={onDelete} />}
-    </div>
+    </>
   );
 }
 

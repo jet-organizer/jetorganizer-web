@@ -56,7 +56,7 @@ export function OwnersTable({ rows, canManage, hasAccounts, unavailable }: Direc
           : "Your aircraft owners will appear here with their accounts and contact details."}
         onAdd={editable ? () => router.push(`${aircraftOwnersPath}/new`) : undefined}
         renderRowActions={(owner) => (
-          <div className="flex justify-end">
+          <>
             {!editable && (
               <Button isIconOnly size="sm" variant="ghost" aria-label={`View ${owner.name}`} onPress={() => setViewed(owner)}>
                 <Eye size={16} aria-hidden="true" />
@@ -67,7 +67,7 @@ export function OwnersTable({ rows, canManage, hasAccounts, unavailable }: Direc
               onEdit={() => router.push(`${aircraftOwnersPath}/${owner.id}/edit`)}
               onDelete={() => setTarget(owner)}
             />}
-          </div>
+          </>
         )}
       />
       {viewed && <OwnerSummary owner={viewed} close={() => setViewed(null)} />}
