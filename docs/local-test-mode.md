@@ -56,6 +56,14 @@ For a resolved DMI, compare the deferral revision and its MEL and expiration dat
 
 Run `supabase/tests/maintenance_print.sql` for original and amended reports, correction decisions, voids and revoked access. Run `node --test tests/maintenance-print.test.mjs` to check US Letter dimensions, long notes, page identity and signature details.
 
+### Testing maintenance tracking
+
+Open **Print Logbook** on a synthetic TEST-LB-01 entry as Account superadmin or its assigned Technician. Choose **Send to maintenance tracking** and check the recipient, optional CC, subject and filename. Cancel and confirm there is no new history. Choose **Simulate send**, reload and reopen. Check the UTC time, actor, recipients, revision and **Saved locally** outcome. **Simulate resend** records a separate attempt. Check that the Pilot profile and historical copies have no send button.
+
+Test mode writes the SendGrid request body and base64 PDF to `~/.local/share/jetorganizer-web/tracking-outbox/<request-id>.json` with owner-only permissions. No network mail request is made. Keep these files out of Git and use synthetic data. The December 29 Ardia run verified both simulated attachments for MNT-00084 against the downloaded revision 3 byte for byte.
+
+Run `node --test tests/maintenance-tracking.test.mjs` for the message and simulated provider responses. Run `supabase/tests/maintenance_tracking.sql` on an isolated database with and without the local marker to verify role restrictions, retries, audit history, stale confirmations and unchanged logbook data.
+
 ## Setup and lifecycle
 
 1. Configure the normal Supabase sign-in variables in `.env.local`. Set the server-only `JET_TEST_USER_ID` to the designated user's Supabase Auth UUID. Keep it out of version control.
