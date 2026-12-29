@@ -28,7 +28,7 @@ Use the [HeroUI v3 Checkbox](https://heroui.com/en/docs/react/components/checkbo
 
 [Local test mode](docs/local-test-mode.md) lets a designated JetOrg superadmin switch between synthetic roles and try Aircraft Logbooks with persistent, isolated data on localhost.
 
-`/` redirects to `/auth`. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local` using [`.env.example`](.env.example) as a reference. Users sign in with their email and password, land on `/app`, and can sign out from Settings.
+`/` redirects to `/auth`. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local` using [`.env.example`](.env.example) as a reference. Users sign in with their email and password and land on `/app`. Select the logo at the top of the sidebar to open **Settings** or **Log out**. Sign-out also remains available in Settings.
 
 Provision the initial JetOrg superadmin with a confirmed Auth identity, matching active profile and role. Use **Accounts → Users → Invite user** for subsequent identities. Enable the email provider and turn off **Allow new users to sign up** in the hosted project's Auth settings to match the local configuration. Account identities live in `auth.users`. Existing Clerk or Bubble users need Supabase accounts before they can sign in. Legacy aircraft without account membership remain private. Before cutover, reconcile their account and aircraft owner with the source records.
 

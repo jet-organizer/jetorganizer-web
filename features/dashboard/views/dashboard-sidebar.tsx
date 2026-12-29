@@ -6,8 +6,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { dashboardNavigation, getDashboardSectionPath, visibleLinks, type LogbookMenu, type OwnerMenu } from "@/features/dashboard/navigation";
-import { AccountBrand } from "@/features/settings/views/account-brand";
 import { DashboardSearch } from "./dashboard-search";
+import { SidebarAccountMenu } from "./sidebar-account-menu";
 import { SidebarChats } from "./sidebar-chats";
 import { SidebarSubmenu } from "./sidebar-submenu";
 import { SidebarTooltip } from "./sidebar-tooltip";
@@ -48,10 +48,8 @@ export function DashboardSidebar({
       }}
       className={`group/sidebar max-h-dvh shrink-0 overflow-y-auto bg-(--sidebar-background) px-3 py-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:self-start md:overflow-hidden md:px-2.5 md:pt-4 md:pb-9 md:whitespace-nowrap motion-safe:md:transition-[width] motion-safe:md:duration-[220ms] motion-safe:md:ease-in-out ${collapsed ? "md:w-16" : "md:w-[244px]"}`}
     >
-      <div className="relative flex items-center justify-between md:mb-2.5 md:shrink-0 md:justify-end md:pe-1.5">
-        <div className={`${sidebarLabelClass} md:pointer-events-none md:absolute md:left-1.5 ${showHeaderSearch ? "max-w-[calc(100%-76px)] overflow-hidden [&_img]:max-w-full" : ""}`}>
-          <AccountBrand logoUrl={logoUrl} name={brandName} />
-        </div>
+      <div className="flex items-center justify-between md:mb-2.5 md:shrink-0 md:group-data-[collapsed=true]/sidebar:flex-col md:group-data-[collapsed=true]/sidebar:gap-1">
+        <SidebarAccountMenu logoUrl={logoUrl} brandName={brandName} onNavigate={() => setMenuOpen(false)} />
         {showHeaderSearch && (
           <DashboardSearch ownerMenu={ownerMenu} logbooks={logbooks} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers} compact={false} iconOnly onNavigate={() => setMenuOpen(false)} />
         )}
