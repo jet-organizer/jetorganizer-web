@@ -36,6 +36,12 @@ Switch to **Technician · Casey Lane** and open **Resolve DMI** on the deferred 
 
 For inspection, use a second deferred test entry and the **Corrective action** policy below. The entry stays Closed with its DMI active through inspection, reassignment or return. Only approval clears the DMI. An independent MWI stays active.
 
+### Testing Airworthiness release
+
+The starter grants the synthetic Casey Lane profile release authority once for its TEST-LB-01 assignment. Revoking that assignment also removes release authority. Never provision the training grant on a hosted account.
+
+As Casey, sign a simulated corrective action. Leave **Airworthiness release** at **No** to verify closure alone. On a second test entry choose **Yes**, enter a simulated inspection type and select **Sign and continue**. Verify that the work was saved and the new signature pad is empty. Cancel, reopen **View → Airworthiness release** and enter the inspection type again. Check the editable station and release date, select a test credential and use a new test mark. Reload after **Sign and release**. Look for both **Closed** and **Released**, the original corrective work and the separate release in **Signed actions**. Confirm that the Closed total did not change during release.
+
 ### Testing a second signature
 
 As Account superadmin, edit Jordan Reed in Users. Enable Authorized inspector for TEST-LB-01, then enable A&P for the desired action in Settings under Inspector licenses. Set that action to Always. As Casey Lane, submit a synthetic entry and request inspection from Jordan. Confirm that the entry stays Open. Switch to Jordan Reed to return it with a reason or sign and approve. After a return, Casey can revise the work and sign again. Verify both timestamps after reload. The local starter installs both inspector profiles once and preserves later permission changes.

@@ -52,7 +52,14 @@ export function SignedActions({ id, open }: { id: string; open: (task: Correctio
           <p className="text-xs text-muted">{action.actor} · {utc(action.signedAt)}</p>
           {action.inspectedAt && <p className="text-xs text-muted">Inspected by {action.inspectorName} · {utc(action.inspectedAt)}</p>}
         </div>
-        <p className="whitespace-pre-wrap">{action.detail}</p>
+        {action.release ? <dl className="grid gap-2 sm:grid-cols-2">
+          <div><dt className="text-xs text-muted">Type of inspection</dt><dd>{action.detail}</dd></div>
+          <div><dt className="text-xs text-muted">Station</dt><dd>{action.release.station}</dd></div>
+          <div className="sm:col-span-2"><dt className="text-xs text-muted">License · Local test only</dt>
+            <dd>{action.release.type} · {action.release.license} · {action.release.authority}</dd></div>
+          <div className="sm:col-span-2"><dt className="text-xs text-muted">Corrective action · Version {action.release.workVersion}</dt>
+            <dd className="whitespace-pre-wrap">{action.release.workDetail}</dd></div>
+        </dl> : <p className="whitespace-pre-wrap">{action.detail}</p>}
         {action.deferral && <dl className="grid gap-2 sm:grid-cols-2">
           {[
             ["DMI category", action.deferral.category], ["Due (UTC)", formatRecordDate(action.deferral.due)],

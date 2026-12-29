@@ -42,5 +42,5 @@ export async function signMaintenance(id: string, versions: string[], strokes: P
   if (error?.code === "22023") return "Check the execution date, work details and signature.";
   if (error || !data) return "Unable to confirm signoff. Reload to check the entry.";
   revalidatePath("/app/logbooks/maintenance");
-  return null;
+  return { work: String(data) };
 }

@@ -8,12 +8,13 @@ import { formatRecordDate } from "@/shared/ui/record-table";
 import { validateSignature, type Point } from "./corrections";
 import type { Discrepancy } from "./maintenance";
 import { DeferralSummary } from "./deferral-summary";
+import { InspectionType } from "./maintenance-release";
 import { MaintenanceFiles } from "./maintenance-files";
 import { SignaturePad } from "./signature-pad";
 import { readSignoff, signoffChoices, signoffLabels, type SignoffOptions } from "./signoff";
 import { signMaintenance, signoffOptions } from "./signoff-action";
 
-type Props = { entry: Discrepancy; close: () => void; saved: (message: string) => void };
+type Props = { entry: Discrepancy; close: () => void; saved: (message: string, next?: { work: string; inspection: string }) => void };
 
 export function MaintenanceSignoff({ entry, close, saved }: Props) {
   const [options, setOptions] = useState<SignoffOptions | null>();
@@ -67,9 +68,14 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
   const [strokes, setStrokes] = useState<Point[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
+  const [release, setRelease] = useState(false);
+  const [inspectionType, setInspectionType] = useState("");
   const choices = signoffChoices(options, operation, date);
   const selected = choices.length === 1 ? choices[0] : choices.find(choice => choice.id === license);
   const watching = operation === "watch";
+  const canContinue = entry.releaseAuthorized && !!operation && !watching && !inspection &&
+    !(options.deferral && entry.mwi);
+  const continueToRelease = canContinue && release;
   const outcome = options.deferral
     ? inspection ? "DMI stays active until approval." : entry.mwi ? "MWI stays active. No release." : "Resolves the DMI without a release."
     : inspection ? "The entry stays open until review." : watching ? "The entry stays open with MWI." : "Closes the entry without an airworthiness release.";
@@ -83,6 +89,7 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
+    if (continueToRelease && !inspectionType.trim()) return setError("Enter the type of inspection.");
     const form = new FormData(event.currentTarget);
     form.set("operation", options.deferral ? "resolve_dmi" : operation);
     form.set("license", selected?.id ?? "");
@@ -103,8 +110,10 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
     setPending(true);
     setError("");
     try {
-      const problem = await signMaintenance(entry.id, options.versions, strokes, form);
-      if (problem) setError(problem);
+      const result = await signMaintenance(entry.id, options.versions, strokes, form);
+      if (typeof result === "string") setError(result);
+      else if (continueToRelease) saved("Work signed. Release requires a separate signature.",
+        { work: result.work, inspection: inspectionType.trim() });
       else if (options.deferral) saved(inspection ? "Inspection requested. DMI remains active." : "DMI resolved.");
       else saved(inspection ? "Inspection requested." : watching ? "Watch item signed." : operation === "resolve_watch" ? "Watch resolved. Entry closed." : "Entry closed.");
     } catch {
@@ -135,7 +144,7 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
       </section>}
       {!options.deferral && <RadioGroup aria-label="Action" value={operation} isRequired isDisabled={pending}
         className="border-t border-separator pt-4"
-        onChange={value => { invalidate(); setOperation(value); setLicense(""); setInspector(""); setRequested(false); }}>
+        onChange={value => { invalidate(); setRelease(false); setOperation(value); setLicense(""); setInspector(""); setRequested(false); }}>
         <Label className="font-medium">Action</Label>
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           {actions.map(key => <Radio key={key} value={key}>
@@ -165,7 +174,7 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
           onChange={value => { invalidate(); setLicense(String(value ?? "")); }} />
           : <p role="status" className="text-danger">No eligible license for this action and date. Check Crew documents.</p>}
         {options.inspectors && !required && <Checkbox variant="secondary" isSelected={requested} isDisabled={pending}
-          onChange={value => { invalidate(); setRequested(value); setInspector(""); }}>
+          onChange={value => { invalidate(); setRelease(false); setRequested(value); setInspector(""); }}>
           <Checkbox.Content className="gap-2.5 text-sm">
             <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
             Inspector required
@@ -185,15 +194,26 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
             I confirm this work does not require a second signature.
           </Checkbox.Content>
         </Checkbox>}
+        {canContinue && <>
+          <RadioGroup aria-label="Airworthiness release" orientation="horizontal" value={release ? "yes" : "no"}
+            isDisabled={pending} onChange={value => { invalidate(); setRelease(value === "yes"); }}>
+            <Label>Airworthiness release</Label>
+            {["No", "Yes"].map(label => <Radio key={label} value={label.toLowerCase()}>
+              <Radio.Content><Radio.Control><Radio.Indicator /></Radio.Control>{label}</Radio.Content>
+            </Radio>)}
+          </RadioGroup>
+          {release && <InspectionType initial={inspectionType} disabled={pending}
+            change={value => { invalidate(); setInspectionType(value); }} />}
+        </>}
         <SignaturePad points={strokes} change={points => { setStrokes(points); setError(""); }} disabled={pending} />
       </section>}
     </Modal.Body>
     {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     <Modal.Footer className="flex-wrap">
-      {operation && <p className="mr-auto text-xs text-muted">{outcome}</p>}
+      {operation && <p className="mr-auto text-xs text-muted">{continueToRelease ? "Release requires a separate signature." : outcome}</p>}
       <Button type="button" size="sm" variant="outline" isDisabled={pending} onPress={close}>Cancel</Button>
       <Button type="submit" size="sm" isDisabled={!selected || (inspection ? !inspector : !confirmed)} isPending={pending}>
-        {inspection ? "Sign and request inspection" : options.deferral ? "Sign and resolve" : "Sign and submit"}
+        {continueToRelease ? "Sign and continue" : inspection ? "Sign and request inspection" : options.deferral ? "Sign and resolve" : "Sign and submit"}
       </Button>
     </Modal.Footer>
   </Form>;
