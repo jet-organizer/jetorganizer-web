@@ -14,17 +14,17 @@ function parse(folio) {
 export function numbering(plane, target, rows, flag) {
   const prefix = plane.log_maintenance_prefixNumber;
   const last = plane.log_maintenance_currentNumber;
-  const next = target.maintenance_logbook_starting_number;
+  const next = target?.maintenance_logbook_starting_number;
   const validSource = text(prefix) && parse(format(prefix, 1)) && (last === 0 || serial(last));
-  const validTarget = target.maintenance_logbook_prefix === prefix && serial(next);
+  const validTarget = target?.maintenance_logbook_prefix === prefix && serial(next);
   if (!validSource) flag("BAD_SOURCE_COUNTER", "aircraft[0]");
-  if (!validTarget) flag("BAD_TARGET_SERIES", "context.target");
+  if (target && !validTarget) flag("BAD_TARGET_SERIES", "context.target");
   const existing = new Set();
   const issued = new Set();
   const serials = new Set();
   let reliable = validSource && validTarget;
   let highestSource = 0, highestTarget = 0;
-  for (const [i, value] of target.folios.entries()) {
+  for (const [i, value] of (target?.folios ?? []).entries()) {
     const folio = parse(value);
     if (!folio || value !== folio.key || existing.has(folio.key)) {
       flag("INVALID_TARGET_FOLIO", `context.target.folios[${i}]`);
@@ -66,7 +66,8 @@ export function numbering(plane, target, rows, flag) {
     ? format(flightPrefix, flight) : null;
   if (!flightFolio) flag("BAD_FLIGHT_COUNTER", "aircraft[0]");
   return {
-    lastBubble: validSource ? last : null, highestSource, highestTarget, webNext: validTarget ? next : null,
+    lastBubble: validSource ? last : null, highestSource, highestTarget: target ? highestTarget : null,
+    webNext: validTarget ? next : null,
     candidate: candidate && candidate < maxSerial ? format(prefix, candidate) : null,
     flightReference: flightFolio,
   };

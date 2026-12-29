@@ -16,6 +16,50 @@ The [example files](../tests/fixtures/maintenance-bubble) reconstruct the Decemb
 - MNT-00083 is Open. Engine 2 shows 80:52 against 80:05 on the aircraft. Engine 3 has zero readings on a two-engine aircraft. Confirm these observations in the raw data before deciding whether the differences come from storage or display.
 - The list has one Open, one Closed and zero active MWI or DMI. The tentative next folio is MNT-00084. FLT-00043 remains a separate reference.
 
+## Source review before Web mapping
+
+[JET-86](https://linear.app/jetorg/issue/JET-86) adds a source-only check for an aircraft without verified Web mappings. Use the same command and local table files. Set both `target` and `targetAccount` to JSON `null`, supply the verified `registration`, and include only `sourceId` and `account` for each user. Keep the source account, snapshot date, engine count, APU configuration, stations and files. Omitting a target field or passing a partial target is an input error.
+
+Record an independent inventory in `context.json` before preparing the files. In the Bubble development database, filter reports by the aircraft relationship. Check each action and part table by its link to **each report ID**, including reports with empty action fields. Check the referenced ATA rows. Use saved views restricted to those records when requesting exports. A quick search or a matching last counter alone cannot establish completeness.
+
+The following excerpt uses fictional IDs. Obtain the actual IDs from the source views independently of the downloaded files.
+
+```json
+{
+  "registration": "TEST-LB-28Q",
+  "target": null,
+  "targetAccount": null,
+  "users": [{ "sourceId": "demo-user", "account": "demo" }],
+  "inventory": {
+    "aircraft": ["plane"],
+    "maintenance": ["entry-82", "entry-83"],
+    "watch": ["watch-first", "watch-second"],
+    "corrective": ["work-82"],
+    "deferrals": [],
+    "parts": [],
+    "chapters": ["lights"],
+    "sections": ["cabin"]
+  }
+}
+```
+
+Source-only runs always return `review` with `TARGET_NOT_VERIFIED`. Web counters and the candidate are null. Keep the inventory when adding verified Web mappings. Unexpected, contradictory or duplicate record IDs stop processing before evidence is opened. Missing expected rows produce `INCOMPLETE_EXPORT` and suppress the candidate, even if the highest serial matches. This check can only establish coverage against the supplied inventory.
+
+### Development evidence on December 29, 2026
+
+The original **App Data** records differ from the reconstructed example above. The local review used the fields visible in the editor. The four filtered JSON exports still need an independent comparison with those observations.
+
+| Check | Observed in development |
+| --- | --- |
+| Aircraft and reports | Both MNT-00082 and MNT-00083 and the aircraft store engine 2 at 80:52. The aircraft screen displayed 80:05. Preserve the stored minutes. The third engine has zero values in all three records despite two displayed engine groups. Confirm installation independently. |
+| Relationships | One Closed report with ATA 33-20 and one Open report. Both resolve to KOPF. No linked DMI actions or parts were found. |
+| History | Two distinct MWI rows and one corrective row point to MNT-00082. The report's action fields appear empty. No signatures or attachments were visible on the three actions. The second watch and corrective action share a displayed minute. Verify exact timestamps before determining their order. |
+| Numbering | The aircraft has MNT-00083 and FLT-00043. No matching local Web aircraft was found. The earlier candidate belongs to the reconstruction only. |
+
+Each action in `sequence` has a source row path. Review `MISSING_ACTION_BACKLINK`, `REPEATED_ACTION_TYPE`, and `ACTION_LINK_CONFLICT` against the original rows. Retain every row. Never treat a repeated action as permission to discard a record or an empty signature as approval.
+
+An independent local attachment check used a different test aircraft. The authenticated account administrator retrieved a 16,203-byte parts PDF through `maintenance_attachment`. It matched the original file byte for byte. The out-of-scope owner profile received no file. This verifies the local Web access path only. Neither report for TEST-LB-28Q supplied a private attachment for an end-to-end Bubble comparison.
+
 ## Prepare a private snapshot
 
 Obtain authorized [Bubble JSON exports](https://manual.bubble.io/help-guides/data/the-database/export-import-data/exporting-data) for the same snapshot. Keep originals private. Prepare copies outside the repository or under the ignored root directory `maintenance-exports/`. Keep locally authorized evidence files alongside the copies. Treat reports as private operational data too.
@@ -54,4 +98,4 @@ The JSON on stdout includes totals, numbering, file reference counts, entries an
 
 Bubble records the last number used. Web stores the next number. For the selected prefix the candidate is the greatest of Web's counter, Bubble's counter plus one and the highest known issued number plus one across both systems. Unknown or contradictory serials, incompatible series and exhausted counters suppress it. Duplicate numbers, collisions, internal source gaps and counter mismatches require review even when a candidate is available. This check cannot detect missing leading records or prove that a snapshot is complete.
 
-The next step in JET-39 is to compare an authorized complete export and a private attachment with their originals. Verify actor identities, licenses, signature provenance, release evidence and ambiguous action histories separately. A later import must verify persisted records, target counters, retries, concurrent issuance and independent flight numbering. None of those operations runs here.
+Compare the prepared files with the complete authorized export and a private attachment with its original. Verify actor identities, licenses, signature provenance, release evidence and ambiguous action histories separately. A later import must verify persisted records, target counters, retries, concurrent issuance and independent flight numbering. None of those operations runs here.
