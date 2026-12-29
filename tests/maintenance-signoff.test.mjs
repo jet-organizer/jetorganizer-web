@@ -81,3 +81,50 @@ test("Reassignment requires explicit permission and a pending inspection on an o
     assert.equal(discrepancyRow({ ...report, ...fields }).canReassign, false);
   }
 });
+
+test("DMI resolution requires an explicit local target and a date on or after deferral", () => {
+  const form = new FormData();
+  const item = { id: "target", date: "2026-12-27", due: "2026-12-28" };
+  for (const [name, value] of Object.entries({ operation: "resolve_dmi", date: "2026-12-29",
+    license: "qa", licenseRevision: "current", singleSignature: "yes", detail: "Fixed" })) form.set(name, value);
+  const parseDmi = () => readSignoff(form, "2026-12-29", item);
+  assert.ok(readSignoff(form, "2026-12-29").error);
+  assert.equal(parseDmi().values.operation, "resolve_dmi");
+  form.set("date", "2026-12-26");
+  assert.ok(parseDmi().error);
+  form.set("date", "2026-12-27");
+  form.set("singleSignature", "");
+  form.set("inspection", "yes");
+  form.set("inspector", "other");
+  assert.equal(parseDmi().values.inspector_id, "other");
+  for (const name of ["watch", "corrective", "resolve_watch", "release"]) {
+    form.set("operation", name);
+    assert.ok(parseDmi().error);
+  }
+});
+
+test("Only the matching local DMI capability opens a closed folio for resolution or inspection", () => {
+  const base = { status: "Closed", dmi: true, due: "2026-12-27", canResolveDmi: true, canSignoff: true,
+    mwi: true, snapshot: {}, ata: {}, revision: "report" };
+  const local = fields => discrepancyRow({ ...base, ...fields }, "2026-12-29");
+  assert.equal(discrepancyRow(base).canResolveDmi, false);
+  assert.equal(local({}).expired, true);
+  assert.equal(local({}).canSignoff, false);
+  assert.equal(local({}).canResolveDmi, true);
+  assert.equal(local({ inspection: "Returned" }).canResolveDmi, true);
+  for (const fields of [{ dmi: false }, { status: "Open" }, { status: "Voided" }, { canResolveDmi: false },
+    { inspection: "Awaiting inspection" }, { revision: null }, { correction: "Pending review" }]) {
+    assert.equal(local(fields).canResolveDmi, false);
+  }
+  const pending = { inspection: "Awaiting inspection", canInspect: true, canReassign: true };
+  for (const key of ["canInspect", "canReassign"]) {
+    assert.equal(local(pending)[key], true);
+    assert.equal(discrepancyRow({ ...base, ...pending })[key], false);
+    assert.equal(local({ ...pending, dmi: false })[key], false);
+  }
+  const resolved = local({ dmi: false });
+  assert.equal(resolved.expired, false);
+  assert.equal(resolved.due, "");
+  assert.equal(resolved.mwi, true);
+  assert.equal(resolved.status, "Closed");
+});

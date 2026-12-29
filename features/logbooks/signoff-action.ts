@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getVerifiedSession } from "@/features/auth/models/verified-client";
 import { getScheduleSession } from "@/features/scheduling/models/access";
 import { validateSignature, type Point } from "./corrections";
 import { maintenanceUploads } from "./maintenance-uploads";
@@ -10,14 +11,21 @@ export async function signoffOptions(id: string): Promise<SignoffOptions | null>
   const session = await getScheduleSession();
   if (!session?.access.isAccount) return null;
   const { data, error } = await session.client.rpc("maintenance_signoff_options", { report_id: id });
-  return error || !data ? null : data;
+  if (error || !data || (data.deferral && !(await getVerifiedSession())?.profile)) return null;
+  return data;
 }
 
 export async function signMaintenance(id: string, versions: string[], strokes: Point[], form: FormData) {
   const session = await getScheduleSession();
   const denied = "Check your Technician assignment, license and authorization for this action.";
   if (!session?.access.isAccount) return denied;
-  const input = readSignoff(form, new Date().toISOString().slice(0, 10));
+  const resolving = form.get("operation") === "resolve_dmi";
+  const options = resolving ? await signoffOptions(id) : null;
+  if (resolving && (!options?.deferral || !Array.isArray(versions) ||
+      options.versions.length !== versions.length || options.versions.some((v, i) => versions[i] !== v))) {
+    return "DMI resolution unavailable. Reload and check the entry and your assignment.";
+  }
+  const input = readSignoff(form, new Date().toISOString().slice(0, 10), options?.deferral);
   if (!input.values) return input.error;
   const warning = validateSignature(strokes);
   if (warning) return warning;
