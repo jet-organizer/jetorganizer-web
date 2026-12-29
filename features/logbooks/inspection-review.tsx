@@ -2,7 +2,7 @@
 
 import { Button, Disclosure, Label, Modal, TextArea, TextField } from "@heroui/react";
 import { useEffect, useState, useTransition } from "react";
-import { AttachmentRow } from "@/features/crew/views/attachment-row";
+import { WorkEvidence } from "./maintenance-parts";
 import { FormSelect } from "@/shared/ui/form-fields";
 import { formatRecordDate } from "@/shared/ui/record-table";
 import type { Point } from "./corrections";
@@ -27,14 +27,13 @@ function utc(value: string) {
 }
 
 function InspectionDetails({ item }: { item: Inspection }) {
-  const files = item.attachments.map(file => ({ ...file, source: "maintenance" as const }));
   return <article className="grid gap-2 rounded-[9px] border border-border p-3 text-sm wrap-anywhere">
     <div>
       <h4 className="font-medium">{item.deferral ? "DMI resolution" : signoffLabels[item.operation]} · {formatRecordDate(item.date)}</h4>
       <p className="text-xs text-muted">{item.technician} · {item.licenseType} · {utc(item.signedAt)}</p>
     </div>
     <p className="whitespace-pre-wrap">{item.detail}</p>
-    {files.map((file, index) => <AttachmentRow key={file.id} files={files} index={index} />)}
+    <WorkEvidence parts={item.parts} attachments={item.attachments} />
     {!!item.reassignments?.length && <ol aria-label="Inspector reassignments" className="grid gap-2">
       {item.reassignments.map(change => <li key={change.revision} className="border-t border-separator pt-2">
         <p className="font-medium">{change.from} → {change.to}</p>

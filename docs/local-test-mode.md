@@ -26,6 +26,12 @@ Choose **Technician · Casey Lane** in Local test mode. Open **Add new entry** f
 
 The local starter installs this profile, assignment and test policy once on new and existing local clusters. Subsequent starts preserve assignment, license and policy changes. If the original training aircraft was removed or renamed, assign an available training aircraft in Users. Never use real signatures or credentials in test records.
 
+### Testing Parts Record
+
+As Casey Lane, open a new test discrepancy and choose **Signoff → Corrective action → Add part**. Check that an incomplete row cannot submit. Enter OFF and ON numbers with leading zeros, a fictional tool and its due date. Add a private test file, add another row and remove that row. Verify that changing the first row clears a previous test signature and confirmation. Sign again and reload. Check **Signed actions**, file preview and **Print Logbook**. The earlier report revision must have no parts.
+
+Repeat under an inspection policy. Return the request, check that the values are available to revise, reattach evidence and resubmit. Reassign and approve. Check that only the approved values print and that a text correction preserves the files and part values. See `supabase/tests/maintenance_signoff.sql` and `supabase/tests/maintenance_resolve_dmi.sql`.
+
 ### Testing FC Deferral
 
 Select **Pilot · Alex Morgan**, open **Logbooks → Maintenance** and create an entry on TEST-LB-01. Choose **FC Deferral**, enter a test MEL reference, transfer number and reason, then select an advisor. The starter supplies a fictional ATP credential once. Confirm that the simulated case permits a single signature and draw a new test mark. Reload and check **Closed/DMI** and **View → Signed actions**. Use an entry with an existing watch to check that the MWI is preserved. See the [test intervals and limitations](maintenance-logbooks.md#fc-deferral-and-dmi-in-local-test-mode).

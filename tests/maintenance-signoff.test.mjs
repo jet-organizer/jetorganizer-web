@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readParts } from "../features/logbooks/parts.ts";
 import { discrepancyRow } from "../features/logbooks/maintenance.ts";
 import { readSignoff, signoffChoices } from "../features/logbooks/signoff.ts";
 import { validateSignature } from "../features/logbooks/corrections.ts";
@@ -127,4 +128,31 @@ test("Only the matching local DMI capability opens a closed folio for resolution
   assert.equal(resolved.due, "");
   assert.equal(resolved.mwi, true);
   assert.equal(resolved.status, "Closed");
+});
+
+test("Parts preserve leading zeros, order and the optional free-text tool on corrective work only", () => {
+  const form = new FormData();
+  const row = { partOff: " A ", serialOff: "001", partOn: "B", serialOn: "002", tool: "", partDue: "2028-02-29" };
+  assert.deepEqual(readParts(form, "watch"), { parts: [] });
+  for (const item of [row, { ...row, partOff: "C", tool: "Fixture 27" }]) {
+    for (const [key, value] of Object.entries(item)) form.append(key, value);
+  }
+  for (const action of ["corrective", "resolve_watch", "resolve_dmi"]) {
+    const { parts } = readParts(form, action);
+    assert.deepEqual(parts[0], { partOff: "A", serialOff: "001", partOn: "B", serialOn: "002", tool: "", due: "2028-02-29" });
+    assert.equal(parts[1].tool, "Fixture 27");
+  }
+  for (const action of ["watch", "release", "defer"]) assert.ok(readParts(form, action).error);
+  form.delete("serialOn");
+  assert.ok(readParts(form, "corrective").error);
+});
+
+test("Invalid, missing and misaligned part values cannot be signed", () => {
+  for (const override of [{ partOff: " " }, { serialOn: "" }, { tool: "x".repeat(121) },
+    { partDue: "2026-02-29" }, { partDue: "0000-01-01" }, { partDue: "" }, { serialOff: "a\nb" }]) {
+    const form = new FormData();
+    for (const [name, value] of Object.entries({ partOff: "A", serialOff: "1", partOn: "B", serialOn: "2",
+      tool: "No", partDue: "2027-01-01", ...override })) form.set(name, value);
+    assert.ok(readParts(form, "corrective").error);
+  }
 });

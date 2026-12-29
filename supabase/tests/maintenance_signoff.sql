@@ -30,6 +30,10 @@ declare
   row_data jsonb;
   mark jsonb:='[{"x":1,"y":1,"start":true},{"x":32,"y":50},{"x":74,"y":72}]';
   files jsonb:='[{"name":"qa.pdf","mime":"application/pdf","data":"JVBERi0xLjQ="}]';
+  parts jsonb:='[{"partOff":"L-1","serialOff":"001","partOn":"L-2","serialOn":"002","tool":"No","due":"2026-12-29"},
+    {"partOff":"L-3","serialOff":"003","partOn":"L-4","serialOn":"004","tool":"T-45","due":"2027-01-01"}]';
+  bundle jsonb:=jsonb_build_object('parts',parts,'files',files||jsonb_build_array((files->0)||'{"partIndex":1}'::jsonb));
+  invalid jsonb;
   wrong text;
   permissions jsonb:='[{"type":"A&P","operation":"watch"},{"type":"A&P","operation":"resolve_watch"},
     {"type":"A&P","operation":"corrective"}]';
@@ -92,6 +96,10 @@ begin
   log:=public.maintenance_signoff_options(report);
   if jsonb_array_length(log->'choices')<>2 or log::text like '%EXPIRED%' or log::text like '%TEST-2%'
     or not (public.maintenance_logbooks(plane) @> '[{"canSignoff":true}]') then raise exception 'Invalid options %',log; end if;
+  begin
+    perform public.sign_maintenance_action(report,original,'watch',today,'No corrective work',license_id,license_rev,true,mark,bundle);
+    raise exception 'Watch accepted parts';
+  exception when invalid_parameter_value then null; end;
   foreach wrong in array array['resolve_watch','release','defer','void'] loop
     begin
       perform public.sign_maintenance_action(report,original,wrong,today,'Test',license_id,license_rev,true,mark,files);
@@ -166,7 +174,8 @@ begin
   if not (summary @> '[{"status":"Open","mwi":true,"signed":true,"canEdit":false}]')
     or jsonb_array_length(public.maintenance_signoff_options(report)->'watches')<>2 then raise exception 'Watch count'; end if;
   perform public.sign_maintenance_action(report,versions,'resolve_watch',today,'Resolved',license_id,license_rev,true,
-    jsonb_set(mark,'{1,x}','48'),'[]');
+    jsonb_set(mark,'{1,x}','48'),bundle);
+  if public.maintenance_corrections(report)#>'{actions,0,parts}' is distinct from parts then raise exception 'Lost resolution parts'; end if;
   if public.maintenance_signoff_options(report) is not null then raise exception 'Closed still actionable'; end if;
   log:=public.maintenance_corrections(report);
   if jsonb_array_length(log->'actions')<>3 or log#>>'{actions,0,signoff}'<>'resolve_watch'
@@ -187,8 +196,40 @@ begin
   perform set_config('request.jwt.claim.sub',chief::text,true);
   perform public.save_maintenance_signoff_settings(tenant,2,permissions);
   perform set_config('request.jwt.claim.sub',tech::text,true);
-  perform public.sign_maintenance_action(direct,versions,'corrective',today,'Direct closure',license_id,license_rev,true,
-    jsonb_set(mark,'{1,x}','51'),'[]');
+  foreach invalid in array array[
+    bundle #- '{parts,0,serialOn}', jsonb_set(bundle,'{parts,1,partOff}','"  "'),
+    jsonb_set(bundle,'{parts,1,due}','"2026-02-29"'), jsonb_set(bundle,'{parts,1,tool}','false'),
+    jsonb_set(bundle,'{parts,0,signer}','"forged"'), jsonb_set(bundle,'{files,1,partIndex}','2'),
+    jsonb_set(bundle,'{files,1,partIndex}','-1'), jsonb_set(bundle,'{files,1,partIndex}','null'),
+    bundle->'files', bundle-'parts'
+  ] loop
+    begin
+      perform public.sign_maintenance_action(direct,versions,'corrective',today,'Invalid',license_id,license_rev,true,
+        jsonb_set(mark,'{1,x}','51'),invalid);
+      raise exception 'Malformed bundle accepted %',invalid;
+    exception when invalid_parameter_value then null; end;
+  end loop;
+  result:=public.sign_maintenance_action(direct,versions,'corrective',today,'Direct closure',license_id,license_rev,true,
+    jsonb_set(mark,'{1,x}','51'),bundle);
+  log:=public.maintenance_corrections(direct);
+  select (f->>'id')::uuid into strict evidence from jsonb_array_elements(log#>'{actions,0,attachments}') f where f->>'partIndex'='1';
+  if log#>'{actions,0,parts}' is distinct from parts or jsonb_array_length(log#>'{actions,0,attachments}')<>2
+    or public.maintenance_attachment(evidence) is distinct from files->0
+    or public.maintenance_document(direct,result)#>'{actions,1,parts}' is distinct from parts
+    or public.maintenance_document(direct,versions[1])::text like '%T-45%'
+    or public.maintenance_document(direct,result)::text like '%JVBER%'
+    then raise exception 'Misplaced part or file %',log; end if;
+  correction:=public.request_maintenance_correction(direct,result,(log->>'latest')::bigint,
+    'New wording','Details only',jsonb_set(mark,'{1,x}','53'));
+  perform set_config('request.jwt.claim.sub',admin::text,true);
+  perform public.review_maintenance_correction(direct,correction,true,null);
+  log:=public.maintenance_corrections(direct);
+  if log#>'{actions,0,parts}' is distinct from parts
+    or not (log#>'{actions,0,attachments}' @> jsonb_build_array(jsonb_build_object('id',evidence,'partIndex',1)))
+    or public.maintenance_document(direct,correction)#>'{actions,1,parts}' is distinct from parts
+    or public.maintenance_document(direct,result)#>>'{actions,1,detail}' is distinct from 'Direct closure'
+    then raise exception 'Correction changed evidence'; end if;
+  perform set_config('request.jwt.claim.sub',tech::text,true);
   for row_data in select value from jsonb_array_elements(public.maintenance_logbooks(plane)) loop
     if not (row_data @> '{"status":"Closed","mwi":false,"dmi":false,"canEdit":false,"canSignoff":false}')
       then raise exception 'Unexpected status %',row_data; end if;

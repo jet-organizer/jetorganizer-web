@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import PDFDocument from "pdfkit";
 import sharp from "sharp";
+import type { PartRecord } from "./parts";
 
 type Signature = {
   name: string; role: string; type: string; license: string; authority: string; signedAt: string; mask: string;
@@ -8,7 +9,7 @@ type Signature = {
 type Action = {
   kind: "report" | "watch" | "defer" | "corrective" | "resolve_dmi" | "release" | "void";
   actor: string; detail: string; version: number; signoff?: string; executed?: string;
-  files: string[]; signature?: Signature; inspector?: Signature;
+  parts?: PartRecord[]; files: string[]; signature?: Signature; inspector?: Signature;
   deferral?: { category: string; due: string; days: string | number; mel: string; transfer: string; advisor: string; license: string };
   release?: { station: string; workVersion: number };
   amendment?: { reason: string; editor: string; reviewer: string; at: string };
@@ -149,14 +150,15 @@ export async function maintenancePdf(book: MaintenanceDocument, logo?: Buffer): 
     }
     y += 4;
   }
-  function fields(items: Field[]) {
+  function fields(items: Field[], partsHeading?: string) {
     const unit = width / items.reduce((sum, item) => sum + (item[2] ?? 1), 0);
     const cells = items.map(([label, value, span]) => {
       const w = unit * (span ?? 1);
       return { label, w, lines: wrap(value || "-", w - 15, 9) };
     });
     const height = 23 + Math.max(...cells.map(c => c.lines.length)) * 11;
-    ensure(height);
+    if (partsHeading) heading("Parts and tools", partsHeading, height);
+    else ensure(height);
     let left = x;
     for (const cell of cells) {
       if (left > x) doc.moveTo(left, y + 4).lineTo(left, y + height - 4).lineWidth(0.5).strokeColor(line).stroke();
@@ -209,13 +211,20 @@ export async function maintenancePdf(book: MaintenanceDocument, logo?: Buffer): 
       paragraph([a.editor && "Edited by " + a.editor, a.reviewer && "Approved by " + a.reviewer,
         utc(a.at), a.reason].filter(Boolean).join(" · "), title, true);
     }
+    action.parts?.forEach((part, index) => {
+      fields([["P/N off", part.partOff], ["S/N off", part.serialOff], ["P/N on", part.partOn], ["S/N on", part.serialOn],
+        ["Calibrated tool", part.tool, 1.4], ["Tool due date", date(part.due), 1.3]],
+        title + "   /   Part " + (index + 1));
+    });
     await signatures(action, title);
   }
   const release = book.actions.find(a => a.kind === "release");
-  ensure(release ? 178 : 120);
-  heading("Parts and tools");
-  fields([["P/N off", null], ["S/N off", null], ["P/N on", null], ["S/N on", null],
-    ["Calibrated tool", null, 1.4], ["Tool due date", null, 1.3]]);
+  if (!book.actions.some(action => action.parts?.length)) {
+    ensure(release ? 178 : 120);
+    heading("Parts and tools");
+    fields([["P/N off", null], ["S/N off", null], ["P/N on", null], ["S/N on", null],
+      ["Calibrated tool", null, 1.4], ["Tool due date", null, 1.3]]);
+  }
   heading("Airworthiness release", release ? "Version " + release.version : "Not issued", release ? 88 : 34);
   fields([["Type of inspection", release?.detail, 2], ["Station", release?.release?.station],
     ["Release date", release && date(release.executed)], ["Work version", release?.release?.workVersion?.toString()]]);
