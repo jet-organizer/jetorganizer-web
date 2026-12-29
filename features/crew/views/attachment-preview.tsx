@@ -135,7 +135,7 @@ export function AttachmentPreview({ files, initialIndex = 0, close }: Props) {
   );
 }
 
-type GeneratedPdf = { documentUrl: string; name: string };
+type GeneratedPdf = { documentUrl: string; name: string; recheckAccess?: boolean };
 
 async function loadPreview(file: Attachment | File | GeneratedPdf, signal: AbortSignal) {
   if (!("documentUrl" in file)) return loadAttachment(file, signal);
@@ -144,7 +144,7 @@ async function loadPreview(file: Attachment | File | GeneratedPdf, signal: Abort
   return response.blob();
 }
 
-function PrintButton({ pdf }: { pdf: Blob }) {
+function PrintButton({ pdf, authorize }: { pdf: Blob; authorize: (action: () => void) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -159,7 +159,7 @@ function PrintButton({ pdf }: { pdf: Blob }) {
       className="pointer-events-none absolute size-px opacity-0"
       onLoad={() => { if (frame.current?.src.startsWith("blob:")) setReady(true); }} />
     <Button type="button" variant="outline" size="sm" isDisabled={!ready}
-      onPress={() => frame.current?.contentWindow?.print()}>
+      onPress={() => authorize(() => frame.current?.contentWindow?.print())}>
       <Printer size={15} aria-hidden />Print
     </Button>
   </>;
@@ -171,6 +171,30 @@ export function PreviewContent({ file }: { file: Attachment | File | GeneratedPd
   const [failed, setFailed] = useState(false);
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(100);
+  const [accessLost, setAccessLost] = useState(false);
+  const checking = useRef<AbortController | null>(null);
+
+  async function authorize(action: () => void) {
+    if ("documentUrl" in file && file.recheckAccess) {
+      if (checking.current || accessLost) return;
+      const controller = new AbortController();
+      checking.current = controller;
+      try {
+        const result = await fetch(file.documentUrl, {
+          method: "HEAD", cache: "no-store", redirect: "error", signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (!result.ok) return setAccessLost(true);
+      } catch {
+        if (!controller.signal.aborted) setAccessLost(true);
+        return;
+      } finally {
+        checking.current = null;
+      }
+    }
+    action();
+  }
+
   const pages = preview && "pdf" in preview ? preview.pdf.numPages : 1;
 
   useEffect(() => {
@@ -197,6 +221,7 @@ export function PreviewContent({ file }: { file: Attachment | File | GeneratedPd
     open().catch(() => { if (!signal.aborted) setFailed(true); });
     return () => {
       controller.abort();
+      checking.current?.abort();
       if (src) URL.revokeObjectURL(src);
       void task?.destroy();
     };
@@ -205,7 +230,9 @@ export function PreviewContent({ file }: { file: Attachment | File | GeneratedPd
   return (
     <>
       <Modal.Body className="relative m-0! overflow-hidden bg-surface-secondary p-0">
-        {failed ? (
+        {accessLost ? <p role="alert" className="grid h-full place-content-center p-5 text-center text-sm">
+          Unable to verify the current revision and your access. Reopen the logbook.
+        </p> : failed ? (
           <div role="alert" className="grid h-full place-content-center justify-items-center gap-3 p-5 text-center">
             <FileWarning aria-hidden size={28} />
             <p>{attachment ? "This file can’t be previewed." : "Couldn’t open this file. Try reopening the document."}</p>
@@ -232,10 +259,10 @@ export function PreviewContent({ file }: { file: Attachment | File | GeneratedPd
           <Button isIconOnly type="button" variant="ghost" size="sm" aria-label="Zoom in"
             isDisabled={!preview || zoom === 300} onPress={() => setZoom(zoom + 25)}><ZoomIn size={17} /></Button>
         </div>}
-        {"documentUrl" in file && attachment && <PrintButton pdf={attachment} />}
+        {"documentUrl" in file && attachment && !accessLost && <PrintButton pdf={attachment} authorize={authorize} />}
         {("id" in file || "documentUrl" in file) && <Button size="sm" type="button"
           variant={"documentUrl" in file ? "primary" : "outline"} className="gap-2 rounded-lg sm:ml-auto"
-          isDisabled={!attachment} onPress={() => attachment && saveAttachment(file.name, attachment)}>
+          isDisabled={!attachment || accessLost} onPress={() => attachment && authorize(() => saveAttachment(file.name, attachment))}>
           <Download size={15} aria-hidden />{"documentUrl" in file ? "Download PDF" : "Download"}
         </Button>}
       </Modal.Footer>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Chip, Dropdown, Modal } from "@heroui/react";
-import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Ellipsis, Eye, FileText, Hash, ListFilter, Plane, Radio, UserRound, UserRoundPen, Wrench } from "lucide-react";
+import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Ellipsis, Eye, FileText, Hash, ListFilter, Plane, Printer, Radio, UserRound, UserRoundPen, Wrench } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { formatRecordDate, RecordTable } from "@/shared/ui/record-table";
@@ -11,6 +11,7 @@ import type { CorrectionTask } from "./corrections";
 import { CorrectionDialog, SignedActions } from "./signed-actions";
 import { InspectionHistory, InspectionReview, ReassignInspector } from "./inspection-review";
 import { MaintenanceDeferral } from "./maintenance-deferral";
+import { MaintenancePrint } from "./maintenance-print";
 import { MaintenanceRelease, type ReleaseTarget } from "./maintenance-release";
 import { MaintenanceSignoff } from "./maintenance-signoff";
 import { AircraftReadings, MaintenanceReport } from "./maintenance-report";
@@ -63,6 +64,7 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
   const [actionNotice, setActionNotice] = useState("");
   const [review, setReview] = useState<Discrepancy>();
   const [reassignment, setReassignment] = useState<Discrepancy>();
+  const [printing, setPrinting] = useState<Discrepancy>();
   const [release, setRelease] = useState<ReleaseTarget>();
   const [signoff, setSignoff] = useState<Discrepancy>();
   const [deferral, setDeferral] = useState<Discrepancy>();
@@ -101,6 +103,8 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
       renderRowActions={row => <div className="flex flex-wrap items-center justify-end gap-1">
         <Button variant="outline" size="sm" aria-label={`View ${row.folio} for ${row.registration}`}
           onPress={() => { setActionNotice(""); setSelected(row.id); }}>View</Button>
+        <Button isIconOnly size="sm" variant="ghost" aria-label={`Print Logbook ${row.folio} for ${row.registration}`}
+          onPress={() => setPrinting(row)}><Printer aria-hidden size={16} /></Button>
         {options && row.canEdit && <Button variant="ghost" size="sm" aria-label={`Edit entry ${row.folio} for ${row.registration}`}
           onPress={() => { setNotice(""); setForm(row); }}>Edit</Button>}
         {row.canInspect && <Button size="sm" variant="secondary" aria-label={`Review inspection ${row.folio} for ${row.registration}`}
@@ -124,6 +128,7 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
           onPress={() => { setNotice(""); setSignoff(row); }}>{row.canResolveDmi ? "Resolve DMI" : "Signoff"}</Button>}
       </div>} />
 
+    {printing && <MaintenancePrint entry={printing} close={() => setPrinting(undefined)} />}
     {form && options && <MaintenanceReport options={options} entry={form === "new" ? undefined : form}
       close={() => setForm(undefined)} saved={(id, folio) => {
         setForm(undefined);
@@ -158,7 +163,7 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
       setTask(undefined);
       setActionNotice(message ?? "");
     }} />}
-    {entry && !form && !task && !release && !deferral && !signoff && !review && !reassignment && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
+    {entry && !printing && !form && !task && !release && !deferral && !signoff && !review && !reassignment && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <Modal.Container>
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
           <Modal.Header className="gap-1">
@@ -197,6 +202,9 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
           </Modal.Body>
           <Modal.Footer className="flex-wrap">
             <Button variant="outline" size="sm" onPress={() => setSelected(undefined)}>Close</Button>
+            <Button size="sm" variant="outline" onPress={() => setPrinting(entry)}>
+              <Printer aria-hidden size={15} />Print Logbook
+            </Button>
             {entry.canEdit && options && <Button size="sm" variant={entry.canSignoff ? "secondary" : "primary"}
               onPress={() => { setNotice(""); setForm(entry); }}>Edit entry</Button>}
             {entry.canInspect && <Button size="sm" onPress={() => setReview(entry)}>Review inspection</Button>}

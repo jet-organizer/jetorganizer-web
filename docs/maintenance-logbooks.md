@@ -162,6 +162,18 @@ In Ardia on isolated PostgreSQL 18, a synthetic assigned Technician opened a sig
 
 Run `supabase/tests/maintenance_corrections.sql` for rejection, dual signatures, revocation, stale context, signed deferral and isolation. Correction tests use synthetic original signoffs. Bubble version-test showed the prior Closed fixture. The earlier JET-12 walkthrough exposed direct editing of signed notes there. Web requires an independent decision. No real signatures, Bubble edits, releases or deletions were performed.
 
+## Print Logbook and Download PDF
+
+[JET-42](https://linear.app/jetorg/issue/JET-42) adds `20261229051127_maintenance_print.sql` after `20261229045024_maintenance_airworthiness_release.sql`. Apply the migration before enabling the web changes on a hosted database. It grants read operations only. It does not enable operational deferrals or releases.
+
+Open the printer on a discrepancy row or choose **View → Print Logbook**. The latest published revision opens first. **Revisions** selects the whole folio as of an earlier publication. Each original action, report edit or approved correction advances the document revision. The version in each section identifies the effective version of that action. Pending and rejected proposals and unsigned inspection requests are excluded. A void marks even historical copies. Revisiting a document uses the current account logo or name and the recorded aircraft and signer details.
+
+The US Letter PDF shows the folio, ATA, station, report, chronological work, MWI and DMI details, signatures, credentials, UTC timestamps and any separate airworthiness release. Closing work alone prints **Not issued**. Parts and tools remain blank. Evidence is listed by filename only. The signature image comes from a monochrome print mask. The document RPC omits drawing coordinates, credential record IDs and attachment bytes. Printing and downloading use the same preview bytes and have no tracking, email or signing side effects.
+
+`maintenance_print_history` and `maintenance_document` check the current aircraft and account through `maintenance_scope` for every revision. The private, uncached document route verifies the session, folio, selected revision and latest publication. Print and download repeat that check via HEAD. Reopen the preview after a new publication or a failed check. Access changes cannot recall a file already saved.
+
+The Bubble version-test preview for the amended TEST-LB-28Q / MNT-00082 showed ATA 33-20, the revised report, signed watch and corrective work, DMI fields, parts and tools and the release area. Its download control produced no verifiable local file in Ardia. The web comparison used the Bubble form and the actual locally downloaded web PDF. No tracking submission or physical print was performed. See `supabase/tests/maintenance_print.sql`, `tests/maintenance-print.test.mjs` and [local testing](local-test-mode.md#testing-print-logbook).
+
 ## Discrepancy list
 
 Open Flight Ops → Logbooks → Maintenance at `/app/logbooks/maintenance`. The route requires the same active Account session as the Maintenance link. The authenticated `maintenance_logbooks` RPC separately checks the role-specific scope for every row. A user with no visible reports sees an empty state. A missing database function displays an update notice.
