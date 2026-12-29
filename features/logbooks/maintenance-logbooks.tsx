@@ -116,8 +116,9 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
         </Dropdown>}
         {row.canDefer && <Button size="sm" variant="secondary" aria-label={`FC Deferral ${row.folio} for ${row.registration}`}
           onPress={() => { setNotice(""); setDeferral(row); }}>FC Deferral</Button>}
-        {row.canSignoff && <Button size="sm" variant="secondary" aria-label={`Signoff ${row.folio} for ${row.registration}`}
-          onPress={() => { setNotice(""); setSignoff(row); }}>Signoff</Button>}
+        {(row.canSignoff || row.canResolveDmi) && <Button size="sm" variant="secondary"
+          aria-label={`${row.canResolveDmi ? "Resolve DMI" : "Signoff"} ${row.folio} for ${row.registration}`}
+          onPress={() => { setNotice(""); setSignoff(row); }}>{row.canResolveDmi ? "Resolve DMI" : "Signoff"}</Button>}
       </div>} />
 
     {form && options && <MaintenanceReport options={options} entry={form === "new" ? undefined : form}
@@ -192,7 +193,9 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
             {entry.canInspect && <Button size="sm" onPress={() => setReview(entry)}>Review inspection</Button>}
             {entry.canReassign && <Button size="sm" variant="secondary" onPress={() => setReassignment(entry)}>Reassign inspector</Button>}
             {entry.canDefer && <Button size="sm" variant="secondary" onPress={() => setDeferral(entry)}>FC Deferral</Button>}
-            {entry.canSignoff && <Button size="sm" onPress={() => { setNotice(""); setSignoff(entry); }}>Signoff</Button>}
+            {(entry.canSignoff || entry.canResolveDmi) && <Button size="sm" onPress={() => { setNotice(""); setSignoff(entry); }}>
+              {entry.canResolveDmi ? "Resolve DMI" : "Signoff"}
+            </Button>}
           </Modal.Footer>
         </Modal.Dialog>
       </Modal.Container>

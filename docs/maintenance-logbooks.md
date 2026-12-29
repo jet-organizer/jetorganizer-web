@@ -109,7 +109,7 @@ The prior Bubble walkthrough in JET-12 exercised the watch and resolution path a
 
 ## FC Deferral and DMI in local test mode
 
-[JET-40](https://linear.app/jetorg/issue/JET-40) adds `20261229040631_maintenance_fc_deferral.sql` after the reassignment migration. Only the isolated test database grants the two new RPCs to authenticated users. Both functions check for its bootstrap marker. The application also requires a verified local test session. Hosted signing remains disabled pending operator validation and [DMI resolution](https://linear.app/jetorg/issue/JET-41).
+[JET-40](https://linear.app/jetorg/issue/JET-40) adds `20261229040631_maintenance_fc_deferral.sql` after the reassignment migration. Only the isolated test database grants the two new RPCs to authenticated users. Both functions check for its bootstrap marker. The application also requires a verified local test session. Hosted deferral and resolution remain disabled pending operator validation.
 
 - An assigned Account Pilot with a current type rating and a valid Private, Commercial or ATP license can open **FC Deferral** on an Open entry, including one under watch. Pending corrections and pending or returned inspections block submission. Management access alone is insufficient.
 - Record the MEL reference, transfer number, reason, advisor, single-signature confirmation and a fresh pilot signature. Attachments are optional and private. Internal guidance uses another assigned technician and a current A&P or Avionics credential. External guidance captures a name and license without granting access. The entry lock and effective version list protect against stale writes.
@@ -117,6 +117,16 @@ The prior Bubble walkthrough in JET-12 exercised the watch and resolution path a
 - The original folio becomes Closed with an outstanding DMI. Independent MWI notes remain read-only and counted. Deferral does not issue a release, change aircraft readings, alter numbering or reschedule maintenance. A signed correction may revise the narrative while preserving the original deadline and supporting details.
 
 In Ardia, the Bubble version-test reference was already Closed. Earlier JET-12 observations covered the Pilot form and category examples without submission. In local Web, Alex Morgan created MNT-00083 on TEST-LB-01, previewed A and B, tested blank signature rejection and signed B with synthetic internal guidance. Reload and reopen preserved Closed/DMI, the January 1, 2027 deadline and signed details. Closed/DMI filtering retained fleet totals. Local SQL tests cover external guidance, concurrent state changes, access revocation, private evidence, independent MWI and correction history. Bubble submission and live operator policy remain unverified.
+
+## Resolve DMI in local test mode
+
+[JET-41](https://linear.app/jetorg/issue/JET-41) adds `20261229042244_maintenance_resolve_dmi.sql` after FC Deferral. An assigned Technician can select **Resolve DMI** from the list or detail of a Closed entry with an active, signed FC deferral. The form shows the saved deferral and accepts the work date, corrective work, optional private files and a fresh signature. Dates run from deferral through today in UTC. An expired DMI remains eligible for resolution.
+
+- The existing **Corrective action** policy controls technician licenses and inspection. The database checks assignment, credentials, execution date and current versions under the entry lock. A pending correction blocks resolution. An ordinary corrective signoff cannot resolve a DMI.
+- A single signature requires explicit confirmation. A requested inspection keeps the DMI and deadline active until an independent inspector approves. Reassignment retains the original signature. After a return, only the signing technician can resubmit for inspection. Each request identifies the exact deferral version.
+- Success appends one `resolve_dmi` action, removes the active deadline and decreases the DMI total. Closed count, folio, aircraft readings, historical deadline, pilot signature and any independent MWI remain unchanged. There is no release. Resolving an independent watch on a Closed entry remains outside this workflow.
+
+In Ardia, Casey Lane resolved the synthetic MNT-00083 on TEST-LB-01. Reload showed three Closed entries, zero outstanding DMIs and both signed actions with the original deadline. Bubble version-test had no active DMI for a direct comparison. Run `supabase/tests/maintenance_resolve_dmi.sql` in isolation for expired items, overlapping watches, access checks and two signatures. Without the local bootstrap marker the suite verifies that resolution is blocked.
 
 ## Request correction
 

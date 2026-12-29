@@ -6,6 +6,7 @@ import { AttachmentRow } from "@/features/crew/views/attachment-row";
 import { FormSelect } from "@/shared/ui/form-fields";
 import { formatRecordDate } from "@/shared/ui/record-table";
 import type { Point } from "./corrections";
+import { DeferralSummary } from "./deferral-summary";
 import { inspectionHistory, reassignInspection, reviewInspection } from "./inspection-action";
 import type { Discrepancy } from "./maintenance";
 import { SignaturePad } from "./signature-pad";
@@ -29,7 +30,7 @@ function InspectionDetails({ item }: { item: Inspection }) {
   const files = item.attachments.map(file => ({ ...file, source: "maintenance" as const }));
   return <article className="grid gap-2 rounded-[9px] border border-border p-3 text-sm wrap-anywhere">
     <div>
-      <h4 className="font-medium">{signoffLabels[item.operation]} · {formatRecordDate(item.date)}</h4>
+      <h4 className="font-medium">{item.deferral ? "DMI resolution" : signoffLabels[item.operation]} · {formatRecordDate(item.date)}</h4>
       <p className="text-xs text-muted">{item.technician} · {item.licenseType} · {utc(item.signedAt)}</p>
     </div>
     <p className="whitespace-pre-wrap">{item.detail}</p>
@@ -103,7 +104,7 @@ export function ReassignInspector({ entry, close }: InspectionDialogProps) {
       <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-md">
         <Modal.Header className="gap-1">
           <Modal.Heading>Reassign inspector · {entry.folio}</Modal.Heading>
-          <p className="text-sm text-muted">{entry.registration}{current && " · " + signoffLabels[current.operation]}</p>
+          <p className="text-sm text-muted">{entry.registration}{current && " · " + (current.deferral ? "DMI resolution" : signoffLabels[current.operation])}</p>
         </Modal.Header>
         <Modal.Body className="grid gap-4 text-sm wrap-anywhere">
           {!current ? <p role="status">{items === undefined ? "Loading inspection…" : "Inspection unavailable. Reload the entry."}</p> : <>
@@ -148,7 +149,8 @@ export function InspectionReview({ entry, close }: InspectionDialogProps) {
       try {
         const problem = await reviewInspection(entry.id, current.id, decision, current.assignmentRevision);
         if (problem) return setError(problem);
-        close(decision.approve ? "Inspection approved." : "Work returned for revision.");
+        if (current.deferral) close(decision.approve ? "Inspection approved. DMI resolved." : "Work returned. DMI remains active.");
+        else close(decision.approve ? "Inspection approved." : "Work returned for revision.");
       } catch {
         setError("Unable to confirm the decision. Reload to check the entry.");
       }
@@ -167,6 +169,7 @@ export function InspectionReview({ entry, close }: InspectionDialogProps) {
             <div><h3 className="mb-1 text-xs text-muted">Discrepancy</h3>
               <p className="whitespace-pre-wrap">{entry.detail}</p>
             </div>
+            {current.deferral && <DeferralSummary item={current.deferral} />}
             <InspectionDetails item={current} />
             {returning ? <TextField isRequired isReadOnly={pending} value={reason} onChange={setReason}>
               <Label>Reason for return</Label>

@@ -7,6 +7,7 @@ import { RecordDateField } from "@/shared/ui/record-date-field";
 import { formatRecordDate } from "@/shared/ui/record-table";
 import { validateSignature, type Point } from "./corrections";
 import type { Discrepancy } from "./maintenance";
+import { DeferralSummary } from "./deferral-summary";
 import { MaintenanceFiles } from "./maintenance-files";
 import { SignaturePad } from "./signature-pad";
 import { readSignoff, signoffChoices, signoffLabels, type SignoffOptions } from "./signoff";
@@ -20,16 +21,16 @@ export function MaintenanceSignoff({ entry, close, saved }: Props) {
   useEffect(() => {
     let active = true;
     signoffOptions(entry.id).catch(() => null).then(data => {
-      if (active) setOptions(data?.versions[0] === entry.revision ? data : null);
+      if (active) setOptions(data?.versions[0] === entry.revision && !!data?.deferral === entry.canResolveDmi ? data : null);
     });
     return () => { active = false; };
-  }, [entry.id, entry.revision]);
+  }, [entry.id, entry.revision, entry.canResolveDmi]);
 
   return <Modal.Backdrop isOpen isDismissable={!pending} onOpenChange={open => { if (!open && !pending) close(); }}>
     <Modal.Container>
       <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-2xl">
         <Modal.Header className="gap-1">
-          <Modal.Heading>Signoff · {entry.folio}</Modal.Heading>
+          <Modal.Heading>{entry.canResolveDmi ? "Resolve DMI" : "Signoff"} · {entry.folio}</Modal.Heading>
           <p className="text-sm text-muted wrap-anywhere">
             {entry.registration} · {formatRecordDate(entry.date)} · {entry.station}{entry.ata && " · ATA " + entry.ata}
           </p>
@@ -69,7 +70,9 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
   const choices = signoffChoices(options, operation, date);
   const selected = choices.length === 1 ? choices[0] : choices.find(choice => choice.id === license);
   const watching = operation === "watch";
-  const outcome = inspection ? "The entry stays open until review." : watching ? "The entry stays open with MWI." : "Closes the entry without an airworthiness release.";
+  const outcome = options.deferral
+    ? inspection ? "DMI stays active until approval." : entry.mwi ? "MWI stays active. No release." : "Resolves the DMI without a release."
+    : inspection ? "The entry stays open until review." : watching ? "The entry stays open with MWI." : "Closes the entry without an airworthiness release.";
 
   function invalidate() {
     setStrokes([]);
@@ -81,7 +84,7 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
     event.preventDefault();
     if (pending) return;
     const form = new FormData(event.currentTarget);
-    form.set("operation", operation);
+    form.set("operation", options.deferral ? "resolve_dmi" : operation);
     form.set("license", selected?.id ?? "");
     form.set("licenseRevision", selected?.revision ?? "");
     form.set("singleSignature", !inspection && confirmed ? "yes" : "");
@@ -90,7 +93,7 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
       form.set("inspector", inspector);
     }
     for (const file of files) form.append("attachment", file);
-    const input = readSignoff(form, today);
+    const input = readSignoff(form, today, options.deferral);
     if (!input.values) return setError(input.error);
     if (input.values.executed_on < options.earliest) {
       return setError("Execution date must be on or after " + formatRecordDate(options.earliest) + ".");
@@ -102,6 +105,7 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
     try {
       const problem = await signMaintenance(entry.id, options.versions, strokes, form);
       if (problem) setError(problem);
+      else if (options.deferral) saved(inspection ? "Inspection requested. DMI remains active." : "DMI resolved.");
       else saved(inspection ? "Inspection requested." : watching ? "Watch item signed." : operation === "resolve_watch" ? "Watch resolved. Entry closed." : "Entry closed.");
     } catch {
       setError("Unable to confirm signoff. Reload to check the entry.");
@@ -116,6 +120,7 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
         <h3 className="text-xs text-muted">Discrepancy</h3>
         <p className="whitespace-pre-wrap">{entry.detail}</p>
       </section>
+      {options.deferral && <DeferralSummary item={options.deferral} />}
       {options.watches.length > 0 && <section className="grid gap-2">
         <h3 className="font-medium">Watch history</h3>
         {options.watches.map(item => <div key={item.id} className="rounded-[9px] border border-border p-3">
@@ -128,7 +133,7 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
         <p className="whitespace-pre-wrap">{options.returned.reason}</p>
         <p className="text-xs text-muted">Attach any supporting files again and sign the revised work.</p>
       </section>}
-      <RadioGroup aria-label="Action" value={operation} isRequired isDisabled={pending}
+      {!options.deferral && <RadioGroup aria-label="Action" value={operation} isRequired isDisabled={pending}
         className="border-t border-separator pt-4"
         onChange={value => { invalidate(); setOperation(value); setLicense(""); setInspector(""); setRequested(false); }}>
         <Label className="font-medium">Action</Label>
@@ -138,9 +143,9 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
           </Radio>)}
         </div>
         <FieldError />
-      </RadioGroup>
+      </RadioGroup>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <RecordDateField name="date" label="Execution date (UTC)" initial={options.returned?.date ?? today} required
+        <RecordDateField name="date" label={options.deferral ? "Resolution date (UTC)" : "Execution date (UTC)"} initial={options.returned?.date ?? today} required
           onChange={value => { invalidate(); setDate(value); setLicense(""); }} />
         <div>
           <h3 className="font-medium">Technician</h3>
@@ -188,7 +193,7 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
       {operation && <p className="mr-auto text-xs text-muted">{outcome}</p>}
       <Button type="button" size="sm" variant="outline" isDisabled={pending} onPress={close}>Cancel</Button>
       <Button type="submit" size="sm" isDisabled={!selected || (inspection ? !inspector : !confirmed)} isPending={pending}>
-        {inspection ? "Sign and request inspection" : "Sign and submit"}
+        {inspection ? "Sign and request inspection" : options.deferral ? "Sign and resolve" : "Sign and submit"}
       </Button>
     </Modal.Footer>
   </Form>;
