@@ -1,13 +1,13 @@
 "use client";
 
-import { Button, Form, Modal } from "@heroui/react";
-import { Ban, BookOpen, CalendarDays, CircleCheck, Clock, FilePenLine, FileText, Hash, History as Timeline, ListFilter, Plane, PlaneLanding, Radio, Route, UserRound } from "lucide-react";
+import { Button, Dropdown, Form, Modal } from "@heroui/react";
+import { Ban, BookOpen, CalendarDays, CircleCheck, Clock, Eye, FilePenLine, FileText, Hash, History as Timeline, ListFilter, Plane, PlaneLanding, Radio, Route, UserRound } from "lucide-react";
 import { useRef, useState, type SyntheticEvent } from "react";
 import { PreviewContent } from "@/features/crew/views/attachment-preview";
 import { activityFields, countKeys } from "@/features/users/models/pilot-activity";
 import { FormField, FormSelect } from "@/shared/ui/form-fields";
 import { RecordDateField } from "@/shared/ui/record-date-field";
-import { formatRecordDate, RecordTable } from "@/shared/ui/record-table";
+import { formatRecordDate, RecordActionMenu, RecordTable } from "@/shared/ui/record-table";
 import { FuelFields, type Receipt, type ReceiptProps } from "./fuel-fields";
 import { changeLogbook } from "./actions";
 import { clocks, readLogbook, timing, validateClose, type Logbook, type Operation, type Values } from "./logbooks";
@@ -54,9 +54,14 @@ export function AircraftLogbooks({ entries, names }: { entries: Logbook[]; names
       emptyDescription="Schedule a flight for an aircraft with logbooks enabled. Each leg will appear here as pending."
       renderRowActions={({ entry, registration, route, date }) => {
         const label = editable(entry) ? entry.details ? "Continue" : "Fill logbook" : entry.request ? "Review" : "View";
-        return <Button size="sm" variant={entry.request ? "secondary" : "outline"}
-          aria-label={label + " for " + registration + " " + route + " " + date}
-          onPress={() => { setNotice(""); setDialog(entry); }}>{label}</Button>;
+        const Icon = editable(entry) ? FilePenLine : Eye;
+        return (
+          <RecordActionMenu name={`${registration} ${route} ${date}`}>
+            <Dropdown.Item id="logbook" textValue={label} onAction={() => { setNotice(""); setDialog(entry); }}>
+              <Icon aria-hidden size={14} />{label}
+            </Dropdown.Item>
+          </RecordActionMenu>
+        );
       }} />
     {dialog && <LogbookDialog entry={dialog} names={names} close={message => {
       setDialog(undefined);

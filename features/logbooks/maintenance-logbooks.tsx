@@ -1,10 +1,10 @@
 "use client";
 
 import { Button, Chip, Dropdown, Modal } from "@heroui/react";
-import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Ellipsis, Eye, FileText, Hash, ListFilter, Pencil, PenLine, Plane, Printer, Radio, UserRound, UserRoundPen, Wrench, type LucideIcon } from "lucide-react";
+import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Eye, FileText, Hash, ListFilter, Pencil, PenLine, Plane, Printer, Radio, UserRound, UserRoundPen, Wrench, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { formatRecordDate, RecordTable } from "@/shared/ui/record-table";
+import { formatRecordDate, RecordActionMenu, RecordTable } from "@/shared/ui/record-table";
 import { AttachmentRow } from "@/features/crew/views/attachment-row";
 import { ReportHistory } from "./report-history";
 import type { CorrectionTask } from "./corrections";
@@ -104,7 +104,10 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
         getValue: row => row.registration }}
       statusOptions={testDate ? [...statuses, { label: "Expired", icon: CalendarClock }] : statuses} matchesStatus={matchesStatus} renderStatus={row => <Status row={row} />}
       renderRowActions={row => {
-        const actions: { label: string; icon: LucideIcon; run: () => void }[] = [];
+        const actions: { label: string; icon: LucideIcon; run: () => void }[] = [
+          { label: "View", icon: Eye, run: () => { setActionNotice(""); setSelected(row.id); } },
+          { label: "Print Logbook", icon: Printer, run: () => setPrinting(row) },
+        ];
         if (options && row.canEdit) actions.push({
           label: "Edit entry", icon: Pencil, run: () => { setNotice(""); setForm(row); },
         });
@@ -123,26 +126,15 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
         if (row.canRepair || row.hasRepairs) actions.push({
           label: row.canRepair ? "Send for repair" : "Repair history", icon: Wrench, run: () => setRepair(row),
         });
-        return <>
-          <Button variant="outline" size="sm" aria-label={`View ${row.folio} for ${row.registration}`}
-            onPress={() => { setActionNotice(""); setSelected(row.id); }}>View</Button>
-          <Button isIconOnly size="sm" variant="ghost" aria-label={`Print Logbook ${row.folio} for ${row.registration}`}
-            onPress={() => setPrinting(row)}><Printer aria-hidden size={16} /></Button>
-          {actions.length > 0 && <Dropdown>
-            <Button isIconOnly size="sm" variant="ghost" aria-label={`More actions for ${row.folio} on ${row.registration}`}>
-              <Ellipsis aria-hidden size={16} />
-            </Button>
-            <Dropdown.Popover placement="bottom end" className="record-actions-popover">
-              <Dropdown.Menu aria-label={`Maintenance actions for ${row.folio}`}>
-                {actions.map(({ label, icon: Icon, run }) => (
-                  <Dropdown.Item key={label} id={label} textValue={label} onAction={run}>
-                    <Icon aria-hidden size={14} />{label}
-                  </Dropdown.Item>
-                ))}
-              </Dropdown.Menu>
-            </Dropdown.Popover>
-          </Dropdown>}
-        </>;
+        return (
+          <RecordActionMenu name={`${row.folio} on ${row.registration}`}>
+            {actions.map(({ label, icon: Icon, run }) => (
+              <Dropdown.Item key={label} id={label} textValue={label} onAction={run}>
+                <Icon aria-hidden size={14} />{label}
+              </Dropdown.Item>
+            ))}
+          </RecordActionMenu>
+        );
       }} />
 
     {repair && <MaintenanceRepair entry={repair} close={() => setRepair(undefined)} />}

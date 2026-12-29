@@ -98,13 +98,12 @@ function DocumentCard({ item, open }: ItemProps) {
   );
 }
 
-function DocumentName({ item, open }: ItemProps) {
+function DocumentName({ item }: Pick<ItemProps, "item">) {
   const Icon = documentIcons[item.record.kind];
   return (
-    <Button variant="ghost" onPress={() => open({ mode: "view", record: item.record })}
-      className="h-auto min-h-0 max-w-full min-w-0 justify-start gap-2 rounded-sm p-0 text-left text-[13.5px] font-medium wrap-anywhere whitespace-normal">
+    <span className="flex items-center gap-2 text-[13.5px] font-medium wrap-anywhere">
       <Icon aria-hidden size={16} className="shrink-0 text-muted" />{item.name}
-    </Button>
+    </span>
   );
 }
 
@@ -129,7 +128,7 @@ export function DocumentResults({ items, grid, sort, onSort, open }: ResultsProp
         {items.map(item => (
           <li key={item.id} className="flex items-start gap-2 py-3">
             <div className="min-w-0 flex-1 space-y-1.5">
-              <DocumentName item={item} open={open} />
+              <DocumentName item={item} />
               <p className="text-xs wrap-anywhere text-(--home-secondary)">{item.crew} · {item.type} · {item.files} {item.files === 1 ? "file" : "files"}</p>
               <div className="flex flex-wrap items-center gap-2 text-xs text-(--home-secondary)">
                 <DocumentStatus status={item.status} />{item.expires && "Expires " + formatRecordDate(item.expires)}
@@ -156,7 +155,7 @@ export function DocumentResults({ items, grid, sort, onSort, open }: ResultsProp
           <Table.Body items={items}>
             {item => (
               <Table.Row textValue={item.name}>
-                <Table.Cell><DocumentName item={item} open={open} /></Table.Cell>
+                <Table.Cell><DocumentName item={item} /></Table.Cell>
                 <Table.Cell>{item.type}</Table.Cell>
                 <Table.Cell>{item.crew}<div className="text-xs text-muted">{item.member.organization}</div></Table.Cell>
                 <Table.Cell>{item.files || "—"}</Table.Cell>

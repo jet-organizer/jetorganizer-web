@@ -18,32 +18,25 @@ const columns = [
   { id: "status", label: "Status", icon: Radio },
 ] as const;
 
-function AircraftActions({ aircraft, onDelete }: { aircraft: Aircraft; onDelete?: () => void }) {
-  const router = useRouter();
+function MaintenanceWarning({ registration }: { registration: string }) {
   return (
-    <>
-      {!aircraft.hasScheduledMaintenance && (
-        <Tooltip delay={250} closeDelay={100}>
-          <Button
-            aria-label={`Maintenance status for ${aircraft.registration}`}
-            className="cursor-help"
-            isIconOnly
-            size="sm"
-            variant="ghost"
-          >
-            <Info aria-hidden="true" size={16} className="fill-current text-danger [&_path]:stroke-danger-foreground" />
-          </Button>
-          <Tooltip.Content
-            placement="top"
-            className="max-w-52 rounded-md bg-overlay px-3 py-2 text-center text-sm break-normal text-overlay-foreground"
-          >
-            This aircraft does not have scheduled maintenance.
-          </Tooltip.Content>
-        </Tooltip>
-      )}
-      {onDelete && <RecordTableActions name={aircraft.registration}
-        onEdit={() => router.push(`${aircraftPath}/${aircraft.id}/edit`)} onDelete={onDelete} />}
-    </>
+    <Tooltip delay={250} closeDelay={100}>
+      <Button
+        aria-label={`Maintenance status for ${registration}`}
+        className="cursor-help"
+        isIconOnly
+        size="sm"
+        variant="ghost"
+      >
+        <Info aria-hidden="true" size={16} className="fill-current text-danger [&_path]:stroke-danger-foreground" />
+      </Button>
+      <Tooltip.Content
+        placement="top"
+        className="max-w-52 rounded-md bg-overlay px-3 py-2 text-center text-sm break-normal text-overlay-foreground"
+      >
+        This aircraft does not have scheduled maintenance.
+      </Tooltip.Content>
+    </Tooltip>
   );
 }
 
@@ -83,8 +76,17 @@ export function AircraftTable({ aircraft, canManage, unavailable, hasOwners }: {
           : editable && !hasOwners ? "Add an active aircraft owner before creating an aircraft."
           : editable || preview ? "Add your first aircraft to start building your fleet." : "There are no aircraft in this account."}
         onAdd={preview || (editable && hasOwners) ? () => router.push(newAircraftPath) : undefined}
-        renderRowActions={(aircraft) => <AircraftActions aircraft={aircraft}
-          onDelete={editable ? () => setTarget(aircraft) : undefined} />}
+        renderStatus={(aircraft, badge) => (
+          <span className="inline-flex items-center gap-1">
+            {badge}
+            {!aircraft.hasScheduledMaintenance && <MaintenanceWarning registration={aircraft.registration} />}
+          </span>
+        )}
+        renderRowActions={aircraft => editable && (
+          <RecordTableActions name={aircraft.registration}
+            onEdit={() => router.push(`${aircraftPath}/${aircraft.id}/edit`)}
+            onDelete={() => setTarget(aircraft)} />
+        )}
       />
       {editable && target && <DeleteAircraftDialog aircraft={target} close={() => setTarget(null)} />}
     </>
