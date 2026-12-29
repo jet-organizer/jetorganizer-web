@@ -55,7 +55,7 @@ type RecordTableProps<Id extends string, Row extends Record<Id, string> & TableR
     getValue: (row: Row) => string;
   };
   matchesStatus?: (row: Row, status: string) => boolean;
-  renderStatus?: (row: Row) => ReactNode;
+  renderStatus?: (row: Row, badge: ReactNode) => ReactNode;
   positiveStatus?: string;
   newestFirst?: boolean;
   renderRowActions: (row: Row) => ReactNode;
@@ -156,13 +156,13 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
 
   function renderValue(row: Row, column: RecordColumn<Id>) {
     if (column.id === "status") {
-      if (renderStatus) return renderStatus(row);
-      return (
+      const badge = (
         <Chip color={row.status === positiveStatus ? "success" : "default"} size="sm" variant="soft" className="gap-1.5 px-2">
           <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
           {row.status}
         </Chip>
       );
+      return renderStatus ? renderStatus(row, badge) : badge;
     }
     return column.format?.(row[column.id]) ?? row[column.id];
   }
@@ -256,16 +256,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
   );
 }
 
-export function RecordTableActions({ name, onEdit, onDelete, onDocuments, onActivity, onView, download, readOnly }: {
-  name: string;
-  onActivity?: () => void;
-  onDocuments?: () => void;
-  onView?: () => void;
-  download?: { href: string; name: string };
-  readOnly?: boolean;
-  onEdit?: () => void;
-  onDelete?: () => void;
-}) {
+export function RecordActionMenu({ name, children }: { name: string; children: ReactNode }) {
   return (
     <Dropdown>
       <Button
@@ -278,32 +269,49 @@ export function RecordTableActions({ name, onEdit, onDelete, onDocuments, onActi
       </Button>
       <Dropdown.Popover placement="bottom end" className="record-actions-popover">
         <Dropdown.Menu aria-label={`Actions for ${name}`}>
-          {onView && <Dropdown.Item id="view" textValue="View details" onAction={onView}>
-            <Eye aria-hidden="true" size={14} />
-            View details
-          </Dropdown.Item>}
-          {download && <Dropdown.Item id="download" textValue="Download" href={download.href} download={download.name}>
-            <Download aria-hidden="true" size={14} />
-            Download
-          </Dropdown.Item>}
-          {onDocuments && <Dropdown.Item id="documents" textValue="Crew documents" onAction={onDocuments}>
-            <Files aria-hidden="true" size={14} />
-            Crew documents
-          </Dropdown.Item>}
-          {onActivity && !readOnly && <Dropdown.Item id="activity" textValue="Pilot activity" onAction={onActivity}>
-            <PlaneLanding aria-hidden="true" size={14} />
-            Pilot activity
-          </Dropdown.Item>}
-          {!readOnly && <Dropdown.Item id="edit" textValue="Edit" isDisabled={!onEdit} onAction={onEdit}>
-            <Pencil aria-hidden="true" size={14} />
-            Edit
-          </Dropdown.Item>}
-          {!readOnly && <Dropdown.Item id="delete" textValue="Delete" isDisabled={!onDelete} onAction={onDelete} variant="danger">
-            <Trash2 aria-hidden="true" size={14} />
-            Delete
-          </Dropdown.Item>}
+          {children}
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
+  );
+}
+
+export function RecordTableActions({ name, onEdit, onDelete, onDocuments, onActivity, onView, download, readOnly }: {
+  name: string;
+  onActivity?: () => void;
+  onDocuments?: () => void;
+  onView?: () => void;
+  download?: { href: string; name: string };
+  readOnly?: boolean;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
+  return (
+    <RecordActionMenu name={name}>
+      {onView && <Dropdown.Item id="view" textValue="View details" onAction={onView}>
+        <Eye aria-hidden="true" size={14} />
+        View details
+      </Dropdown.Item>}
+      {download && <Dropdown.Item id="download" textValue="Download" href={download.href} download={download.name}>
+        <Download aria-hidden="true" size={14} />
+        Download
+      </Dropdown.Item>}
+      {onDocuments && <Dropdown.Item id="documents" textValue="Crew documents" onAction={onDocuments}>
+        <Files aria-hidden="true" size={14} />
+        Crew documents
+      </Dropdown.Item>}
+      {onActivity && !readOnly && <Dropdown.Item id="activity" textValue="Pilot activity" onAction={onActivity}>
+        <PlaneLanding aria-hidden="true" size={14} />
+        Pilot activity
+      </Dropdown.Item>}
+      {!readOnly && <Dropdown.Item id="edit" textValue="Edit" isDisabled={!onEdit} onAction={onEdit}>
+        <Pencil aria-hidden="true" size={14} />
+        Edit
+      </Dropdown.Item>}
+      {!readOnly && <Dropdown.Item id="delete" textValue="Delete" isDisabled={!onDelete} onAction={onDelete} variant="danger">
+        <Trash2 aria-hidden="true" size={14} />
+        Delete
+      </Dropdown.Item>}
+    </RecordActionMenu>
   );
 }

@@ -56,7 +56,7 @@ To test reassignment, authorize Taylor Brooks for the same aircraft. Request ano
 
 ### Testing Print Logbook
 
-Use synthetic records only. Open the row printer and **View → Print Logbook**. Check the aircraft, folio, station, ATA and report. Select an earlier revision, zoom and open **Print**. Cancel the system dialog. Use **Download PDF** and compare the file with the preview. Every local page must show **TEST ONLY** and an older revision must also show **HISTORICAL COPY**.
+Use synthetic records only. Test both **Actions → Print Logbook** and **Actions → View → Print Logbook**. Check the aircraft, folio, station, ATA and report. Select an earlier revision, zoom and open **Print**. Cancel the system dialog. Use **Download PDF** and compare the file with the preview. Every local page must show **TEST ONLY** and an older revision must also show **HISTORICAL COPY**.
 
 For a resolved DMI, compare the deferral revision and its MEL and expiration date with the resolution. For a release, check that the preceding revision shows **Not issued** and that the released copy has a separate signature. For dual inspection, check both names and signature images. The December 29 Ardia run used TEST-LB-01 folios MNT-00083 and MNT-00084. Local folios depend on prior test activity.
 

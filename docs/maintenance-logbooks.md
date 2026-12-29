@@ -40,7 +40,7 @@ In Ardia, an Account Superadmin created MNT-00081 with ATA 33-101 and a PNG on a
 
 ## Edit entry
 
-Apply `20261228201914_maintenance_edit.sql` after the report migration. The list supplies an edit capability and a revision UUID. Choose **More actions → Edit entry** in a row or **Edit entry** in the detail to correct the station, ATA classification, discrepancy or private attachments. Supply a reason of up to 2,000 characters. Aircraft, folio, date, original reporter and captured readings stay fixed.
+Apply `20261228201914_maintenance_edit.sql` after the report migration. The list supplies an edit capability and a revision UUID. Choose **Actions → Edit entry** in a row or **Edit entry** in the detail to correct the station, ATA classification, discrepancy or private attachments. Supply a reason of up to 2,000 characters. Aircraft, folio, date, original reporter and captured readings stay fixed.
 
 - An active Account Admin or Superadmin may edit a report in scope. A reporter needs current aircraft access through an assigned Technician registration or an assigned Pilot registration with a valid type rating. A different crew member with read access cannot edit another reporter's entry.
 - Direct edits require an Open report before the first signature. A signed MWI blocks editing even while Open. Pending review, deferral, closure, release and void also block it. Changes to signed records require a separate correction workflow.
@@ -177,7 +177,7 @@ Run `supabase/tests/maintenance_corrections.sql` for rejection, dual signatures,
 
 [JET-42](https://linear.app/jetorg/issue/JET-42) adds `20261229051127_maintenance_print.sql` after `20261229045024_maintenance_airworthiness_release.sql`. Apply the migration before enabling the web changes on a hosted database. It grants read operations only. It does not enable operational deferrals or releases.
 
-Open the printer on a discrepancy row or choose **View → Print Logbook**. The latest published revision opens first. **Revisions** selects the whole folio as of an earlier publication. Each original action, report edit or approved correction advances the document revision. The version in each section identifies the effective version of that action. Pending and rejected proposals and unsigned inspection requests are excluded. A void marks even historical copies. Revisiting a document uses the current account logo or name and the recorded aircraft and signer details.
+Choose **Actions → Print Logbook** on a discrepancy row or **Print Logbook** in the entry details. The latest published revision opens first. **Revisions** selects the whole folio as of an earlier publication. Each original action, report edit or approved correction advances the document revision. The version in each section identifies the effective version of that action. Pending and rejected proposals and unsigned inspection requests are excluded. A void marks even historical copies. Revisiting a document uses the current account logo or name and the recorded aircraft and signer details.
 
 The US Letter PDF shows the folio, ATA, station, report, chronological work, MWI and DMI details, signatures, credentials, UTC timestamps and any separate airworthiness release. Closing work alone prints **Not issued**. Parts and tools appear under the corresponding signed work. The blank section remains on folios without parts. Evidence is listed by filename only. The signature image comes from a monochrome print mask. The document RPC omits drawing coordinates, credential record IDs and attachment bytes. Printing and downloading use the same preview bytes and have no tracking, email or signing side effects.
 
@@ -215,7 +215,7 @@ Under [JET-26](https://linear.app/jetorg/issue/JET-26), apply the migration and 
 
 ## Discrepancy list
 
-The table and mobile cards keep **View** and **Print Logbook** together. **More actions** contains the available edit, inspection, deferral, signoff, DMI resolution and repair actions. It only appears when at least one of those actions is available. The detail dialog keeps its direct actions.
+Open the three-dot **Actions** menu on a row or mobile card for **View**, **Print Logbook** and any available edit, inspection, deferral, signoff, DMI resolution and repair actions. The detail dialog keeps its direct actions.
 
 Open Flight Ops → Logbooks → Maintenance at `/app/logbooks/maintenance`. The route requires the same active Account session as the Maintenance link. The authenticated `maintenance_logbooks` RPC separately checks the role-specific scope for every row. A user with no visible reports sees an empty state. A missing database function displays an update notice.
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Link, Modal } from "@heroui/react";
-import { Building2, Eye, Mail, MapPin, Radio, Send, UserRound } from "lucide-react";
+import { Building2, Mail, MapPin, Radio, Send, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { aircraftOwnersPath, newAccountPath } from "@/features/dashboard/navigation";
@@ -55,19 +55,12 @@ export function OwnersTable({ rows, canManage, hasAccounts, unavailable }: Direc
           ? "The aircraft owners list is unavailable. Try reloading the page."
           : "Your aircraft owners will appear here with their accounts and contact details."}
         onAdd={editable ? () => router.push(`${aircraftOwnersPath}/new`) : undefined}
-        renderRowActions={(owner) => (
-          <>
-            {!editable && (
-              <Button isIconOnly size="sm" variant="ghost" aria-label={`View ${owner.name}`} onPress={() => setViewed(owner)}>
-                <Eye size={16} aria-hidden="true" />
-              </Button>
-            )}
-            {editable && <RecordTableActions
-              name={owner.name}
-              onEdit={() => router.push(`${aircraftOwnersPath}/${owner.id}/edit`)}
-              onDelete={() => setTarget(owner)}
-            />}
-          </>
+        renderRowActions={owner => editable ? (
+          <RecordTableActions name={owner.name}
+            onEdit={() => router.push(`${aircraftOwnersPath}/${owner.id}/edit`)}
+            onDelete={() => setTarget(owner)} />
+        ) : (
+          <RecordTableActions name={owner.name} readOnly onView={() => setViewed(owner)} />
         )}
       />
       {viewed && <OwnerSummary owner={viewed} close={() => setViewed(null)} />}

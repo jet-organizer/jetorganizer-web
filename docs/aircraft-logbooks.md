@@ -4,7 +4,7 @@
 
 ## Record a flight
 
-Open **Flight Ops → Logbooks → Aircraft**. Choose **Fill logbook** on a scheduled leg. **Save draft** preserves partial inputs, including APU and fuel readings. Reopen it with **Continue**. Select the pilot flying at landing, enter the actual UTC date and day/night counts, and choose **Review changes**. Check the totals before **Close logbook**.
+Open **Flight Ops → Logbooks → Aircraft**. Open the three-dot **Actions** menu on a scheduled leg and choose **Fill logbook**. The same menu shows **Continue**, **Review** or **View** depending on the leg and your access. **Save draft** preserves partial inputs, including APU and fuel readings. Reopen it with **Continue**. Select the pilot flying at landing, enter the actual UTC date and day/night counts, and choose **Review changes**. Check the totals before **Close logbook**.
 
 | State | What it means | Permitted next step |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ The test used KMIA → KFLL, 32 NM, OUT 00:00, OFF 00:08, ON 00:28, IN 00:34 UTC
 
 ## Fuel management in Fill logbook · December 28, 2026 UTC
 
-Open **Flight Ops → Logbooks → Aircraft → Fill logbook → Fuel management**. The local test account has a new Pending leg on TEST-LB-01 from KOPF to KMIA. The previous leg, FLT-00042, is available under **View**.
+Open **Flight Ops → Logbooks → Aircraft → Actions → Fill logbook → Fuel management**. The local test account has a new Pending leg on TEST-LB-01 from KOPF to KMIA. The previous leg, FLT-00042, is available under **View**.
 
 - Enter the uplift amount in the aircraft unit, US gallons (GL), imperial gallons (IMP GL) or liters (LTS). Record the calendar date for a positive uplift before closing. Drafts preserve the amount, original unit and date. Enter both readings in the aircraft unit or omit fuel entirely.
 - Fuel used equals Fuel off minus Fuel on. Correction equals the starting balance plus converted uplift minus Fuel off. Readings that imply negative usage block closure. A negative correction shows a warning. Only a correction above the aircraft's configured limit requires a cause. For a 200 lb limit, 200 passes and 201 requires a cause.
