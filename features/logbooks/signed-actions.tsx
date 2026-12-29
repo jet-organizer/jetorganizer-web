@@ -53,6 +53,16 @@ export function SignedActions({ id, open }: { id: string; open: (task: Correctio
           {action.inspectedAt && <p className="text-xs text-muted">Inspected by {action.inspectorName} · {utc(action.inspectedAt)}</p>}
         </div>
         <p className="whitespace-pre-wrap">{action.detail}</p>
+        {action.deferral && <dl className="grid gap-2 sm:grid-cols-2">
+          {[
+            ["DMI category", action.deferral.category], ["Due (UTC)", formatRecordDate(action.deferral.due)],
+            ["MEL reference", action.deferral.mel], ["Transfer number", action.deferral.transfer],
+            ["Guided by (" + action.deferral.guidance + ")", action.deferral.advisor + " · " + action.deferral.advisorLicense],
+            ["Pilot license", action.deferral.license],
+          ].map(([label, value]) => <div key={label}>
+            <dt className="text-xs text-muted">{label}</dt><dd>{value}</dd>
+          </div>)}
+        </dl>}
         {files.map((file, index) => <AttachmentRow key={file.id} files={files} index={index} />)}
         {action.canRequest && <Button size="sm" className="justify-self-start" variant="outline"
           onPress={() => open({ kind: "request", action, latest: log.latest })}>Request correction</Button>}

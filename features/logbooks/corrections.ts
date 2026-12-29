@@ -17,6 +17,10 @@ export type SignedAction = {
   id: string; version: number; kind: keyof typeof actionNames; detail: string;
   actor: string; signedAt: string; inspector: boolean; canRequest: boolean; ownAction: boolean;
   inspectorName?: string; inspectedAt?: string;
+  deferral?: {
+    category: string; due: string; mel: string; transfer: string; guidance: string;
+    advisor: string; advisorLicense: string; license: string;
+  } | null;
   executionDate?: string; signoff?: string; attachments?: Attachment[];
   history: Proposal[];
 };

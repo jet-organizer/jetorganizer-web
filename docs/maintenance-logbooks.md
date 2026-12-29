@@ -107,6 +107,17 @@ In Ardia on isolated PostgreSQL 18, an unassigned manager had no Signoff action.
 
 The prior Bubble walkthrough in JET-12 exercised the watch and resolution path and accepted empty pads. Web requires a fresh signature for every action. Only the previous Closed fixture was visible on reinspection. No additional Bubble signoff, deletion or real signature was performed. Direct closure in Bubble and hosted deployment remain unverified.
 
+## FC Deferral and DMI in local test mode
+
+[JET-40](https://linear.app/jetorg/issue/JET-40) adds `20261229040631_maintenance_fc_deferral.sql` after the reassignment migration. Only the isolated test database grants the two new RPCs to authenticated users. Both functions check for its bootstrap marker. The application also requires a verified local test session. Hosted signing remains disabled pending operator validation and [DMI resolution](https://linear.app/jetorg/issue/JET-41).
+
+- An assigned Account Pilot with a current type rating and a valid Private, Commercial or ATP license can open **FC Deferral** on an Open entry, including one under watch. Pending corrections and pending or returned inspections block submission. Management access alone is insufficient.
+- Record the MEL reference, transfer number, reason, advisor, single-signature confirmation and a fresh pilot signature. Attachments are optional and private. Internal guidance uses another assigned technician and a current A&P or Avionics credential. External guidance captures a name and license without granting access. The entry lock and effective version list protect against stale writes.
+- Test intervals start on the discrepancy date. A takes a positive whole number of calendar days. B, C and D use 3, 10 and 120 days respectively. A deadline before today cannot be signed. An outstanding DMI becomes **Expired** on the next UTC date and remains visible. These assumptions do not establish operational authority or MEL policy.
+- The original folio becomes Closed with an outstanding DMI. Independent MWI notes remain read-only and counted. Deferral does not issue a release, change aircraft readings, alter numbering or reschedule maintenance. A signed correction may revise the narrative while preserving the original deadline and supporting details.
+
+In Ardia, the Bubble version-test reference was already Closed. Earlier JET-12 observations covered the Pilot form and category examples without submission. In local Web, Alex Morgan created MNT-00083 on TEST-LB-01, previewed A and B, tested blank signature rejection and signed B with synthetic internal guidance. Reload and reopen preserved Closed/DMI, the January 1, 2027 deadline and signed details. Closed/DMI filtering retained fleet totals. Local SQL tests cover external guidance, concurrent state changes, access revocation, private evidence, independent MWI and correction history. Bubble submission and live operator policy remain unverified.
+
 ## Request correction
 
 Apply `20261228203513_maintenance_corrections.sql` after the edit migration. Open **View → Signed actions** on an entry with a signed watch, deferral, corrective action, DMI resolution or release. This workflow corrects the narrative of one existing signed action. It preserves the original report, action order, evidence, category, deadlines, technical fields, folio and counters. It cannot create a signoff, close an entry or grant a release.
@@ -132,7 +143,7 @@ Run `supabase/tests/maintenance_corrections.sql` for rejection, dual signatures,
 
 Open Flight Ops → Logbooks → Maintenance at `/app/logbooks/maintenance`. The route requires the same active Account session as the Maintenance link. The authenticated `maintenance_logbooks` RPC separately checks the role-specific scope for every row. A user with no visible reports sees an empty state. A missing database function displays an update notice.
 
-Open, Closed, MWI and DMI totals reflect the full authorized result before search, filters and pagination. A discrepancy can count toward multiple indicators. Voided reports remain searchable without contributing to the totals. Closed/DMI entries retain the outstanding DMI badge and date. No expiration cutoff is inferred.
+Open, Closed, MWI and DMI totals reflect the full authorized result before search, filters and pagination. A discrepancy can count toward multiple indicators. Voided reports remain searchable without contributing to the totals. Closed/DMI entries retain the outstanding DMI badge and date. Only the local FC Deferral test workflow evaluates expiry.
 
 The aircraft filter uses the registration at report time. Search includes the full discrepancy, folio, reporter, registration, aircraft type, station, ATA, status and dates. View shows the report with historical aircraft details. The detail includes historical readings and authorized attachments. The server omits role flags and file content from the list. The current RPC returns all authorized summaries, so filtering and pagination run in the browser.
 
@@ -158,6 +169,6 @@ A proposal references the same action and the next version. Only one proposal pe
 
 ## Remaining boundaries and verification
 
-No client can yet initiate deferrals, issue releases, void entries, record parts or tools or send messages. Implement those workflows only after confirming the outstanding licensing, DMI, release, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
+Hosted clients cannot yet initiate deferrals, issue releases, void entries, record parts or tools or send messages. Implement those workflows only after confirming the outstanding licensing, DMI, release, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
 
 Run `supabase/tests/maintenance_logbooks.sql` against an isolated migrated PostgreSQL database. It rolls back its test records. The report and assignment checks use authenticated RPCs. Technical events and review checks use private fixtures to exercise database invariants. The separate concurrency check submitted three parallel reports with two request IDs against the local seed. It produced MNT-00081 and MNT-00082 once each and left FLT-00041 unchanged.

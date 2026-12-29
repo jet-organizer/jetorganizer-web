@@ -85,6 +85,9 @@ if (!applied.has("local_technician")) {
 if (!applied.has("local_inspectors_v2")) {
   commands.push(read("scripts/local-test/inspector.sql"), "insert into auth.local_migrations values ('local_inspectors_v2');");
 }
+if (!applied.has("local_pilot_license")) {
+  commands.push(read("scripts/local-test/pilot-license.sql"), "insert into auth.local_migrations values ('local_pilot_license');");
+}
 if (commands.length) sql([...commands, "notify pgrst, 'reload schema';"].join("\n"));
 
 function ready() {

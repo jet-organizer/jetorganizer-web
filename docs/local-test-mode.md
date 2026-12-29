@@ -26,6 +26,10 @@ Choose **Technician · Casey Lane** in Local test mode. Open **Add new entry** f
 
 The local starter installs this profile, assignment and test policy once on new and existing local clusters. Subsequent starts preserve assignment, license and policy changes. If the original training aircraft was removed or renamed, assign an available training aircraft in Users. Never use real signatures or credentials in test records.
 
+### Testing FC Deferral
+
+Select **Pilot · Alex Morgan**, open **Logbooks → Maintenance** and create an entry on TEST-LB-01. Choose **FC Deferral**, enter a test MEL reference, transfer number and reason, then select an advisor. The starter supplies a fictional ATP credential once. Confirm that the simulated case permits a single signature and draw a new test mark. Reload and check **Closed/DMI** and **View → Signed actions**. Use an entry with an existing watch to check that the MWI is preserved. See the [test intervals and limitations](maintenance-logbooks.md#fc-deferral-and-dmi-in-local-test-mode).
+
 ### Testing a second signature
 
 As Account superadmin, edit Jordan Reed in Users. Enable Authorized inspector for TEST-LB-01, then enable A&P for the desired action in Settings under Inspector licenses. Set that action to Always. As Casey Lane, submit a synthetic entry and request inspection from Jordan. Confirm that the entry stays Open. Switch to Jordan Reed to return it with a reason or sign and approve. After a return, Casey can revise the work and sign again. Verify both timestamps after reload. The local starter installs both inspector profiles once and preserves later permission changes.
