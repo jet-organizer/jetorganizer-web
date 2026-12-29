@@ -146,6 +146,14 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
   const visibleRows = filteredRows.slice(pageStart, pageStart + pageSize);
   const primary = columns.find(({ isRowHeader }) => isRowHeader) ?? columns[0];
 
+  function renderActions(row: Row) {
+    return (
+      <div className="flex min-w-max shrink-0 items-center gap-1 whitespace-nowrap empty:hidden">
+        {renderRowActions(row)}
+      </div>
+    );
+  }
+
   function renderValue(row: Row, column: RecordColumn<Id>) {
     if (column.id === "status") {
       if (renderStatus) return renderStatus(row);
@@ -198,7 +206,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
               <li key={row.id} className="min-w-0 rounded-[9px] border border-border px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-medium wrap-anywhere">{renderValue(row, primary)}</h2>
-                  {renderRowActions(row)}
+                  {renderActions(row)}
                 </div>
                 <dl className="mt-1 grid gap-1.5 text-[13px]">
                   {columns.filter(({ id }) => id !== primary.id).map((column) => (
@@ -234,7 +242,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
                         {renderValue(row, column)}
                       </Table.Cell>
                     ))}
-                    <Table.Cell className="text-end whitespace-nowrap">{renderRowActions(row)}</Table.Cell>
+                    <Table.Cell>{renderActions(row)}</Table.Cell>
                   </Table.Row>
                 )}
               </Table.Body>

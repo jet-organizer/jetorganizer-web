@@ -49,13 +49,11 @@ export function AccountsTable({ accounts = [], canCreate = false, directoryUnava
           : "Your accounts will appear here with their contact details and status."}
         onAdd={mockMode || canCreate ? () => router.push(newAccountPath) : undefined}
         renderRowActions={(account) => (
-          <div className="flex items-center justify-end">
-            <RecordTableActions
-              name={account.company}
-              onEdit={canManage ? () => router.push(`${accountsPath}/${account.id}/edit`) : undefined}
-              onDelete={canManage ? () => setTarget(account) : undefined}
-            />
-          </div>
+          <RecordTableActions
+            name={account.company}
+            onEdit={canManage ? () => router.push(`${accountsPath}/${account.id}/edit`) : undefined}
+            onDelete={canManage ? () => setTarget(account) : undefined}
+          />
         )}
       />
       {canManage && target && <DeleteAccountDialog account={target} onClose={() => setTarget(null)} />}

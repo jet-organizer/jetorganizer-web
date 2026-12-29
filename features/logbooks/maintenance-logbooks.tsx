@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Chip, Dropdown, Modal } from "@heroui/react";
-import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Ellipsis, Eye, FileText, Hash, ListFilter, Plane, Printer, Radio, UserRound, UserRoundPen, Wrench } from "lucide-react";
+import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Ellipsis, Eye, FileText, Hash, ListFilter, Pencil, PenLine, Plane, Printer, Radio, UserRound, UserRoundPen, Wrench, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { formatRecordDate, RecordTable } from "@/shared/ui/record-table";
@@ -103,37 +103,47 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
       secondaryFilter={{ label: "aircraft", options: ["All aircraft", ...registrations].map(label => ({ label, icon: Plane })),
         getValue: row => row.registration }}
       statusOptions={testDate ? [...statuses, { label: "Expired", icon: CalendarClock }] : statuses} matchesStatus={matchesStatus} renderStatus={row => <Status row={row} />}
-      renderRowActions={row => <div className="flex flex-wrap items-center justify-end gap-1">
-        <Button variant="outline" size="sm" aria-label={`View ${row.folio} for ${row.registration}`}
-          onPress={() => { setActionNotice(""); setSelected(row.id); }}>View</Button>
-        <Button isIconOnly size="sm" variant="ghost" aria-label={`Print Logbook ${row.folio} for ${row.registration}`}
-          onPress={() => setPrinting(row)}><Printer aria-hidden size={16} /></Button>
-        {options && row.canEdit && <Button variant="ghost" size="sm" aria-label={`Edit entry ${row.folio} for ${row.registration}`}
-          onPress={() => { setNotice(""); setForm(row); }}>Edit</Button>}
-        {row.canInspect && <Button size="sm" variant="secondary" aria-label={`Review inspection ${row.folio} for ${row.registration}`}
-          onPress={() => { setActionNotice(""); setReview(row); }}>Review inspection</Button>}
-        {(row.canReassign || row.canRepair || row.hasRepairs) && <Dropdown>
-          <Button isIconOnly size="sm" variant="ghost" aria-label={`More actions for ${row.folio} on ${row.registration}`}>
-            <Ellipsis aria-hidden="true" size={16} />
-          </Button>
-          <Dropdown.Popover placement="bottom end" className="record-actions-popover">
-            <Dropdown.Menu aria-label="Maintenance actions">
-              {(row.canRepair || row.hasRepairs) && <Dropdown.Item id="repair"
-                textValue={row.canRepair ? "Send for repair" : "Repair history"} onAction={() => setRepair(row)}>
-                <Wrench aria-hidden size={14} />{row.canRepair ? "Send for repair" : "Repair history"}
-              </Dropdown.Item>}
-              {row.canReassign && <Dropdown.Item id="reassign" textValue="Reassign inspector" onAction={() => setReassignment(row)}>
-                <UserRoundPen aria-hidden="true" size={14} />Reassign inspector
-              </Dropdown.Item>}
-            </Dropdown.Menu>
-          </Dropdown.Popover>
-        </Dropdown>}
-        {row.canDefer && <Button size="sm" variant="secondary" aria-label={`FC Deferral ${row.folio} for ${row.registration}`}
-          onPress={() => { setNotice(""); setDeferral(row); }}>FC Deferral</Button>}
-        {(row.canSignoff || row.canResolveDmi) && <Button size="sm" variant="secondary"
-          aria-label={`${row.canResolveDmi ? "Resolve DMI" : "Signoff"} ${row.folio} for ${row.registration}`}
-          onPress={() => { setNotice(""); setSignoff(row); }}>{row.canResolveDmi ? "Resolve DMI" : "Signoff"}</Button>}
-      </div>} />
+      renderRowActions={row => {
+        const actions: { label: string; icon: LucideIcon; run: () => void }[] = [];
+        if (options && row.canEdit) actions.push({
+          label: "Edit entry", icon: Pencil, run: () => { setNotice(""); setForm(row); },
+        });
+        if (row.canInspect) actions.push({
+          label: "Review inspection", icon: Eye, run: () => { setActionNotice(""); setReview(row); },
+        });
+        if (row.canReassign) actions.push({
+          label: "Reassign inspector", icon: UserRoundPen, run: () => setReassignment(row),
+        });
+        if (row.canDefer) actions.push({
+          label: "FC Deferral", icon: CalendarClock, run: () => { setNotice(""); setDeferral(row); },
+        });
+        if (row.canSignoff || row.canResolveDmi) actions.push({
+          label: row.canResolveDmi ? "Resolve DMI" : "Signoff", icon: PenLine, run: () => { setNotice(""); setSignoff(row); },
+        });
+        if (row.canRepair || row.hasRepairs) actions.push({
+          label: row.canRepair ? "Send for repair" : "Repair history", icon: Wrench, run: () => setRepair(row),
+        });
+        return <>
+          <Button variant="outline" size="sm" aria-label={`View ${row.folio} for ${row.registration}`}
+            onPress={() => { setActionNotice(""); setSelected(row.id); }}>View</Button>
+          <Button isIconOnly size="sm" variant="ghost" aria-label={`Print Logbook ${row.folio} for ${row.registration}`}
+            onPress={() => setPrinting(row)}><Printer aria-hidden size={16} /></Button>
+          {actions.length > 0 && <Dropdown>
+            <Button isIconOnly size="sm" variant="ghost" aria-label={`More actions for ${row.folio} on ${row.registration}`}>
+              <Ellipsis aria-hidden size={16} />
+            </Button>
+            <Dropdown.Popover placement="bottom end" className="record-actions-popover">
+              <Dropdown.Menu aria-label={`Maintenance actions for ${row.folio}`}>
+                {actions.map(({ label, icon: Icon, run }) => (
+                  <Dropdown.Item key={label} id={label} textValue={label} onAction={run}>
+                    <Icon aria-hidden size={14} />{label}
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>}
+        </>;
+      }} />
 
     {repair && <MaintenanceRepair entry={repair} close={() => setRepair(undefined)} />}
     {printing && <MaintenancePrint entry={printing} close={() => setPrinting(undefined)} />}
