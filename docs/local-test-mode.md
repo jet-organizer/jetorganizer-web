@@ -64,6 +64,14 @@ Test mode writes the SendGrid request body and base64 PDF to `~/.local/share/jet
 
 Run `node --test tests/maintenance-tracking.test.mjs` for the message and simulated provider responses. Run `supabase/tests/maintenance_tracking.sql` on an isolated database with and without the local marker to verify role restrictions, retries, audit history, stale confirmations and unchanged logbook data.
 
+### Testing Send for repair
+
+Use a synthetic Open discrepancy or an outstanding DMI. From the row menu, select **Send for repair**, choose **Test Airframe Services**, enter an address under `example.invalid` and choose **Review email**. Cancel and check that no attempt was added. Repeat and select **Simulate send**. Reload to check **Repair simulated** and the history. The operational status must stay unchanged.
+
+Open the latest JSON message in the private `~/.local/share/jetorganizer-web/repair-outbox/` directory. Treat the link and code as sensitive. Never commit the message. The test link works only on the local development host and the recipient lookup sends no test profile identity. Verify a wrong code, the correct code, reload and a confirmed resend. The previous link should fail even with the original code. The December 29 Ardia test used TEST-LB-01 / MNT-00085. Folios depend on previous local activity.
+
+Run `node --test tests/maintenance-repair.test.mjs` and `supabase/tests/maintenance_repair.sql`. The SQL suite covers both grant configurations, status transitions, scope, expiry, lockout, immutable history, stale requests, retry and replacement. Live delivery requires a separate controlled inbox test.
+
 ## Setup and lifecycle
 
 1. Configure the normal Supabase sign-in variables in `.env.local`. Set the server-only `JET_TEST_USER_ID` to the designated user's Supabase Auth UUID. Keep it out of version control.

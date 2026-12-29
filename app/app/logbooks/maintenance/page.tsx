@@ -12,9 +12,10 @@ export const metadata: Metadata = { title: "Maintenance Logbooks | JetOrganizer"
 async function MaintenanceContent() {
   const session = await getScheduleSession();
   if (!session?.access.isAccount) notFound();
-  const [{ data, error }, options] = await Promise.all([
+  const [{ data, error }, options, repairs] = await Promise.all([
     session.client.rpc("maintenance_logbooks"),
     session.client.rpc("maintenance_report_options"),
+    session.client.rpc("maintenance_repair_summary"),
   ]);
   if (error?.code === "42501") notFound();
   if (error || !Array.isArray(data)) {
@@ -27,7 +28,8 @@ async function MaintenanceContent() {
     {options.error && <p className="mx-6 mt-4 text-sm text-muted" role="status">
       {options.error.code === "PGRST202" ? "New entries are awaiting a database update." : "Unable to load the reporting form. Reload to try again."}
     </p>}
-    <MaintenanceLogbooks rows={data.map(row => discrepancyRow(row, testDate))} testDate={testDate} options={options.data} />
+    <MaintenanceLogbooks rows={data.map(row => discrepancyRow(row, testDate, repairs.data?.[row.id]))}
+      testDate={testDate} options={options.data} />
   </>;
 }
 

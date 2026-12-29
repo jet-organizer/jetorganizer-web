@@ -1,27 +1,12 @@
 "use server";
 
 import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
-import { createClient } from "@supabase/supabase-js";
+import { deliverMail, deliveryClient, liveSettings, uuid } from "./maintenance-mail";
 import { getVerifiedSession } from "@/features/auth/models/verified-client";
 import { getScheduleSession } from "@/features/scheduling/models/access";
-import { getSupabaseConfig } from "@/shared/supabase/config";
 import { logbookLogo } from "./logbook-logo";
 import { maintenancePdf, type MaintenanceDocument } from "./maintenance-pdf";
-import { submitTracking, trackingMessage, validMailbox, type Recipients, type TrackingOutcome, type TrackingPreview } from "./tracking-mail";
-
-const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-
-function liveSettings() {
-  const config = getSupabaseConfig();
-  const secret = process.env.SUPABASE_SECRET_KEY;
-  const key = process.env.SENDGRID_API_KEY;
-  const from = process.env.MAINTENANCE_TRACKING_FROM;
-  if (process.env.MAINTENANCE_TRACKING_ENABLED !== "true" || !config || !secret || !key || !from || !validMailbox(from)) return;
-  return { url: config.url, secret, key, from };
-}
+import { trackingMessage, validMailbox, type Recipients, type TrackingOutcome, type TrackingPreview } from "./tracking-mail";
 
 export async function trackingPreview(id: string): Promise<TrackingPreview | null> {
   if (typeof id !== "string" || !uuid.test(id)) return null;
@@ -32,7 +17,7 @@ export async function trackingPreview(id: string): Promise<TrackingPreview | nul
   const local = !!session.profile;
   const warning = !validMailbox(data.to) || (data.cc !== null && !validMailbox(data.cc))
     ? "Check the tracking email addresses in Aircraft."
-    : !local && !liveSettings() ? "Email delivery is not configured." : undefined;
+    : !local && !liveSettings("tracking") ? "Email delivery is not configured." : undefined;
   return { ...data, local, warning };
 }
 
@@ -50,7 +35,7 @@ export async function sendTracking(input: Confirmation): Promise<TrackingOutcome
       current.to !== input.to || current.cc !== input.cc || (current.history[0]?.id ?? null) !== input.previous ||
       current.history[0]?.outcome === "sending") return "changed";
 
-  const live = current.local ? undefined : liveSettings();
+  const live = current.local ? undefined : liveSettings("tracking");
   if (!current.local && !live) return "changed";
   const { data, error } = await session.client.rpc("maintenance_document", {
     report_id: input.id, print_revision: current.revision,
@@ -63,28 +48,14 @@ export async function sendTracking(input: Confirmation): Promise<TrackingOutcome
   const message = trackingMessage(book, pdf, live?.from ?? "tracking@example.invalid", current);
 
   // Only the server can write live attempts. The test client is confined to the local socket.
-  const ledger = live ? createClient(live.url, live.secret, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  }) : session.client;
+  const ledger = live ? deliveryClient(live) : session.client;
   const reserved = await ledger.rpc("reserve_maintenance_tracking", {
     report_id: input.id, member: session.userId, request_key: input.request, revision: current.revision,
     recipient: current.to, copy_to: current.cc, previous: input.previous,
   });
   if (reserved.error || reserved.data !== true) return "changed";
 
-  let result: TrackingOutcome;
-  if (live) {
-    result = await submitTracking(message, live.key);
-  } else {
-    try {
-      const dir = join(homedir(), ".local/share/jetorganizer-web/tracking-outbox");
-      await mkdir(dir, { recursive: true, mode: 0o700 });
-      await writeFile(join(dir, input.request + ".json"), JSON.stringify(message), { mode: 0o600, flag: "wx" });
-      result = "simulated";
-    } catch {
-      result = "failed";
-    }
-  }
+  const result = await deliverMail("tracking", input.request, message, live);
   const recorded = await ledger.rpc("finish_maintenance_tracking", { request_key: input.request, result });
   return recorded.data === true ? result : "unconfirmed";
 }

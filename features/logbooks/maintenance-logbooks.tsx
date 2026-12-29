@@ -12,6 +12,7 @@ import { CorrectionDialog, SignedActions } from "./signed-actions";
 import { InspectionHistory, InspectionReview, ReassignInspector } from "./inspection-review";
 import { MaintenanceDeferral } from "./maintenance-deferral";
 import { MaintenancePrint } from "./maintenance-print";
+import { MaintenanceRepair } from "./maintenance-repair";
 import { MaintenanceRelease, type ReleaseTarget } from "./maintenance-release";
 import { MaintenanceSignoff } from "./maintenance-signoff";
 import { AircraftReadings, MaintenanceReport } from "./maintenance-report";
@@ -47,6 +48,7 @@ function Status({ row }: { row: Discrepancy }) {
       {row.status}
     </Chip>
     {row.released && <Chip size="sm" variant="soft" color="success">Released</Chip>}
+    {row.repairSent && <Chip size="sm" variant="soft">{row.repairSimulated ? "Repair simulated" : "Sent for repair"}</Chip>}
     {row.mwi && <Chip size="sm" variant="soft" color="accent">MWI</Chip>}
     {row.dmi && <Chip size="sm" variant="soft" color="warning">DMI</Chip>}
     {row.expired && <Chip size="sm" variant="soft" color="danger">Expired</Chip>}
@@ -65,6 +67,7 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
   const [review, setReview] = useState<Discrepancy>();
   const [reassignment, setReassignment] = useState<Discrepancy>();
   const [printing, setPrinting] = useState<Discrepancy>();
+  const [repair, setRepair] = useState<Discrepancy>();
   const [release, setRelease] = useState<ReleaseTarget>();
   const [signoff, setSignoff] = useState<Discrepancy>();
   const [deferral, setDeferral] = useState<Discrepancy>();
@@ -109,15 +112,19 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
           onPress={() => { setNotice(""); setForm(row); }}>Edit</Button>}
         {row.canInspect && <Button size="sm" variant="secondary" aria-label={`Review inspection ${row.folio} for ${row.registration}`}
           onPress={() => { setActionNotice(""); setReview(row); }}>Review inspection</Button>}
-        {row.canReassign && <Dropdown>
-          <Button isIconOnly size="sm" variant="ghost" aria-label={`Inspection actions for ${row.folio}`}>
+        {(row.canReassign || row.canRepair || row.hasRepairs) && <Dropdown>
+          <Button isIconOnly size="sm" variant="ghost" aria-label={`More actions for ${row.folio} on ${row.registration}`}>
             <Ellipsis aria-hidden="true" size={16} />
           </Button>
           <Dropdown.Popover placement="bottom end" className="record-actions-popover">
-            <Dropdown.Menu aria-label="Inspection actions">
-              <Dropdown.Item id="reassign" textValue="Reassign inspector" onAction={() => setReassignment(row)}>
+            <Dropdown.Menu aria-label="Maintenance actions">
+              {(row.canRepair || row.hasRepairs) && <Dropdown.Item id="repair"
+                textValue={row.canRepair ? "Send for repair" : "Repair history"} onAction={() => setRepair(row)}>
+                <Wrench aria-hidden size={14} />{row.canRepair ? "Send for repair" : "Repair history"}
+              </Dropdown.Item>}
+              {row.canReassign && <Dropdown.Item id="reassign" textValue="Reassign inspector" onAction={() => setReassignment(row)}>
                 <UserRoundPen aria-hidden="true" size={14} />Reassign inspector
-              </Dropdown.Item>
+              </Dropdown.Item>}
             </Dropdown.Menu>
           </Dropdown.Popover>
         </Dropdown>}
@@ -128,6 +135,7 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
           onPress={() => { setNotice(""); setSignoff(row); }}>{row.canResolveDmi ? "Resolve DMI" : "Signoff"}</Button>}
       </div>} />
 
+    {repair && <MaintenanceRepair entry={repair} close={() => setRepair(undefined)} />}
     {printing && <MaintenancePrint entry={printing} close={() => setPrinting(undefined)} />}
     {form && options && <MaintenanceReport options={options} entry={form === "new" ? undefined : form}
       close={() => setForm(undefined)} saved={(id, folio) => {
@@ -163,7 +171,7 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
       setTask(undefined);
       setActionNotice(message ?? "");
     }} />}
-    {entry && !printing && !form && !task && !release && !deferral && !signoff && !review && !reassignment && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
+    {entry && !repair && !printing && !form && !task && !release && !deferral && !signoff && !review && !reassignment && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <Modal.Container>
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
           <Modal.Header className="gap-1">
@@ -202,6 +210,9 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
           </Modal.Body>
           <Modal.Footer className="flex-wrap">
             <Button variant="outline" size="sm" onPress={() => setSelected(undefined)}>Close</Button>
+            {(entry.canRepair || entry.hasRepairs) && <Button size="sm" variant="outline" onPress={() => setRepair(entry)}>
+              {entry.canRepair ? "Send for repair" : "Repair history"}
+            </Button>}
             <Button size="sm" variant="outline" onPress={() => setPrinting(entry)}>
               <Printer aria-hidden size={15} />Print Logbook
             </Button>
