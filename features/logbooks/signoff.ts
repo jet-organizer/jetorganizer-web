@@ -1,3 +1,5 @@
+import type { PartRecord, WorkAttachment } from "./parts";
+
 export const signoffLabels = {
   corrective: "Corrective action", watch: "Watch item (MWI)", resolve_watch: "Resolve watch item",
 };
@@ -15,7 +17,7 @@ export type SignoffOptions = {
   technician: string;
   required?: Operation[];
   inspectors?: { id: string; name: string; operation: Operation }[];
-  returned?: { operation: Operation; detail: string; date: string; reason: string } | null;
+  returned?: { parts?: PartRecord[]; operation: Operation; detail: string; date: string; reason: string } | null;
   versions: string[];
   earliest: string;
   watches: { id: string; date: string | null; actor: string; detail: string }[];
@@ -59,7 +61,7 @@ export type Inspection = {
   id: string; operation: Operation; date: string; detail: string;
   technician: string; licenseType: string; signedAt: string; inspector: string;
   decision: "pending" | "approved" | "returned"; decidedAt: string | null; reason: string | null;
-  attachments: import("../crew/models/record").Attachment[];
+  parts?: PartRecord[]; attachments: WorkAttachment[];
   canReview: boolean;
   assignmentRevision?: number;
   replacements?: { id: string; name: string }[] | null;

@@ -84,3 +84,15 @@ test("Long narratives paginate with consistent identity, void marks and complete
   assert.match(result.join(" "), /FINAL LINE/);
   assert.match(result.join(" "), /Test lamp changed/);
 });
+
+test("Parts print with their corrective work and long records stay within the page", async () => {
+  const parts = Array.from({ length: 15 }, (_, index) => ({
+    partOff: "P-" + index, serialOff: "S-001", partOn: index === 3 ? "W".repeat(120) : "P-ON",
+    serialOn: "S-002", tool: "Gauge-" + index, due: "2027-01-31",
+  }));
+  const result = await pages({ actions: [report, { ...fixed, parts }] });
+  assert.ok(result.length > 1);
+  const printed = result.join(" ");
+  for (const text of ["S-001", "P-ON", "S-002", "Gauge-14", "01/31/2027", "Part 15"]) assert.ok(printed.includes(text), text);
+  assert.equal(printed.match(/Parts and tools/g).length, parts.length);
+});

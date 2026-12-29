@@ -10,6 +10,9 @@ import type { Discrepancy } from "./maintenance";
 import { DeferralSummary } from "./deferral-summary";
 import { InspectionType } from "./maintenance-release";
 import { MaintenanceFiles } from "./maintenance-files";
+import { PartsEditor, type DraftPart } from "./maintenance-parts";
+import { readParts } from "./parts";
+import { validateUploads } from "@/features/crew/models/record";
 import { SignaturePad } from "./signature-pad";
 import { readSignoff, signoffChoices, signoffLabels, type SignoffOptions } from "./signoff";
 import { signMaintenance, signoffOptions } from "./signoff-action";
@@ -67,6 +70,8 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
   const [confirmed, setConfirmed] = useState(false);
   const [strokes, setStrokes] = useState<Point[]>([]);
   const [files, setFiles] = useState<File[]>([]);
+  const [parts, setParts] = useState<DraftPart[]>(() => (options.returned?.parts ?? []).map((initial, index) =>
+    ({ key: String(index), initial, files: [] })));
   const [error, setError] = useState("");
   const [release, setRelease] = useState(false);
   const [inspectionType, setInspectionType] = useState("");
@@ -100,6 +105,14 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
       form.set("inspector", inspector);
     }
     for (const file of files) form.append("attachment", file);
+    const records = readParts(form, String(form.get("operation")));
+    if (!records.parts) return setError(records.error);
+    if (records.parts.length !== parts.length) return setError("Review the parts record before signing.");
+    const uploadError = validateUploads([...files, ...parts.flatMap(part => part.files)]);
+    if (uploadError) return setError(uploadError);
+    parts.forEach((part, index) => {
+      for (const file of part.files) form.append("partFile." + index, file);
+    });
     const input = readSignoff(form, today, options.deferral);
     if (!input.values) return setError(input.error);
     if (input.values.executed_on < options.earliest) {
@@ -167,6 +180,9 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
         <FieldError />
       </TextField>
       <MaintenanceFiles files={files} disabled={pending} change={items => { invalidate(); setFiles(items); }} error={setError} />
+      {operation && (!watching || parts.length > 0) && <PartsEditor rows={parts} disabled={pending} canAdd={!watching}
+        today={today} error={setError} change={rows => { invalidate(); setParts(rows); }} />}
+      {watching && parts.length > 0 && <p role="alert" className="text-danger">Remove parts or select corrective work to continue.</p>}
       {operation && <section className="grid gap-3 border-t border-separator pt-4">
         {choices.length ? <FormSelect label="License" isRequired options={choices.map(choice => choice.id!)}
           value={selected?.id ?? null} optionLabels={Object.fromEntries(choices.map(choice =>
@@ -212,7 +228,7 @@ function SignoffForm({ entry, options, close, saved, pending, setPending }: Prop
     <Modal.Footer className="flex-wrap">
       {operation && <p className="mr-auto text-xs text-muted">{continueToRelease ? "Release requires a separate signature." : outcome}</p>}
       <Button type="button" size="sm" variant="outline" isDisabled={pending} onPress={close}>Cancel</Button>
-      <Button type="submit" size="sm" isDisabled={!selected || (inspection ? !inspector : !confirmed)} isPending={pending}>
+      <Button type="submit" size="sm" isDisabled={!selected || (watching && parts.length > 0) || (inspection ? !inspector : !confirmed)} isPending={pending}>
         {continueToRelease ? "Sign and continue" : inspection ? "Sign and request inspection" : options.deferral ? "Sign and resolve" : "Sign and submit"}
       </Button>
     </Modal.Footer>

@@ -11,6 +11,8 @@ declare
   versions uuid[]; log jsonb; before_plane jsonb; original jsonb; wrong text;
   mark jsonb:='[{"x":1,"y":1,"start":true},{"x":32,"y":50},{"x":74,"y":72}]';
   files jsonb:='[{"name":"qa.pdf","mime":"application/pdf","data":"JVBERi0xLjQ="}]';
+  parts jsonb:='[{"partOff":"A","serialOff":"011","partOn":"B","serialOn":"012","tool":"","due":"2026-12-29"}]';
+  bundle jsonb:=jsonb_build_object('parts',parts,'files',jsonb_set(files,'{0,partIndex}','0'));
   policy jsonb:='[{"type":"A&P","operation":"corrective"},{"type":"A&P","operation":"watch"}]';
 begin
   insert into public.accounts(id,account_name) values(tenant,'DMI tests'),(other,'Other');
@@ -145,23 +147,27 @@ begin
     raise exception 'Mandatory inspection bypassed';
   exception when insufficient_privilege then null; end;
   result:=public.request_maintenance_inspection(report,versions,'resolve_dmi',today,'Inspect',license_id,license_rev,
-    false,jsonb_set(mark,'{1,x}','55'),files,admin);
+    false,jsonb_set(mark,'{1,x}','55'),bundle,admin);
   if public.maintenance_signoff_options(report) is not null or not (public.maintenance_logbooks(plane) @>
     '[{"status":"Closed","dmi":true,"inspection":"Awaiting inspection","canResolveDmi":false}]')
     then raise exception 'Pending work published'; end if;
   perform set_config('request.jwt.claim.sub',admin::text,true);
+  if public.maintenance_inspection_history(report)#>'{0,parts}' is distinct from parts
+    or public.maintenance_inspection_history(report)#>>'{0,attachments,0,partIndex}' is distinct from '0'
+    or public.maintenance_corrections(report) @> '{"actions":[{"parts":[{"serialOff":"011"}]}]}'
+    then raise exception 'Wrong inspection parts'; end if;
   if public.maintenance_inspection_history(report)#>'{0,deferral}' is distinct from log->'deferral'
     then raise exception 'Missing deferral context'; end if;
   perform public.review_maintenance_inspection(report,result,false,'Test again',null,null,null);
   if public.maintenance_signoff_options(report) is not null then raise exception 'Another technician took over'; end if;
   perform set_config('request.jwt.claim.sub',tech::text,true);
   log:=public.maintenance_signoff_options(report);
-  if log#>>'{returned,reason}' is distinct from 'Test again' or not (public.maintenance_logbooks(plane) @>
+  if log#>'{returned,parts}' is distinct from parts or log#>>'{returned,reason}' is distinct from 'Test again' or not (public.maintenance_logbooks(plane) @>
     '[{"status":"Closed","dmi":true,"inspection":"Returned","canResolveDmi":true}]')
     then raise exception 'Return lost DMI'; end if;
   versions:=array(select jsonb_array_elements_text(log->'versions')::uuid);
   result:=public.request_maintenance_inspection(report,versions,'resolve_dmi',today,'Revised',license_id,license_rev,
-    false,jsonb_set(mark,'{1,x}','56'),files,admin);
+    false,jsonb_set(mark,'{1,x}','56'),jsonb_set(bundle,'{parts,0,serialOn}','"013"'),admin);
   perform set_config('request.jwt.claim.sub',chief::text,true);
   if not (public.maintenance_logbooks(plane) @> '[{"canReassign":true,"dmi":true}]') then raise exception 'Cannot reassign'; end if;
   perform public.reassign_maintenance_inspection(report,result,0,backup,'Shift change');
@@ -182,6 +188,10 @@ begin
   set local role authenticated;
   perform public.review_maintenance_inspection(report,result,true,null,backup_license,backup_revision,mark,1);
   log:=public.maintenance_corrections(report);
+  if log#>>'{actions,0,parts,0,serialOn}' is distinct from '013'
+    or log#>>'{actions,0,attachments,0,partIndex}' is distinct from '0'
+    or public.maintenance_document(report,result)#>>'{actions,2,parts,0,serialOn}' is distinct from '013'
+    then raise exception 'Inspection lost parts'; end if;
   if not (log->'actions' @> '[{"kind":"resolve_dmi","inspector":true,"detail":"Revised"}]')
     or public.maintenance_logbooks(plane) @> '[{"dmi":true}]' or jsonb_array_length(log->'actions')<>2
     or public.maintenance_attachment((log#>>'{actions,0,attachments,0,id}')::uuid) is distinct from files->0

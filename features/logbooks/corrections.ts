@@ -1,4 +1,4 @@
-import type { Attachment } from "../crew/models/record";
+import type { PartRecord, WorkAttachment } from "./parts";
 
 export const actionNames = {
   watch: "Watch item", corrective: "Corrective action", defer: "Deferral",
@@ -24,7 +24,7 @@ export type SignedAction = {
     category: string; due: string; mel: string; transfer: string; guidance: string;
     advisor: string; advisorLicense: string; license: string;
   } | null;
-  executionDate?: string; signoff?: string; attachments?: Attachment[];
+  executionDate?: string; signoff?: string; parts?: PartRecord[]; attachments?: WorkAttachment[];
   history: Proposal[];
 };
 export type SignedLog = { latest: string; actions: SignedAction[] };
