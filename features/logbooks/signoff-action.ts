@@ -23,10 +23,11 @@ export async function signMaintenance(id: string, versions: string[], strokes: P
   if (warning) return warning;
   const files = await maintenanceUploads(form);
   if (!files.uploads) return files.error;
-  const { data, error } = await session.client.rpc("sign_maintenance_action", {
+  const rpc = input.values.single_signature ? "sign_maintenance_action" : "request_maintenance_inspection";
+  const { data, error } = await session.client.rpc(rpc, {
     report_id: id, expected_versions: versions, ...input.values, strokes, uploads: files.uploads,
   });
-  if (error?.code === "42501") return denied;
+  if (error?.code === "42501") return "Reload and check assignments, licenses and inspection requirements.";
   if (error?.code === "40001") return "This entry changed. Reload and review it before signing.";
   if (error?.code === "J1202") return "This signature was used before. Clear it and sign again.";
   if (error?.code === "23514") return "Check your attachment names, file types and sizes.";

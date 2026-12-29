@@ -23,6 +23,8 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
   const [pilot, setPilot] = useState(profile?.codes.includes("pilot") ?? false);
   const [technician, setTechnician] = useState(profile?.codes.includes("technician") ?? false);
   const [technical, setTechnical] = useState<string[]>(profile?.technicianAircraft ?? []);
+  const [inspector, setInspector] = useState(!!profile?.inspectorAircraft?.length);
+  const [inspections, setInspections] = useState<string[]>(profile?.inspectorAircraft ?? []);
   const [ratings, setRatings] = useState<string[]>(profile?.ratings ?? []);
   const [assigned, setAssigned] = useState<string[]>(profile?.aircraft ?? []);
   const [pending, setPending] = useState(false);
@@ -42,6 +44,10 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
   const showRatings = pilot && type !== "jetorg" && !blocked;
 
   const showTechnician = technician && actor.type === "account" && type === "account" && directory.canAssignTechnicianAircraft;
+
+  const showInspector = editing && showTechnician && actor.level === "superadmin" && directory.canAssignInspector;
+  const inspectionFleet = fleet.filter(plane => technical.includes(plane.id));
+  const inspectionIds = inspections.filter(id => technical.includes(id));
 
   function changeOrganization(id: string, nextType = type) {
     if (id === organization && type === nextType) return;
@@ -69,6 +75,11 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
       if (showTechnician) {
         form.set("editTechnicianAircraft", "true");
         technical.forEach(id => form.append("technicianAircraft", id));
+      }
+      if (showInspector) {
+        if (inspector && !inspectionIds.length) return setError("Select at least one inspector aircraft.");
+        form.set("editInspectorAircraft", "true");
+        if (inspector) inspectionIds.forEach(id => form.append("inspectorAircraft", id));
       }
       const result = readUser(form, actor, editing);
       if (result.error) return setError(result.error);
@@ -170,6 +181,16 @@ export function UserDialog({ state: { operation, profile }, actor, directory, cl
                     <AircraftAssignments roleName="Technician" fleet={directory.aircraft.filter(plane => plane.account === account)}
                       selected={technical} change={setTechnical} />
                   )}
+                  {showInspector && <>
+                    <Checkbox variant="secondary" isSelected={inspector} onChange={checked => { setInspector(checked); setError(""); }}>
+                      <Checkbox.Content className="min-h-6 gap-2.5 text-sm">
+                        <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+                        Authorized inspector
+                      </Checkbox.Content>
+                    </Checkbox>
+                    {inspector && <AircraftAssignments roleName="Inspector" fleet={inspectionFleet}
+                      selected={inspectionIds} change={setInspections} />}
+                  </>}
                   {!technician && !!profile?.technicianAircraft?.length && (
                     <p role="status" className="rounded-lg border border-border bg-default/40 p-3 text-sm">
                       Removing this role clears technician assignments. Maintenance history is preserved.

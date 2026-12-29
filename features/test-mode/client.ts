@@ -13,6 +13,7 @@ const actors: Record<TestProfile, string> = {
   owner: "00000000-0000-4000-8000-000000000003",
   jetorg: "00000000-0000-4000-8000-000000000004",
   technician: "00000000-0000-4000-8000-000000000005",
+  inspector: "00000000-0000-4000-8000-000000000006",
 };
 
 const socketPath = join(homedir(), ".local/share/jetorganizer-web/rest.sock");

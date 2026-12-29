@@ -21,6 +21,7 @@ export type Profile = Omit<Access, "level"> & {
   ratings: string[];
   aircraft: string[];
   technicianAircraft: string[];
+  inspectorAircraft?: string[];
   status: "active" | "inactive";
   pending: boolean;
   revision: string;
@@ -53,6 +54,7 @@ export function ratedAircraft(fleet: DirectoryAircraft[], ratings: string[], ass
 export type Directory = {
   rows: Profile[];
   canAssignTechnicianAircraft: boolean;
+  canAssignInspector?: boolean;
   aircraftTypes: string[];
   aircraft: DirectoryAircraft[];
   roles: Record<string, string>;
@@ -103,6 +105,12 @@ export function readUser(form: FormData, actor: Access, editing: boolean) {
   if (technicianAircraft.length && (!technician || !validAircraft(technicianAircraft))) {
     return { error: "Choose valid aircraft for this technician." };
   }
+  const inspectorAircraft = form.getAll("inspectorAircraft").map(String);
+  const editInspector = form.has("editInspectorAircraft") || inspectorAircraft.length > 0;
+  if (editInspector && (!editing || !technician || actor.level !== "superadmin" || !validAircraft(inspectorAircraft)
+    || inspectorAircraft.some(id => !technicianAircraft.includes(id)))) {
+    return { error: "Only an Account Superadmin can authorize inspection on assigned technician aircraft." };
+  }
   if (actor.level !== "superadmin" && (actor.level !== "admin" || codes.includes("superadmin"))) return { error: "You cannot assign these roles." };
   if (!editing && (!targetTypes(actor.type).includes(type) || (type !== "jetorg" && !account) || (type === "aircraft_owner" && !owner))) {
     return { error: "Choose a valid user type and organization." };
@@ -112,6 +120,7 @@ export function readUser(form: FormData, actor: Access, editing: boolean) {
     first, last, phone: phone.number, country: "+" + phone.countryCallingCode, national: phone.nationalNumber,
     codes, ratings, aircraft, status,
     ...(technician && (technicianAircraft.length || form.has("editTechnicianAircraft")) ? { technicianAircraft } : {}),
+    ...(editInspector ? { inspectorAircraft } : {}),
     ...(editing ? {} : { type, account, owner }),
   } };
 }

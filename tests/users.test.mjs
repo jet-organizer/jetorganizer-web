@@ -117,3 +117,17 @@ test("Technician assignments need an Account manager and Account technician, but
   assert.deepEqual(clear.technicianAircraft, []);
   assert.ok(!("technicianAircraft" in parse(account, draft, mixed, true).details));
 });
+
+test("Only Account Superadmins grant inspector assignments within the technician fleet", () => {
+  const chief = { ...account, level: "superadmin" };
+  const id = "75b69036-df33-4bea-b01b-fc5d83f5cc04";
+  const fields = { status: "active", technicianAircraft: id, inspectorAircraft: id };
+  const roles = ["technician"];
+  assert.deepEqual(parse(chief, fields, roles, true).details.inspectorAircraft, [id]);
+  assert.ok(parse(account, fields, roles, true).error);
+  assert.ok(parse(chief, fields, roles, false).error);
+  assert.ok(parse(chief, { ...fields, technicianAircraft: [] }, roles, true).error);
+  assert.ok(parse(chief, { ...fields, inspectorAircraft: [id, id] }, roles, true).error);
+  assert.deepEqual(parse(chief, { ...fields, inspectorAircraft: [], editInspectorAircraft: "true" }, roles, true)
+    .details.inspectorAircraft, []);
+});

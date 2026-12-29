@@ -52,3 +52,22 @@ test("An assigned technician can resolve an open signed watch but cannot edit it
     assert.equal(discrepancyRow({ ...row, ...override }).canSignoff, false);
   }
 });
+
+test("Inspection requests require an assigned inspector and exclude single-signature confirmation", () => {
+  assert.ok(parse({ inspection: "yes", inspector: "person" }).error);
+  assert.ok(parse({ inspection: "yes", singleSignature: "" }).error);
+  const { values } = parse({ inspection: "yes", inspector: "person", singleSignature: "", technician: "other" });
+  assert.equal(values.inspector_id, "person");
+  assert.equal(values.single_signature, false);
+  assert.ok(!("technician" in values));
+});
+
+test("Pending inspection locks the entry without clearing watch or closing the discrepancy", () => {
+  const row = discrepancyRow({ status: "Open", snapshot: {}, ata: {}, mwi: true, revision: "v1",
+    inspection: "Awaiting inspection", canEdit: true, canSignoff: true, canInspect: true });
+  assert.equal(row.canEdit, false);
+  assert.equal(row.canSignoff, false);
+  assert.equal(row.canInspect, true);
+  assert.equal(row.mwi, true);
+  assert.equal(row.status, "Open");
+});
