@@ -165,7 +165,10 @@ function PrintButton({ pdf, authorize }: { pdf: Blob; authorize: (action: () => 
   </>;
 }
 
-export function PreviewContent({ file }: { file: Attachment | File | GeneratedPdf }) {
+export function PreviewContent({ file, documentAction }: {
+  file: Attachment | File | GeneratedPdf;
+  documentAction?: (pdf: Blob) => React.ReactNode;
+}) {
   const [attachment, setAttachment] = useState<Blob>();
   const [preview, setPreview] = useState<Preview>();
   const [failed, setFailed] = useState(false);
@@ -241,7 +244,7 @@ export function PreviewContent({ file }: { file: Attachment | File | GeneratedPd
           <PreviewPage key={page} preview={preview} page={page} zoom={zoom} onError={setFailed} />
         )}
       </Modal.Body>
-      <Modal.Footer className="mt-0! flex-wrap justify-center gap-x-3 border-t border-separator p-3 sm:gap-x-5">
+      <Modal.Footer className="mt-0! flex-wrap justify-center gap-3 border-t border-separator p-3 sm:gap-x-5">
         {pages > 1 && !failed && (
           <div className="flex items-center gap-1">
             <Button isIconOnly type="button" variant="ghost" size="sm" aria-label="Previous page"
@@ -265,6 +268,7 @@ export function PreviewContent({ file }: { file: Attachment | File | GeneratedPd
           isDisabled={!attachment || accessLost} onPress={() => attachment && authorize(() => saveAttachment(file.name, attachment))}>
           <Download size={15} aria-hidden />{"documentUrl" in file ? "Download PDF" : "Download"}
         </Button>}
+        {"documentUrl" in file && attachment && preview && !failed && !accessLost && documentAction?.(attachment)}
       </Modal.Footer>
     </>
   );

@@ -5,6 +5,7 @@ import { ChevronDown, History } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { PreviewContent } from "@/features/crew/views/attachment-preview";
 import type { Discrepancy } from "./maintenance";
+import { MaintenanceTracking } from "./maintenance-tracking";
 import { maintenancePrintHistory, type PrintRevision } from "./report-action";
 
 const names: Record<string, string> = {
@@ -65,7 +66,9 @@ export function MaintenancePrint({ entry, close }: { entry: Discrepancy; close: 
             </Dropdown.Popover>
           </Dropdown>}
         </Modal.Header>
-        {file ? <PreviewContent key={file.documentUrl} file={file} /> : <Modal.Body className="grid place-items-center">
+        {file ? <PreviewContent key={file.documentUrl} file={file}
+          documentAction={revision && revision === latest ? pdf => <MaintenanceTracking entry={entry}
+            revision={revision.id} pdf={pdf} filename={file.name} /> : undefined} /> : <Modal.Body className="grid place-items-center">
           {history ? <p role="alert" className="text-sm">Logbook unavailable. Reopen to check access.</p>
             : <Spinner aria-label="Loading logbook" />}
         </Modal.Body>}

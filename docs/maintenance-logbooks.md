@@ -174,6 +174,20 @@ The US Letter PDF shows the folio, ATA, station, report, chronological work, MWI
 
 The Bubble version-test preview for the amended TEST-LB-28Q / MNT-00082 showed ATA 33-20, the revised report, signed watch and corrective work, DMI fields, parts and tools and the release area. Its download control produced no verifiable local file in Ardia. The web comparison used the Bubble form and the actual locally downloaded web PDF. No tracking submission or physical print was performed. See `supabase/tests/maintenance_print.sql`, `tests/maintenance-print.test.mjs` and [local testing](local-test-mode.md#testing-print-logbook).
 
+## Send to maintenance tracking
+
+[JET-46](https://linear.app/jetorg/issue/JET-46) adds `20261229054522_maintenance_tracking.sql` after the print migration. In **Print Logbook**, Account Admins, Superadmins and assigned Technicians can send the current published revision of a non-void folio. Pilot access alone permits printing only. Signing, inspection, release and external delivery are independent. Sending never updates the folio or its counters.
+
+Review the aircraft's tracking address, optional additional address (CC), subject and filename. Identical addresses are collapsed. There is no recipient override or BCC. The server renders the publication again with a stable creation date and compares its SHA-256 digest with the preview. It attaches only that PDF. Private evidence files stay in the app. Changed recipients, publication, scope or delivery history require a fresh review.
+
+The Bubble development editor's [Submit and Send workflow](https://bubble.io/page?id=jet-organizer&tab=Workflow&name=logbook_maintenance_update&type=page&wf_item=bUFaz0) used SendGrid, a maintenance email input, a fixed BCC and the entry's documents. The web flow deliberately separates sending from saving, uses the configured email and optional CC, omits the fixed BCC and limits the attachment to the confirmed logbook. Bubble was inspected without sending.
+
+The database locks the entry while reserving the request and checking the last reviewed attempt. Concurrent confirmations from the same history can reserve only once. The lock is released before contacting SendGrid. An immutable attempt records the actor, UTC time, revision and addresses. The existing delivery ledger records the outcome. A [SendGrid 202](https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send) means accepted for processing. A rejection allows a reviewed retry. A timeout, ambiguous response or missing result after two minutes is unconfirmed. Check the provider before explicitly resending. No automatic retries or delivery webhooks are enabled.
+
+### Hosted setup
+
+Apply the migration under [JET-26](https://linear.app/jetorg/issue/JET-26) and verify server-only access to the reservation and outcome RPCs. Set server-only `SUPABASE_SECRET_KEY`, `SENDGRID_API_KEY` and a verified `MAINTENANCE_TRACKING_FROM`. Set `MAINTENANCE_TRACKING_ENABLED=true` only in the intended environment after reviewing the aircraft addresses. Verify with controlled recipients before operational use. Unconfigured delivery stays disabled. Test profiles always use the isolated [local outbox](local-test-mode.md#testing-maintenance-tracking).
+
 ## Discrepancy list
 
 Open Flight Ops → Logbooks → Maintenance at `/app/logbooks/maintenance`. The route requires the same active Account session as the Maintenance link. The authenticated `maintenance_logbooks` RPC separately checks the role-specific scope for every row. A user with no visible reports sees an empty state. A missing database function displays an update notice.
@@ -204,6 +218,6 @@ A proposal references the same action and the next version. Only one proposal pe
 
 ## Remaining boundaries and verification
 
-Hosted clients cannot yet initiate deferrals, issue releases, void entries, record parts or tools or send messages. Implement those workflows only after confirming the outstanding licensing, DMI, release, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
+Hosted clients cannot yet initiate deferrals, issue releases, void entries, record parts or tools or send repair requests. Implement those workflows only after confirming the outstanding licensing, DMI, release, void and delivery policies in JET-12. Use one transaction per action and its original version. Lock the entry before appending a new action. Recheck all permissions at the server boundary as well as in the database.
 
 Run `supabase/tests/maintenance_logbooks.sql` against an isolated migrated PostgreSQL database. It rolls back its test records. The report and assignment checks use authenticated RPCs. Technical events and review checks use private fixtures to exercise database invariants. The separate concurrency check submitted three parallel reports with two request IDs against the local seed. It produced MNT-00081 and MNT-00082 once each and left FLT-00041 unchanged.

@@ -61,7 +61,9 @@ async function signatureImage(signature: Signature) {
 type Field = [string, string | null | undefined, number?];
 export async function maintenancePdf(book: MaintenanceDocument, logo?: Buffer): Promise<Buffer> {
   const doc = new PDFDocument({ size: "LETTER", margin: 0, bufferPages: true, font: regular,
-    info: { Title: book.registration + " · " + book.folio + " · Aircraft Technical Logbook", Author: "JetOrganizer" } });
+    // A second rendering of the same publication must match the confirmed preview byte for byte.
+    info: { CreationDate: new Date(book.published),
+      Title: book.registration + " · " + book.folio + " · Aircraft Technical Logbook", Author: "JetOrganizer" } });
   doc.registerFont("regular", regular).registerFont("bold", bold);
   const chunks: Buffer[] = [];
   const output = new Promise<Buffer>((resolve, reject) => {

@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/app/logbooks/aircraft/document/*": logbookFonts,
     "/app/logbooks/maintenance/document/*": logbookFonts,
+    "/app/logbooks/maintenance": logbookFonts,
   },
   allowedDevOrigins: devOriginHost ? [devOriginHost] : [],
   redirects() {
