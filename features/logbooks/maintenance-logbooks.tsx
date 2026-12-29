@@ -2,13 +2,15 @@
 
 import { Button, Chip, Dropdown, Modal } from "@heroui/react";
 import { Ban, CalendarDays, CalendarClock, CircleCheck, CircleDot, Ellipsis, Eye, FileText, Hash, ListFilter, Plane, Radio, UserRound, UserRoundPen, Wrench } from "lucide-react";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { formatRecordDate, RecordTable } from "@/shared/ui/record-table";
 import { AttachmentRow } from "@/features/crew/views/attachment-row";
 import { ReportHistory } from "./report-history";
 import type { CorrectionTask } from "./corrections";
 import { CorrectionDialog, SignedActions } from "./signed-actions";
 import { InspectionHistory, InspectionReview, ReassignInspector } from "./inspection-review";
+import { MaintenanceDeferral } from "./maintenance-deferral";
 import { MaintenanceSignoff } from "./maintenance-signoff";
 import { AircraftReadings, MaintenanceReport } from "./maintenance-report";
 import { discrepancyTotals, matchesStatus, type Discrepancy, type ReportOptions } from "./maintenance";
@@ -44,12 +46,13 @@ function Status({ row }: { row: Discrepancy }) {
     </Chip>
     {row.mwi && <Chip size="sm" variant="soft" color="accent">MWI</Chip>}
     {row.dmi && <Chip size="sm" variant="soft" color="warning">DMI</Chip>}
+    {row.expired && <Chip size="sm" variant="soft" color="danger">Expired</Chip>}
     {row.inspection && <Chip size="sm" variant="soft" color="warning">{row.inspection}</Chip>}
     {row.correction && <Chip size="sm" variant="soft" color="warning">{row.correction}</Chip>}
   </div>;
 }
 
-export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; options: ReportOptions | null }) {
+export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: string; rows: Discrepancy[]; options: ReportOptions | null }) {
   // Keep the revision the user opened, even if a background refresh updates rows.
   const [form, setForm] = useState<"new" | Discrepancy>();
   const [notice, setNotice] = useState("");
@@ -59,6 +62,14 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
   const [review, setReview] = useState<Discrepancy>();
   const [reassignment, setReassignment] = useState<Discrepancy>();
   const [signoff, setSignoff] = useState<Discrepancy>();
+  const [deferral, setDeferral] = useState<Discrepancy>();
+  const router = useRouter();
+  useEffect(() => {
+    if (!testDate || !rows.some(row => row.dmi && !row.expired)) return;
+    const midnight = Date.parse(testDate + "T00:00:00Z") + 86_400_000;
+    const timer = setTimeout(() => router.refresh(), Math.max(1000, midnight - Date.now() + 1000));
+    return () => clearTimeout(timer);
+  }, [testDate, rows, router]);
   const entry = rows.find(row => row.id === selected);
   const totals = discrepancyTotals(rows);
   const registrations = [...new Set(rows.map(row => row.registration))].sort();
@@ -83,7 +94,7 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
       }
       secondaryFilter={{ label: "aircraft", options: ["All aircraft", ...registrations].map(label => ({ label, icon: Plane })),
         getValue: row => row.registration }}
-      statusOptions={statuses} matchesStatus={matchesStatus} renderStatus={row => <Status row={row} />}
+      statusOptions={testDate ? [...statuses, { label: "Expired", icon: CalendarClock }] : statuses} matchesStatus={matchesStatus} renderStatus={row => <Status row={row} />}
       renderRowActions={row => <div className="flex flex-wrap items-center justify-end gap-1">
         <Button variant="outline" size="sm" aria-label={`View ${row.folio} for ${row.registration}`}
           onPress={() => { setActionNotice(""); setSelected(row.id); }}>View</Button>
@@ -103,6 +114,8 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
             </Dropdown.Menu>
           </Dropdown.Popover>
         </Dropdown>}
+        {row.canDefer && <Button size="sm" variant="secondary" aria-label={`FC Deferral ${row.folio} for ${row.registration}`}
+          onPress={() => { setNotice(""); setDeferral(row); }}>FC Deferral</Button>}
         {row.canSignoff && <Button size="sm" variant="secondary" aria-label={`Signoff ${row.folio} for ${row.registration}`}
           onPress={() => { setNotice(""); setSignoff(row); }}>Signoff</Button>}
       </div>} />
@@ -121,6 +134,11 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
       if (message) { setSelected(review.id); setActionNotice(message); }
       setReview(undefined);
     }} />}
+    {deferral && <MaintenanceDeferral entry={deferral} close={() => setDeferral(undefined)} saved={() => {
+      setSelected(deferral.id);
+      setDeferral(undefined);
+      setActionNotice("Deferral signed. DMI remains active.");
+    }} />}
     {signoff && <MaintenanceSignoff entry={signoff} close={() => setSignoff(undefined)} saved={message => {
       setSelected(signoff.id);
       setSignoff(undefined);
@@ -130,7 +148,7 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
       setTask(undefined);
       setActionNotice(message ?? "");
     }} />}
-    {entry && !form && !task && !signoff && !review && !reassignment && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
+    {entry && !form && !task && !deferral && !signoff && !review && !reassignment && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <Modal.Container>
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
           <Modal.Header className="gap-1">
@@ -167,12 +185,13 @@ export function MaintenanceLogbooks({ rows, options }: { rows: Discrepancy[]; op
             {entry.dmi && <p className="rounded-lg border border-border p-3">The deferred item remains open until a signed resolution is recorded.</p>}
             {entry.version && <ReportHistory key={entry.revision} id={entry.id} version={entry.version} />}
           </Modal.Body>
-          <Modal.Footer>
+          <Modal.Footer className="flex-wrap">
             <Button variant="outline" size="sm" onPress={() => setSelected(undefined)}>Close</Button>
             {entry.canEdit && options && <Button size="sm" variant={entry.canSignoff ? "secondary" : "primary"}
               onPress={() => { setNotice(""); setForm(entry); }}>Edit entry</Button>}
             {entry.canInspect && <Button size="sm" onPress={() => setReview(entry)}>Review inspection</Button>}
             {entry.canReassign && <Button size="sm" variant="secondary" onPress={() => setReassignment(entry)}>Reassign inspector</Button>}
+            {entry.canDefer && <Button size="sm" variant="secondary" onPress={() => setDeferral(entry)}>FC Deferral</Button>}
             {entry.canSignoff && <Button size="sm" onPress={() => { setNotice(""); setSignoff(entry); }}>Signoff</Button>}
           </Modal.Footer>
         </Modal.Dialog>

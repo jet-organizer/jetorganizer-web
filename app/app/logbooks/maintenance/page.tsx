@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MaintenanceLogbooks } from "@/features/logbooks/maintenance-logbooks";
 import { discrepancyRow } from "@/features/logbooks/maintenance";
+import { getVerifiedSession } from "@/features/auth/models/verified-client";
 import { getScheduleSession } from "@/features/scheduling/models/access";
 import { ModuleLoading } from "@/shared/ui/module-loading";
 
@@ -21,11 +22,12 @@ async function MaintenanceContent() {
       ? "Maintenance logbooks are awaiting a database update."
       : "Unable to load maintenance logbooks. Reload to try again."}</p>;
   }
+  const testDate = (await getVerifiedSession())?.profile ? new Date().toISOString().slice(0, 10) : undefined;
   return <>
     {options.error && <p className="mx-6 mt-4 text-sm text-muted" role="status">
       {options.error.code === "PGRST202" ? "New entries are awaiting a database update." : "Unable to load the reporting form. Reload to try again."}
     </p>}
-    <MaintenanceLogbooks rows={data.map(discrepancyRow)} options={options.data} />
+    <MaintenanceLogbooks rows={data.map(row => discrepancyRow(row, testDate))} testDate={testDate} options={options.data} />
   </>;
 }
 

@@ -23,6 +23,7 @@ type Report = {
   version?: number;
   canEdit?: boolean;
   canSignoff?: boolean;
+  pilot?: boolean;
   inspection?: "Awaiting inspection" | "Returned" | null;
   hasInspections?: boolean;
   canInspect?: boolean;
@@ -59,7 +60,7 @@ export function reportDetails({ ata: codes, attachments }: Pick<Report, "ata" | 
 }
 
 // Forward only the specific capability, never raw roles or file bytes.
-export function discrepancyRow(report: Report) {
+export function discrepancyRow(report: Report, testDate?: string) {
   const { id, date, folio, station, reporter, status, detail, snapshot } = report;
   const { registration, type, owner, serial } = snapshot;
   const details = reportDetails(report);
@@ -74,6 +75,9 @@ export function discrepancyRow(report: Report) {
     canInspect: status === "Open" && report.inspection === "Awaiting inspection" && report.canInspect === true,
     canReassign: status === "Open" && report.inspection === "Awaiting inspection" && !report.correction && report.canReassign === true,
     canSignoff: status === "Open" && report.inspection !== "Awaiting inspection" && report.canSignoff === true && !!report.revision,
+    canDefer: !!testDate && report.pilot === true && status === "Open" && !dmi && !report.inspection &&
+      !report.correction && !!report.revision,
+    expired: !!testDate && dmi && !!report.due && report.due < testDate,
     canEdit: status === "Open" && !report.inspection && !report.signed && !report.correction && report.canEdit === true && !!report.revision,
     mwi, dmi, due: dmi ? report.due ?? "" : "",
     searchText: [station, ata && "ATA " + ata, type, mwi && "MWI", dmi && "DMI", classification].filter(Boolean).join(" "),
@@ -86,6 +90,7 @@ export function matchesStatus(row: Discrepancy, status: string) {
   if (status === "Awaiting inspection" || status === "Returned") return row.inspection === status;
   if (status === "Awaiting inspector" || status === "Pending review") return row.correction === status;
   if (status === "MWI") return row.mwi;
+  if (status === "Expired") return row.expired;
   if (status === "DMI") return row.dmi;
   if (status === "Closed/DMI") return row.status === "Closed" && row.dmi;
   return row.status === status;
