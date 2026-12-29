@@ -24,6 +24,9 @@ type Report = {
   canEdit?: boolean;
   canSignoff?: boolean;
   canResolveDmi?: boolean;
+  releaseAuthorized?: boolean;
+  releaseWork?: string | null;
+  released?: boolean;
   pilot?: boolean;
   inspection?: "Awaiting inspection" | "Returned" | null;
   hasInspections?: boolean;
@@ -68,6 +71,9 @@ export function discrepancyRow(report: Report, testDate?: string) {
   const { ata, classification } = details;
   const mwi = status !== "Voided" && report.mwi;
   const dmi = status !== "Voided" && report.dmi;
+  const released = status === "Closed" && report.released === true;
+  const releaseAuthorized = !!testDate && report.releaseAuthorized === true && !released &&
+    !report.correction && !report.inspection && !!report.revision && status !== "Voided";
   const localDmi = !!testDate && status === "Closed" && dmi && !report.correction;
   const reviewing = (status === "Open" || localDmi) && report.inspection === "Awaiting inspection";
   return {
@@ -75,6 +81,9 @@ export function discrepancyRow(report: Report, testDate?: string) {
     ...details, readings: snapshot, revision: report.revision, version: report.version,
     signed: report.signed === true, correction: report.correction,
     inspection: report.inspection, hasInspections: report.hasInspections === true,
+    released, releaseAuthorized,
+    releaseWork: releaseAuthorized && status === "Closed" && !mwi && !dmi && report.signed
+      ? report.releaseWork ?? null : null,
     canInspect: reviewing && report.canInspect === true,
     canReassign: reviewing && !report.correction && report.canReassign === true,
     canResolveDmi: localDmi && !reviewing && report.canResolveDmi === true && !!report.revision,

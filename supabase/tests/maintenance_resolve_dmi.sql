@@ -80,7 +80,10 @@ begin
     exception when insufficient_privilege then null; end;
     return;
   end if;
+  insert into private.maintenance_release_authority values(tech,plane);
   set local role authenticated;
+  if public.maintenance_release_options(direct) is not null or public.maintenance_release_options(report) is not null
+    then raise exception 'Active DMI allowed release'; end if;
   foreach actor in array array[pilot,outsider,chief] loop
     perform set_config('request.jwt.claim.sub',actor::text,true);
     if public.maintenance_signoff_options(direct) is not null or public.maintenance_logbooks(plane) @> '[{"canResolveDmi":true}]'
@@ -116,6 +119,7 @@ begin
   exception when sqlstate 'J1202' then null; end;
   result:=public.sign_maintenance_action(direct,versions,'resolve_dmi',today,'Fixed',license_id,license_rev,true,
     jsonb_set(mark,'{1,x}','52'),files);
+  if public.maintenance_release_options(direct) is not null then raise exception 'Independent watch allowed release'; end if;
   log:=public.maintenance_corrections(direct);
   evidence:=(log#>>'{actions,0,attachments,0,id}')::uuid;
   if log#>>'{actions,0,kind}' is distinct from 'resolve_dmi' or log#>'{actions,1}' is distinct from original
@@ -182,6 +186,9 @@ begin
     or public.maintenance_logbooks(plane) @> '[{"dmi":true}]' or jsonb_array_length(log->'actions')<>2
     or public.maintenance_attachment((log#>>'{actions,0,attachments,0,id}')::uuid) is distinct from files->0
     then raise exception 'Wrong approval %',log; end if;
+  perform set_config('request.jwt.claim.sub',tech::text,true);
+  if public.maintenance_release_options(report)->>'work' is distinct from result::text
+    then raise exception 'Resolved and inspected DMI missing release option'; end if;
   reset role;
   if before_plane is distinct from (select to_jsonb(a) from public.aircraft a where id=plane)
     or exists(select from private.maintenance_actions where entry_id in (report,direct) and kind='release')

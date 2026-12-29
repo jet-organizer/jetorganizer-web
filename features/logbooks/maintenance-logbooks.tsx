@@ -11,6 +11,7 @@ import type { CorrectionTask } from "./corrections";
 import { CorrectionDialog, SignedActions } from "./signed-actions";
 import { InspectionHistory, InspectionReview, ReassignInspector } from "./inspection-review";
 import { MaintenanceDeferral } from "./maintenance-deferral";
+import { MaintenanceRelease, type ReleaseTarget } from "./maintenance-release";
 import { MaintenanceSignoff } from "./maintenance-signoff";
 import { AircraftReadings, MaintenanceReport } from "./maintenance-report";
 import { discrepancyTotals, matchesStatus, type Discrepancy, type ReportOptions } from "./maintenance";
@@ -44,6 +45,7 @@ function Status({ row }: { row: Discrepancy }) {
     <Chip size="sm" variant="soft" color={row.status === "Closed" && !row.dmi ? "success" : "default"}>
       {row.status}
     </Chip>
+    {row.released && <Chip size="sm" variant="soft" color="success">Released</Chip>}
     {row.mwi && <Chip size="sm" variant="soft" color="accent">MWI</Chip>}
     {row.dmi && <Chip size="sm" variant="soft" color="warning">DMI</Chip>}
     {row.expired && <Chip size="sm" variant="soft" color="danger">Expired</Chip>}
@@ -61,6 +63,7 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
   const [actionNotice, setActionNotice] = useState("");
   const [review, setReview] = useState<Discrepancy>();
   const [reassignment, setReassignment] = useState<Discrepancy>();
+  const [release, setRelease] = useState<ReleaseTarget>();
   const [signoff, setSignoff] = useState<Discrepancy>();
   const [deferral, setDeferral] = useState<Discrepancy>();
   const router = useRouter();
@@ -140,7 +143,13 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
       setDeferral(undefined);
       setActionNotice("Deferral signed. DMI remains active.");
     }} />}
-    {signoff && <MaintenanceSignoff entry={signoff} close={() => setSignoff(undefined)} saved={message => {
+    {release && <MaintenanceRelease target={release} close={saved => {
+      setSelected(release.entry.id);
+      setRelease(undefined);
+      if (saved) setActionNotice("Airworthiness release signed in local test mode.");
+    }} />}
+    {signoff && <MaintenanceSignoff entry={signoff} close={() => setSignoff(undefined)} saved={(message, next) => {
+      if (next) setRelease({ entry: signoff, ...next });
       setSelected(signoff.id);
       setSignoff(undefined);
       setActionNotice(message);
@@ -149,7 +158,7 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
       setTask(undefined);
       setActionNotice(message ?? "");
     }} />}
-    {entry && !form && !task && !deferral && !signoff && !review && !reassignment && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
+    {entry && !form && !task && !release && !deferral && !signoff && !review && !reassignment && <Modal.Backdrop isOpen onOpenChange={open => { if (!open) setSelected(undefined); }}>
       <Modal.Container>
         <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-lg">
           <Modal.Header className="gap-1">
@@ -192,6 +201,8 @@ export function MaintenanceLogbooks({ rows, options, testDate }: { testDate?: st
               onPress={() => { setNotice(""); setForm(entry); }}>Edit entry</Button>}
             {entry.canInspect && <Button size="sm" onPress={() => setReview(entry)}>Review inspection</Button>}
             {entry.canReassign && <Button size="sm" variant="secondary" onPress={() => setReassignment(entry)}>Reassign inspector</Button>}
+            {entry.releaseWork && <Button size="sm"
+              onPress={() => setRelease({ entry, work: entry.releaseWork! })}>Airworthiness release</Button>}
             {entry.canDefer && <Button size="sm" variant="secondary" onPress={() => setDeferral(entry)}>FC Deferral</Button>}
             {(entry.canSignoff || entry.canResolveDmi) && <Button size="sm" onPress={() => { setNotice(""); setSignoff(entry); }}>
               {entry.canResolveDmi ? "Resolve DMI" : "Signoff"}

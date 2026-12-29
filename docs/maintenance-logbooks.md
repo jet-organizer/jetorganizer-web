@@ -128,9 +128,22 @@ In Ardia, the Bubble version-test reference was already Closed. Earlier JET-12 o
 
 In Ardia, Casey Lane resolved the synthetic MNT-00083 on TEST-LB-01. Reload showed three Closed entries, zero outstanding DMIs and both signed actions with the original deadline. Bubble version-test had no active DMI for a direct comparison. Run `supabase/tests/maintenance_resolve_dmi.sql` in isolation for expired items, overlapping watches, access checks and two signatures. Without the local bootstrap marker the suite verifies that resolution is blocked.
 
+## Airworthiness release in local test mode
+
+[JET-44](https://linear.app/jetorg/issue/JET-44) adds `20261229045024_maintenance_airworthiness_release.sql` after Resolve DMI. This is an isolated training workflow. The operator still needs to confirm authority, credential types, required evidence and release conditions. Hosted roles receive no execution grants for the release RPCs.
+
+- An Account Technician needs the aircraft assignment, a separate grant in `private.maintenance_release_authority` for that assignment and a current A&P credential valid on the release date. Removing the assignment revokes the grant. Neither management access nor inspection approval implies release authority.
+- Eligible corrective signoffs default to **No**. **Yes** collects the inspection type and continues to a separate release form after saving the signed work. Canceling the second step leaves the work Closed. Eligible users can also open **View → Airworthiness release**, including after independent inspection approval or DMI resolution.
+- The work must be an effective signed corrective action or DMI resolution. Open, voided, already released, active DMI (including expired), remaining MWI, pending correction and pending or returned inspection cases are blocked. A release date can range from the work date through today in UTC. The station defaults to the effective report station and can be changed for the release alone.
+- **Sign and release** requires a fresh signature. The database locks the folio, checks current versions, authorization, assignment and credentials, then appends one read-only action. It records the inspection type, station, release date, signer, credential snapshot, UTC signature time and exact work version. History follows the original work reference even after a later narrative correction. The **Released** indicator leaves Closed, counters, aircraft readings and scheduling unchanged.
+
+In Ardia, Bubble version-test defaulted to No and displayed a text field for Yes in Add new entry. Canceled without submission. The JET-12 walkthrough recorded the same controls in Signoff. Web limits the decision to signed work and requires a separate signature. The isolated MNT-00084 walkthrough verified No, Yes, type transfer, blank signature denial, cancellation, reopening, a different release station and both signed actions after reload. No operational release or Bubble release was submitted.
+
+Run `supabase/tests/maintenance_airworthiness_release.sql` and `supabase/tests/maintenance_resolve_dmi.sql` in isolation for authorization, revocation, stale work, inspection, correction and overlapping flags.
+
 ## Request correction
 
-Apply `20261228203513_maintenance_corrections.sql` after the edit migration. Open **View → Signed actions** on an entry with a signed watch, deferral, corrective action, DMI resolution or release. This workflow corrects the narrative of one existing signed action. It preserves the original report, action order, evidence, category, deadlines, technical fields, folio and counters. It cannot create a signoff, close an entry or grant a release.
+Apply `20261228203513_maintenance_corrections.sql` after the edit migration. Open **View → Signed actions** on an entry with a signed watch, deferral, corrective action or DMI resolution. This workflow corrects the narrative of one existing signed action. It preserves the original report, action order, evidence, category, deadlines, technical fields, folio and counters. It cannot create a signoff, close an entry or grant or edit a release.
 
 1. The original signer chooses **Request correction**, edits the text, gives a reason and signs again. Editing the text or reason clears the pad. Use a pointer or focus the pad and use Space and the arrow keys. **Sign and request** records explicit confirmation. A signed watch follows the same process while the entry is Open.
 2. If the original action had an inspector, the same person signs the frozen proposal under **Inspect correction**. The list shows **Awaiting inspector** until that step is complete.
