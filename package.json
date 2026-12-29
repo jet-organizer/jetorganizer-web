@@ -8,7 +8,8 @@
     "test-db:stop": "node scripts/local-test/start.mjs --stop",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "maintenance:dry-run": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/maintenance/dry-run.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",

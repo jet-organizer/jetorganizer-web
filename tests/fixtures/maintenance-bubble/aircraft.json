@@ -1,0 +1,11 @@
+[
+  {
+    "_id": "plane", "account": "demo", "aircraft_registration": "TEST-LB-28Q",
+    "log_prefixNumber": "FLT", "log_currentNumber": 43,
+    "log_maintenance_prefixNumber": "MNT", "log_maintenance_currentNumber": 83,
+    "aircraft_hour": 100, "aircraft_minutes": 47, "aircraft_total_landings": 72,
+    "engine1_hour": 90, "engine1_minutes": 42, "engine1_total_cycles": 63,
+    "engine2_hour": 80, "engine2_minutes": 5, "engine2_total_cycles": 54,
+    "apu_hour": 30, "apu_minutes": 42, "apu_total_cycles": 41
+  }
+]

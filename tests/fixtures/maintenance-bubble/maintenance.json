@@ -1,0 +1,27 @@
+[
+  {
+    "_id": "entry-82", "aircraft": "plane", "account": "demo", "Creator": "demo-user",
+    "date": "2026-12-28", "station": "airport", "discrepancy": "Test lamp inspection",
+    "logbook_number": 82, "logbook_formatted": "MNT-00082",
+    "status": ["Closed"], "MWI": true, "DMI": false,
+    "mwi_action": "watch-82", "corrective_action": "work-82",
+    "ata_chapter": "lights", "ata_section": "cabin",
+    "airframe_total_time_hor": 100, "airframe_total_time_min": 47, "aircraft_total_landings": 72,
+    "engine1_hor": 90, "engine1_min": 42, "engine1_cycles": 63,
+    "engine2_hor": 80, "engine2_min": 5, "engine2_cycles": 54,
+    "apu_hor": 30, "apu_min": 42, "apu_cycles": 41, "current_fuel_on_board": 3000,
+    "attachment_discrepancy": [], "documents": []
+  },
+  {
+    "_id": "entry-83", "aircraft": "plane", "account": "demo", "Creator": "demo-user",
+    "date": "2026-12-29", "station": "airport", "discrepancy": "Test lamp replacement",
+    "logbook_number": 83, "logbook_formatted": "MNT-00083",
+    "status": ["Open"], "MWI": false, "DMI": false,
+    "airframe_total_time_hor": 100, "airframe_total_time_min": 47, "aircraft_total_landings": 72,
+    "engine1_hor": 90, "engine1_min": 42, "engine1_cycles": 63,
+    "engine2_hor": 80, "engine2_min": 52, "engine2_cycles": 54,
+    "engine3_hor": 0, "engine3_min": 0, "engine3_cycles": 0,
+    "apu_hor": 30, "apu_min": 42, "apu_cycles": 41, "current_fuel_on_board": 3000,
+    "attachment_discrepancy": [], "documents": []
+  }
+]
