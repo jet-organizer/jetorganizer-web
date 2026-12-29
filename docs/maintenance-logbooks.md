@@ -73,9 +73,19 @@ Apply `20261229025623_maintenance_inspections.sql` after the signoff settings mi
 4. The assigned inspector opens **Review inspection** in their own session. **Return for revision** requires a reason. The original technician can reopen **Signoff** on the **Returned** entry, revise the same action, attach files again and submit a new signature for inspection. Previous attempts remain in **Inspection history**. **Sign and approve** requires a current eligible inspector license and a fresh, distinct signature. Approval rechecks the entry versions, both assignments, licenses, revisions and policies before publishing one action with both signatures. No airworthiness release is issued.
 5. Corrections to inspected work require the same two signers and an independent manager. **Awaiting inspector** remains the correction filter. The original inspection history stays separate from the effective corrected narrative.
 
-Inspection files are private to in-scope managers and participants until the signed action is published. The published evidence follows the existing signed-action access rules. Strokes are never returned to the browser. Revoking access blocks approval. A pending request cannot be reassigned directly. Resolve personnel changes with the operator before removing an assigned inspector. External inspectors, automatic ATA rules, notifications and releases are outside this workflow.
+Inspection files are private to in-scope managers and participants until the signed action is published. The published evidence follows the existing signed-action access rules. Strokes are never returned to the browser. Revoking access blocks approval. External inspectors, automatic ATA rules, notifications and releases are outside this workflow.
 
 Ardia verified a local corrective request on TEST-LB-01 under separate synthetic Technician and Inspector profiles. After reload MNT-00081 was Closed with both names, UTC timestamps and approval history. Bubble version-test showed zero open entries and one closed fixture. The second-signature comparison uses the earlier JET-12 walkthrough. No new Bubble signatures were collected. Run `supabase/tests/maintenance_inspections.sql` on an isolated database for return, resubmission, MWI, resolution, stale credentials, revocation, dual-signed corrections and access control.
+
+### Reassign a pending inspection
+
+Apply `20261229032729_reassign_maintenance_inspection.sql` after `20261229025623_maintenance_inspections.sql`. Existing requests start at assignment revision zero. The migration grants no inspection privileges.
+
+An active Account Admin or Superadmin with Maintenance access can choose **Reassign inspector** from the row menu or entry details while the entry is Open and **Awaiting inspection**. Select a replacement and give a reason of up to 2,000 characters. The replacement needs current inspection authority on this aircraft and an eligible license for the requested action. The technician, current inspector and person making the change are excluded. If no one qualifies, the inspection stays pending. Check Users, Crew documents and the account policy.
+
+The assignment can change even after the former inspector loses access. Only the new inspector can decide. The original work, signature, evidence, folio, status and watch counts remain unchanged. Each change records both inspectors, the administrator, reason and UTC timestamp. The history is append-only. Review and reassignment share the entry lock and check the assignment revision. Reopen the entry after a stale submission. Older clients can decide only revision zero. Approved or returned inspections and corrections awaiting their original inspector cannot be reassigned.
+
+Ardia verified reassignment on synthetic folio MNT-00082 after the initial inspector lost authority. The former inspector lost the review action, the replacement approved and the reloaded history retained the change and both signatures. Temporary local grants were removed. This is a Web extension. No equivalent Bubble reassignment was verified.
 
 ### Account policy and rollout
 

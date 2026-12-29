@@ -3,6 +3,7 @@ export const profiles = {
   pilot: "Pilot · Alex Morgan",
   technician: "Technician · Casey Lane",
   inspector: "Inspector · Jordan Reed",
+  backup: "Inspector · Taylor Brooks",
   owner: "Aircraft owner",
   jetorg: "JetOrg superadmin",
 };

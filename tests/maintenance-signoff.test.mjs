@@ -71,3 +71,13 @@ test("Pending inspection locks the entry without clearing watch or closing the d
   assert.equal(row.mwi, true);
   assert.equal(row.status, "Open");
 });
+
+test("Reassignment requires explicit permission and a pending inspection on an open report", () => {
+  const report = { status: "Open", snapshot: {}, ata: {}, inspection: "Awaiting inspection", canReassign: true };
+  assert.equal(discrepancyRow(report).canReassign, true);
+  for (const fields of [{ canReassign: undefined, manager: true }, { canReassign: false, canInspect: true },
+    { inspection: "Returned" }, { inspection: null }, { status: "Closed" }, { status: "Voided" },
+    { correction: "Awaiting inspector" }, { correction: "Pending review" }]) {
+    assert.equal(discrepancyRow({ ...report, ...fields }).canReassign, false);
+  }
+});

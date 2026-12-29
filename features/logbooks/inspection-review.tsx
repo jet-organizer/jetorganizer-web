@@ -6,7 +6,7 @@ import { AttachmentRow } from "@/features/crew/views/attachment-row";
 import { FormSelect } from "@/shared/ui/form-fields";
 import { formatRecordDate } from "@/shared/ui/record-table";
 import type { Point } from "./corrections";
-import { inspectionHistory, reviewInspection } from "./inspection-action";
+import { inspectionHistory, reassignInspection, reviewInspection } from "./inspection-action";
 import type { Discrepancy } from "./maintenance";
 import { SignaturePad } from "./signature-pad";
 import { signoffLabels, type Inspection, type InspectionDecision } from "./signoff";
@@ -34,6 +34,13 @@ function InspectionDetails({ item }: { item: Inspection }) {
     </div>
     <p className="whitespace-pre-wrap">{item.detail}</p>
     {files.map((file, index) => <AttachmentRow key={file.id} files={files} index={index} />)}
+    {!!item.reassignments?.length && <ol aria-label="Inspector reassignments" className="grid gap-2">
+      {item.reassignments.map(change => <li key={change.revision} className="border-t border-separator pt-2">
+        <p className="font-medium">{change.from} → {change.to}</p>
+        <p className="text-xs text-muted">Reassigned by {change.actor} · {utc(change.at)}</p>
+        <p className="mt-1 whitespace-pre-wrap">{change.reason}</p>
+      </li>)}
+    </ol>}
     <p className="text-xs text-muted">
       {item.decision === "pending" ? "Assigned to" : item.decision === "approved" ? "Approved by" : "Returned by"} {item.inspector}
       {item.decidedAt && " · " + utc(item.decidedAt)}
@@ -64,7 +71,66 @@ export function InspectionHistory({ id }: { id: string }) {
   </section>;
 }
 
-export function InspectionReview({ entry, close }: { entry: Discrepancy; close: (message?: string) => void }) {
+type InspectionDialogProps = { entry: Discrepancy; close: (message?: string) => void };
+
+export function ReassignInspector({ entry, close }: InspectionDialogProps) {
+  const items = useInspections(entry.id);
+  const current = items?.find(item => item.decision === "pending" && item.replacements);
+  const choices = current?.replacements ?? [];
+  const [inspector, setInspector] = useState("");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const selected = choices.find(person => person.id === inspector);
+
+  function submit() {
+    const revision = current?.assignmentRevision;
+    if (!current || revision === undefined || !selected || !reason.trim() || pending) return;
+    setError("");
+    start(async () => {
+      try {
+        const problem = await reassignInspection(entry.id, current.id, revision, selected.id, reason);
+        if (problem) return setError(problem);
+        close(`Inspection reassigned to ${selected.name}.`);
+      } catch {
+        setError("Unable to confirm the assignment. Reload to check the entry.");
+      }
+    });
+  }
+
+  return <Modal.Backdrop isOpen isDismissable={!pending} onOpenChange={open => { if (!open && !pending) close(); }}>
+    <Modal.Container>
+      <Modal.Dialog className="rounded-[13px] border border-border sm:max-w-md">
+        <Modal.Header className="gap-1">
+          <Modal.Heading>Reassign inspector · {entry.folio}</Modal.Heading>
+          <p className="text-sm text-muted">{entry.registration}{current && " · " + signoffLabels[current.operation]}</p>
+        </Modal.Header>
+        <Modal.Body className="grid gap-4 text-sm wrap-anywhere">
+          {!current ? <p role="status">{items === undefined ? "Loading inspection…" : "Inspection unavailable. Reload the entry."}</p> : <>
+            <div><p className="mb-1 text-xs text-muted">Current inspector</p>{current.inspector}</div>
+            {choices.length ? <>
+              <FormSelect label="New inspector" isRequired isDisabled={pending} value={inspector || null}
+                options={choices.map(person => person.id)}
+                optionLabels={Object.fromEntries(choices.map(person => [person.id, person.name]))}
+                onChange={value => { setInspector(String(value ?? "")); setError(""); }} />
+              <TextField isRequired isReadOnly={pending} value={reason} onChange={setReason}>
+                <Label>Reason for reassignment</Label>
+                <TextArea fullWidth rows={3} maxLength={2000} className="rounded-field border border-border bg-field shadow-none" />
+              </TextField>
+            </> : <p role="status">No eligible replacement. Check aircraft assignments and inspector licenses.</p>}
+          </>}
+          {error && <p role="alert" className="text-danger">{error}</p>}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button size="sm" variant="outline" isDisabled={pending} onPress={() => close()}>Cancel</Button>
+          <Button size="sm" isPending={pending} isDisabled={!selected || !reason.trim()} onPress={submit}>Reassign</Button>
+        </Modal.Footer>
+      </Modal.Dialog>
+    </Modal.Container>
+  </Modal.Backdrop>;
+}
+
+export function InspectionReview({ entry, close }: InspectionDialogProps) {
   const items = useInspections(entry.id);
   const current = items?.find(item => item.canReview && item.decision === "pending");
   const [pending, start] = useTransition();
@@ -80,7 +146,7 @@ export function InspectionReview({ entry, close }: { entry: Discrepancy; close: 
     setError("");
     start(async () => {
       try {
-        const problem = await reviewInspection(entry.id, current.id, decision);
+        const problem = await reviewInspection(entry.id, current.id, decision, current.assignmentRevision);
         if (problem) return setError(problem);
         close(decision.approve ? "Inspection approved." : "Work returned for revision.");
       } catch {

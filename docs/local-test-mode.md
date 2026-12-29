@@ -6,7 +6,7 @@ Use this environment to exercise the migrated database workflows with synthetic 
 
 Open **Flight Ops → Logbooks → Aircraft**. The initial Jet Labs account has one AT45, `TEST-LB-01`, owned by Miami Aviation. Both legs of KMIA → KFLL → KOPF start as Pending on the UTC date when the database is first created. Use **Scheduling** to add more flights.
 
-The profile selector uses a session cookie shared across tabs. Save work before switching and refresh any other open tabs. Switching opens Maintenance Logbooks for Technician, Home for JetOrg and Aircraft Logbooks for other profiles.
+The profile selector uses a session cookie shared across tabs. Save work before switching and refresh any other open tabs. Switching opens Maintenance Logbooks for Technician and both inspectors, Home for JetOrg and Aircraft Logbooks for other profiles.
 
 | Profile | Initial access |
 | --- | --- |
@@ -14,6 +14,7 @@ The profile selector uses a session cookie shared across tabs. Save work before 
 | Pilot · Alex Morgan | Fill assigned legs and request corrections. Cannot approve or void. |
 | Technician · Casey Lane | Sign eligible single-signature work on TEST-LB-01 with a fictional A&P license. |
 | Inspector · Jordan Reed | Technician on TEST-LB-01 with a fictional A&P license. A Superadmin must enable inspection authority. |
+| Inspector · Taylor Brooks | Second synthetic Technician for reassignment tests. Requires separate inspection authority. |
 | Aircraft owner | Miami Aviation aircraft only. The owner superadmin can select the eligible owner pilot, Sam Rivera. |
 | JetOrg superadmin | Synthetic JetOrg identity. No Aircraft Logbooks access. |
 
@@ -27,7 +28,9 @@ The local starter installs this profile, assignment and test policy once on new 
 
 ### Testing a second signature
 
-As Account superadmin, edit Jordan Reed in Users. Enable Authorized inspector for TEST-LB-01, then enable A&P for the desired action in Settings under Inspector licenses. Set that action to Always. As Casey Lane, submit a synthetic entry and request inspection from Jordan. Confirm that the entry stays Open. Switch to Jordan Reed to return it with a reason or sign and approve. After a return, Casey can revise the work and sign again. Verify both timestamps after reload. The local starter installs Jordan once and preserves later permission changes.
+As Account superadmin, edit Jordan Reed in Users. Enable Authorized inspector for TEST-LB-01, then enable A&P for the desired action in Settings under Inspector licenses. Set that action to Always. As Casey Lane, submit a synthetic entry and request inspection from Jordan. Confirm that the entry stays Open. Switch to Jordan Reed to return it with a reason or sign and approve. After a return, Casey can revise the work and sign again. Verify both timestamps after reload. The local starter installs both inspector profiles once and preserves later permission changes.
+
+To test reassignment, authorize Taylor Brooks for the same aircraft. Request another inspection from Jordan. As Account superadmin, open **Reassign inspector** in the row menu, choose Taylor and enter a reason. Reload and verify the history. Jordan should lose the review action. As Taylor, approve the test work and check that the original technician signature is unchanged. Restore the test permissions afterward.
 
 ## Setup and lifecycle
 
@@ -39,7 +42,7 @@ As Account superadmin, edit Jordan Reed in Users. Enable Authorized inspector fo
 
 ## Isolation and limits
 
-The hosted service verifies the signed-in user and their current JetOrg superadmin role on each test request. Development mode, the configured UUID and a loopback host with consistent origin and forwarding headers are required. Only the six predefined local profiles can be selected. Production ignores the setting.
+The hosted service verifies the signed-in user and their current JetOrg superadmin role on each test request. Development mode, the configured UUID and a loopback host with consistent origin and forwarding headers are required. Only the seven predefined local profiles can be selected. Production ignores the setting.
 
 Next.js sends database calls over a private Unix socket to PostgREST, which runs the project's RPCs and row-level policies as `authenticated`. The local Auth shim maps a server-selected synthetic identity to `auth.uid()`. Only the local OS user should have access to these sockets. Use synthetic records only. Never apply the bootstrap or seed SQL to a hosted project. No hosted database fallback is used for test operations.
 
