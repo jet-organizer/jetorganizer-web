@@ -48,6 +48,14 @@ As Account superadmin, edit Jordan Reed in Users. Enable Authorized inspector fo
 
 To test reassignment, authorize Taylor Brooks for the same aircraft. Request another inspection from Jordan. As Account superadmin, open **Reassign inspector** in the row menu, choose Taylor and enter a reason. Reload and verify the history. Jordan should lose the review action. As Taylor, approve the test work and check that the original technician signature is unchanged. Restore the test permissions afterward.
 
+### Testing Print Logbook
+
+Use synthetic records only. Open the row printer and **View → Print Logbook**. Check the aircraft, folio, station, ATA and report. Select an earlier revision, zoom and open **Print**. Cancel the system dialog. Use **Download PDF** and compare the file with the preview. Every local page must show **TEST ONLY** and an older revision must also show **HISTORICAL COPY**.
+
+For a resolved DMI, compare the deferral revision and its MEL and expiration date with the resolution. For a release, check that the preceding revision shows **Not issued** and that the released copy has a separate signature. For dual inspection, check both names and signature images. The December 29 Ardia run used TEST-LB-01 folios MNT-00083 and MNT-00084. Local folios depend on prior test activity.
+
+Run `supabase/tests/maintenance_print.sql` for original and amended reports, correction decisions, voids and revoked access. Run `node --test tests/maintenance-print.test.mjs` to check US Letter dimensions, long notes, page identity and signature details.
+
 ## Setup and lifecycle
 
 1. Configure the normal Supabase sign-in variables in `.env.local`. Set the server-only `JET_TEST_USER_ID` to the designated user's Supabase Auth UUID. Keep it out of version control.

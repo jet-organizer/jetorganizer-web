@@ -2,10 +2,13 @@ import type { NextConfig } from "next";
 
 const devOriginHost = process.env.NEXT_DEV_ORIGIN_HOST;
 
+const logbookFonts = ["./node_modules/@expo-google-fonts/inter/{400Regular,600SemiBold}/*.ttf"];
+
 const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: {
-    "/app/logbooks/aircraft/document/*": ["./node_modules/@expo-google-fonts/inter/{400Regular,600SemiBold}/*.ttf"],
+    "/app/logbooks/aircraft/document/*": logbookFonts,
+    "/app/logbooks/maintenance/document/*": logbookFonts,
   },
   allowedDevOrigins: devOriginHost ? [devOriginHost] : [],
   redirects() {

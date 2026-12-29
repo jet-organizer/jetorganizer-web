@@ -45,3 +45,14 @@ export async function reportHistory(id: string) {
     detail: row.detail, station: row.station, ...reportDetails(row),
   }));
 }
+
+export type PrintRevision = {
+  id: string; number: number; date: string; kind: string; decision: "original" | "edited" | "approved";
+};
+
+export async function maintenancePrintHistory(id: string): Promise<PrintRevision[]> {
+  const session = await getScheduleSession();
+  if (!session?.access.isAccount) return [];
+  const { data, error } = await session.client.rpc("maintenance_print_history", { report_id: id });
+  return error || !Array.isArray(data) ? [] : data;
+}
