@@ -40,6 +40,7 @@ Other viewers retain the Scheduling scope without mutation rights. PIC/SIC assig
 
 - The flight date must be today or earlier in UTC. Closure requires a pilot, all four nonnegative takeoff and landing counts and at least one landing.
 - Optional OUT, OFF, ON and IN readings use 24-hour UTC time. Supply all four or omit them. One midnight rollover is supported for a block under 24 hours. Block time equals IN minus OUT. Airborne time equals ON minus OFF. Only airborne time advances the airframe and installed engines. Omitted times contribute zero minutes.
+- Review, details and history show block and flight durations in HH:MM and decimal hours. The app rounds decimal hours to two places for display. Postings use whole minutes, so a displayed 0.23 h adds exactly 14 minutes for a 14-minute flight.
 - Each new closure posts the total day and night landings, one cycle per installed engine and any recorded APU minutes and cycles. The aircraft counter advances once. Maintenance numbering stays independent.
 - When fuel readings are present, the closing balance equals Fuel on. A negative resulting balance on amendment or void aborts the transaction. See [Fuel management](#fuel-management-in-fill-logbook--december-28-2026-utc) for uplift, correction and receipt rules.
 - Approval applies the difference between the effective and proposed values. Voiding subtracts only the latest effective contribution. Later flights and independent adjustments remain included. Pilot activity and landing currency read the effective rows directly. Manual internal activity for the same pilot, type and day blocks duplicate credit. External activity is additive.
@@ -137,3 +138,27 @@ The inputs are private JSON files. The mapping contains `account`, `owner` and `
 Ardia inspection used Bubble development App Data and linked Flight Legs. The first logbook's destination was empty. Its linked leg confirmed KFLL. Both flights occurred on December 28 UTC. Both stored uplift dates were December 27. Neither record supplied verified takeoff counts. The second flight's 230 lb correction included an estimated 180 lb maintenance run, with no extra deduction.
 
 The local Web client read both records and their PDF data after reconnecting. Another account could access neither. The aircraft remained at 100:47, 72 landings, engines 90:42 and 80:52, APU 30:42 and 3000 lb. FLT-00043 and MNT-00084 remained next. [JET-32](https://linear.app/jetorg/issue/JET-32) retains the two-owner and pilot checks and the next eligible leg. No hosted import was performed.
+
+## First flight after import · JET-90
+
+On December 30, 2026, [JET-90](https://linear.app/jetorg/issue/JET-90) compared Bubble version-test with an isolated PostgreSQL 18 copy of the JET-89 baseline. The original local import remains reproducible at its original cutoff. Bubble development now includes a third flight. Keep the preflight and postflight snapshots separate when comparing maintenance data.
+
+In Ardia, an Account administrator scheduled a one-way KOPF → KMIA flight for TEST-LB-28Q with a synthetic pilot and no passengers. Web used the Scheduling RPC and an assigned AT45 pilot. In both apps the pilot saved a draft, reloaded the list, continued the unnumbered entry, closed it and reopened FLT-00043. The UTC readings were 19:10 OUT, 19:12 OFF, 19:26 ON and 19:30 IN. The leg recorded 14 NM, one daytime landing, 3000 lb off and 2800 lb on. Web required explicit takeoff counts. The test used one daytime takeoff.
+
+| Flight | Block time | Flight time | Result |
+| --- | --- | --- | --- |
+| FLT-00041 | 00:34 · 0.57 h | 00:20 · 0.33 h | Unchanged import |
+| FLT-00042 | 00:16 · 0.27 h | 00:12 · 0.20 h | Unchanged import |
+| FLT-00043 | 00:20 · 0.33 h | 00:14 · 0.23 h | Filled v1, one pilot credit in Web |
+
+Both databases recorded 101:01 and 73 landings, engines 90:56 / 64 cycles and 81:06 / 55 cycles, APU 30:42 / 41 cycles and 2800 lb. Bubble's aircraft form showed 90:05 for engine 1. App Data stored 56 minutes. As in JET-88, use the active HH:MM fields for this aircraft and calculate decimal durations from the clocks. The inactive decimal counters are not additional hours.
+
+Bubble advanced the flight counter to 44 and retained 83 as the last issued maintenance number. Web stores the next numbers, FLT-00044 and MNT-00084. No maintenance entry was issued. The Web draft created no credit or number. Reusing its revision after closure failed. Both imported records and their snapshots matched the baseline byte for byte.
+
+### Access checks
+
+- Bubble development showed the two historical flights to their owner. A different owner in the same account had a filtered list after reload but could still open the direct FLT-00042 link. An Account pilot assigned to other registrations could also see the test flights. These observations describe the tested sessions only.
+- Web used local test mode with a temporary second owner identity in the isolated copy. The assigned pilot and matching owner saw the history and opened the same private PDF URL (HTTP 200). The second owner could open the list route but saw no matching flights and received HTTP 404 for that URL. Neither owner could edit the closed Account pilot flight. The pilot could request a correction only on the new flight. The imported flights remained read-only.
+- Direct RPC checks denied all six mutations on all three flights for both the other owner and a different account. Revoking the pilot assignment removed list and document access in the rollback test. No hosted data was changed.
+
+Run `psql -X -v ON_ERROR_STOP=1 -f supabase/tests/imported_flights.sql` against a migrated test database with the airport catalog. The transaction creates its own users, aircraft, historical flight and next leg and rolls back. Run `node --experimental-strip-types --test tests/aircraft-logbooks.test.mjs` for the duration comparisons.

@@ -1,7 +1,18 @@
-import { convertUplift, fuelFigures, impact, readLogbook, timing, validateClose } from "../features/logbooks/logbooks.ts";
+import { convertUplift, formatFlightDuration, fuelFigures, impact, readLogbook, timing, validateClose } from "../features/logbooks/logbooks.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { dashboardNavigation, dashboardLinks, visibleLinks } from "../features/dashboard/navigation.ts";
+
+test("historical and new durations round only for display", () => {
+  for (const [minutes, display] of [
+    [34, "00:34 · 0.57 h"], [20, "00:20 · 0.33 h"], [16, "00:16 · 0.27 h"],
+    [12, "00:12 · 0.20 h"], [14, "00:14 · 0.23 h"], [0, "00:00 · 0.00 h"],
+    [60, "01:00 · 1.00 h"], [1439, "23:59 · 23.98 h"],
+  ]) assert.equal(formatFlightDuration(minutes), display);
+  const leg = timing({ out: "19:10", off: "19:12", on: "19:26", in: "19:30" });
+  assert.deepEqual(leg, { block_minutes: 20, flight_minutes: 14 });
+  assert.equal(impact(null, leg).minutes, 14);
+});
 
 test("Logbook submenu, search and chat agree independently of schedule preview", () => {
   const items = dashboardNavigation.find(group => group.label === "Flight Ops").items;
