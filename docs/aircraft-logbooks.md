@@ -108,3 +108,32 @@ Open **Flight Ops → Logbooks → Aircraft → View** on a numbered flight. The
 - Ardia verified **FLT-00042**, preview zoom, a one-page print dialog, an 18 KB PDF download and navigation back to version history. The print job was canceled. Poppler verified the rendered output, including a three-page stress case. The logbook SQL suite, 74 Node tests, type check, lint and production build passed.
 
 Apply `20261228042237_logbook_print.sql` after the fuel migration and before releasing this frontend. The print migration has been applied only to the isolated local database. Hosted printing and physical printer output remain unverified.
+
+## Imported flight history · JET-89
+
+[First delivery of JET-32](https://linear.app/jetorg/issue/JET-89) covers two closed, unattributed flights on the [JET-88 aircraft](https://linear.app/jetorg/issue/JET-88). The isolated aircraft already included both flights. Running the normal close operation again would duplicate its postings.
+
+An imported flight keeps its number, verified opening balances, actual readings and one import snapshot. Its audit actor identifies the local importer. No pilot is credited. The existing list, history and trip sheet use the usual account and owner scope. Imported rows are immutable, and new closures still need an eligible pilot. A source landing total can be known even when its day/night split is missing.
+
+### Reproduce the local comparison
+
+Use the private Unix socket and the isolated `jet88_aircraft` database prepared for JET-88. Apply `20261230225032_preserve_bubble_flight_history.sql` there before the first run. The script accepts only this local test database, the TEST-LB-28Q AT45 and the two previously reconciled number series. It creates no public import endpoint.
+
+```sh
+node --experimental-strip-types scripts/aircraft-logbooks/import.mjs "$REVIEWED_FLIGHTS" "$AIRCRAFT_MAPPING"
+```
+
+The inputs are private JSON files. The mapping contains `account`, `owner` and `aircraft` pairs of original Bubble ID and local UUID. The reviewed file contains the source aircraft ID, next flight and maintenance numbers, and contiguous flights in ascending order. See the [synthetic example](../tests/imported-flights.test.mjs) for the exact fields. Enter opening counters as pairs of seconds and landings or cycles. Normalize flight clocks to UTC and retain the source's calendar date for fuel uplift. Verify the original ID, relationships and empty pilot field before recording a null pilot. Keep original records, mappings and generated documents outside Git.
+
+[Preparation](../scripts/aircraft-logbooks/history.mjs) checks elapsed time, fuel arithmetic and the continuity of opening balances. The [transaction](../scripts/aircraft-logbooks/import.sql) locks the aircraft and checks closing readings and both next numbers. An identical retry preserves the same revisions. A conflicting source record or stale target aborts the batch. Reopen the list and both documents, compare the aircraft row before and after, then verify zero credited activity for these flights.
+
+### December 30, 2026 verification
+
+| Flight | Route | Block / airborne | Fuel before / after (lb) | APU | Landing |
+| --- | --- | --- | --- | --- | --- |
+| FLT-00041 | KMIA → KFLL | 0:34 / 0:20 | 3000 / 3010 | 17 min, 1 cycle | 1 night |
+| FLT-00042 | KFLL → KOPF | 0:16 / 0:12 | 3010 / 3000 | Unrecorded | 1, split unrecorded |
+
+Ardia inspection used Bubble development App Data and linked Flight Legs. The first logbook's destination was empty. Its linked leg confirmed KFLL. Both flights occurred on December 28 UTC. Both stored uplift dates were December 27. Neither record supplied verified takeoff counts. The second flight's 230 lb correction included an estimated 180 lb maintenance run, with no extra deduction.
+
+The local Web client read both records and their PDF data after reconnecting. Another account could access neither. The aircraft remained at 100:47, 72 landings, engines 90:42 and 80:52, APU 30:42 and 3000 lb. FLT-00043 and MNT-00084 remained next. [JET-32](https://linear.app/jetorg/issue/JET-32) retains the two-owner and pilot checks and the next eligible leg. No hosted import was performed.

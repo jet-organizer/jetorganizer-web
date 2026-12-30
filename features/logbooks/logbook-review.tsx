@@ -6,7 +6,7 @@ import { impact, type Logbook, type Values } from "./logbooks";
 
 type Field = Exclude<keyof Values, "receipts">;
 const labels: Record<Field, string> = {
-  member: "Pilot flying", flown: "Flight date (UTC)", ...activityFields,
+  member: "Pilot flying", flown: "Flight date (UTC)", ...activityFields, landing_total: "Total landings",
   out: "Out", off: "Off", on: "On", in: "In", flight_minutes: "Flight (min)", block_minutes: "Block (min)",
   distance: "Distance (NM)", apu_minutes: "APU (min)", apu_cycles: "APU cycles",
   fuel_before: "Fuel before uplift", uplift_amount: "Uplift amount", uplift_unit: "Uplift unit",
