@@ -10,7 +10,7 @@ import { RecordDateField } from "@/shared/ui/record-date-field";
 import { FormField, FormSection } from "@/shared/ui/form-fields";
 import { HexColorPicker } from "@/shared/ui/hex-color-picker";
 
-import { timeGroups, type AircraftSpec, type Fields } from "../models/aircraft-data";
+import { changeAircraftTime, timeGroups, type AircraftSpec, type Fields } from "../models/aircraft-data";
 
 const labelClass = "text-sm font-medium text-foreground";
 
@@ -50,16 +50,7 @@ export function AircraftTimeFields({ spec, initial }: { spec: AircraftSpec; init
     return {
       value: times[key] ?? "0",
       onChange(value: string) {
-        const next = { ...times, [key]: value };
-        if (unit === "DecimalHours") {
-          const minutes = Math.round(Number(value) * 60);
-          next[name + "Hours"] = String(Math.floor(minutes / 60));
-          next[name + "Minutes"] = String(minutes % 60);
-        } else {
-          const hours = Number(next[name + "Hours"] ?? 0) + Number(next[name + "Minutes"] ?? 0) / 60;
-          next[name + "DecimalHours"] = hours.toFixed(2);
-        }
-        setTimes(next);
+        setTimes(previous => changeAircraftTime(previous, name, unit, value));
       },
     };
   }
@@ -83,6 +74,17 @@ export function AircraftTimeFields({ spec, initial }: { spec: AircraftSpec; init
         {timeGroups(spec).map(({ name, title, countLabel }) => (
           <fieldset disabled={Boolean(initial)} key={name} className="min-w-0 rounded-lg border border-border p-3">
             <legend className="px-1 text-sm font-medium text-foreground">{title}</legend>
+            {times[name + "TimeSource"] && times[name + "TimeSource"] !== format && (
+              <>
+                <input type="hidden" name={name + "TimeSource"} value={times[name + "TimeSource"]} />
+                {useDecimals ? (
+                  <>
+                    <input type="hidden" name={name + "Hours"} value={times[name + "Hours"] ?? "0"} />
+                    <input type="hidden" name={name + "Minutes"} value={times[name + "Minutes"] ?? "0"} />
+                  </>
+                ) : <input type="hidden" name={name + "DecimalHours"} value={times[name + "DecimalHours"]} />}
+              </>
+            )}
             <div className="grid gap-3">
               <div hidden={useDecimals}>
                 <div className="grid grid-cols-2 gap-2">

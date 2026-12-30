@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { aircraftDefaults, aircraftPayload, initialCounters, timeGroups } from "../features/aircraft/models/aircraft-data.ts";
+import { aircraftDefaults, aircraftPayload, changeAircraftTime, initialCounters, timeGroups } from "../features/aircraft/models/aircraft-data.ts";
 import { aircraftPath, dashboardLinks, getDashboardSectionPath, visibleLinks } from "../features/dashboard/navigation.ts";
 
 const c172 = { engines: 1, apu: false, piston: true };
@@ -61,6 +61,46 @@ test("decimal times use seconds for all applicable engines and APU", () => {
   assert.equal(data.engine_2_cycles, 0);
   assert.equal(data.apu_total_seconds, 36);
   assert.equal(timeGroups({...a320, engines:3})[3].column, "engine_3");
+});
+
+test("switching an A320 to HH:MM preserves each decimal input through creation and editing", () => {
+  let input = { ...fields, type: "A320", fuelUnit: "LB", timeFormat: "HH:MM" };
+  for (const [name, value, count] of [
+    ["airframe", "100.75", "72"], ["engine1", "90.70", "63"], ["engine2", "80.87", "54"], ["apu", "30.01", "41"],
+  ]) {
+    input = changeAircraftTime(input, name, "DecimalHours", value);
+    input[name + "Cycles"] = count;
+  }
+  assert.equal(input.engine2Minutes, "52");
+  assert.equal(input.apuMinutes, "1");
+  const row = aircraftPayload(input, a320, false);
+  assert.equal(row.time_format, "HH:MM");
+  assert.deepEqual(timeGroups(a320).map(({column}) => row[column + "_total_seconds"]), [362700, 326520, 291132, 108036]);
+  const reopened = aircraftDefaults(row, a320);
+  assert.deepEqual(timeGroups(a320).map(({name}) => reopened[name + "DecimalHours"]), ["100.75", "90.70", "80.87", "30.01"]);
+  const update = aircraftPayload({...reopened, timeFormat: "Decimals", seats: "152"}, a320, true);
+  assert.equal(update.time_format, "Decimals");
+  for (const {column} of timeGroups(a320)) assert.ok(!(column + "_total_seconds" in update));
+});
+
+test("only the edited counter changes source when switching back to decimals", () => {
+  let input = changeAircraftTime({timeFormat: "Decimals"}, "apu", "DecimalHours", "0.01");
+  input = changeAircraftTime(input, "engine2", "DecimalHours", "80.87");
+  input = changeAircraftTime(input, "engine2", "Minutes", "1");
+  assert.equal(input.engine2DecimalHours, "80.02");
+  const result = initialCounters(input, a320);
+  assert.equal(result.engine_2_total_seconds, 288060);
+  assert.equal(result.apu_total_seconds, 36);
+});
+
+test("format changes cannot hide invalid or inconsistent counter inputs", () => {
+  const input = changeAircraftTime({timeFormat: "HH:MM"}, "apu", "DecimalHours", "0.01");
+  for (const change of [{apuTimeSource: "other"}, {apuDecimalHours: "0.001"}, {apuMinutes: "2"}, {apuMinutes: "60"}]) {
+    assert.throws(() => initialCounters({...input, ...change}, a320));
+  }
+  delete input.apuDecimalHours;
+  assert.throws(() => initialCounters(input, a320));
+  assert.throws(() => initialCounters(changeAircraftTime({timeFormat: "Decimals", apuHours: "0"}, "apu", "Minutes", "60"), a320));
 });
 
 test("invalid quantities, required fields and units fail before insert", () => {

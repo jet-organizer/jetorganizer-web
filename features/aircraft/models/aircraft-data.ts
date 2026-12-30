@@ -83,14 +83,43 @@ function numberValue(value: string, decimal = false) {
   return Number(value);
 }
 
+// A format switch changes the display only. Each counter keeps its last entered units.
+export function changeAircraftTime(fields: Fields, name: string, unit: "Hours" | "Minutes" | "DecimalHours", value: string) {
+  const next = { ...fields, [name + unit]: value };
+  if (unit === "DecimalHours") {
+    next[name + "TimeSource"] = "Decimals";
+    const minutes = Math.round(Number(value) * 60);
+    next[name + "Hours"] = String(Math.floor(minutes / 60));
+    next[name + "Minutes"] = String(minutes % 60);
+  } else {
+    next[name + "TimeSource"] = "HH:MM";
+    const hours = Number(next[name + "Hours"] ?? 0) + Number(next[name + "Minutes"] ?? 0) / 60;
+    next[name + "DecimalHours"] = hours.toFixed(2);
+  }
+  return next;
+}
+
 export function initialCounters(fields: Fields, spec: AircraftSpec) {
   const counters: Record<string, number | null> = {};
   for (const { name, column } of timeGroups(spec)) {
+    const source = fields[name + "TimeSource"] ?? fields.timeFormat;
+    if (source !== "Decimals" && source !== "HH:MM") throw new Error("Check the time format.");
+    const hours = numberValue(fields[name + "Hours"]) ?? 0;
     const minutes = numberValue(fields[name + "Minutes"]) ?? 0;
     if (minutes > 59) throw new Error("Minutes must be between 0 and 59.");
-    counters[column + "_total_seconds"] = fields.timeFormat === "Decimals"
-      ? Math.round((numberValue(fields[name + "DecimalHours"], true) ?? 0) * 3600)
-      : (numberValue(fields[name + "Hours"]) ?? 0) * 3600 + minutes * 60;
+    const totalMinutes = hours * 60 + minutes;
+    const decimal = numberValue(fields[name + "DecimalHours"], true) ?? 0;
+    if (source !== fields.timeFormat) {
+      const matches = source === "Decimals"
+        ? Math.round(decimal * 60) === totalMinutes
+        : Number((totalMinutes / 60).toFixed(2)) === decimal;
+      if (!matches || !["Hours", "Minutes", "DecimalHours"].every(unit => Object.hasOwn(fields, name + unit))) {
+        throw new Error("Check the aircraft times after changing the time format.");
+      }
+    }
+    counters[column + "_total_seconds"] = source === "Decimals"
+      ? Math.round(decimal * 3600)
+      : totalMinutes * 60;
     counters[column === "airframe" ? "airframe_landings" : column + "_cycles"] = numberValue(fields[name + "Cycles"]);
   }
   return counters;
