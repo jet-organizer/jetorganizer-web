@@ -62,3 +62,10 @@ test("Long manifests and remarks continue without losing text or void status", a
   assert.match(pages.join(" "), /Test passenger number 99/);
   assert.match(pages.join(" "), /End of remarks/);
 });
+
+test("imported totals print without inventing a pilot or day/night split", async () => {
+  const [sheet] = await print({ ...flight, pilot: null, context: { ...flight.context, crew: [] },
+    details: { ...flight.details, landing_day: undefined, landing_night: undefined, landing_total: 1 } });
+  assert.match(sheet, /Total Aircraft Landings 72/);
+  assert.doesNotMatch(sheet, /Alex Morgan/);
+});

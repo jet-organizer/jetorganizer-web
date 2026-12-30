@@ -114,7 +114,7 @@ export function tripPdf(book: TripDocument, logo?: Buffer): Promise<Buffer> {
   cell(487.5, 42, 262.5, 19, "Operator(s) / Owner(s) / User(s) / Client(s)", true);
   cell(487.5, 61, 262.5, 76, book.owner, false, "Owner");
 
-  const landings = (v.landing_day ?? 0) + (v.landing_night ?? 0);
+  const landings = v.landing_total ?? ((v.landing_day ?? 0) + (v.landing_night ?? 0));
   const used = v.fuel_used ?? (v.fuel_off != null && v.fuel_on != null ? v.fuel_off - v.fuel_on : undefined);
   const tripDate = v.flown ? date.format(new Date(v.flown)) : dash;
   ["Trip Date", "FROM", "TO", "Distance (NM)"].forEach((title, i) => {

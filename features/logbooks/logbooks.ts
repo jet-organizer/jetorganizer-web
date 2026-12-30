@@ -7,7 +7,11 @@ export type Status = "Pending" | "Incomplete" | "Filled" | "Amended" | "Voided";
 export const clocks = ["out", "off", "on", "in"] as const;
 export const quantities = ["distance", "apu_minutes", "apu_cycles", "fuel_off", "fuel_on", "uplift_amount", "engine_run"] as const;
 export type Values = Partial<Record<CountKey | typeof quantities[number] | "uplift" | "fuel_before" | "fuel_used" | "fuel_correction" | "flight_minutes" | "block_minutes", number>
-  & Record<typeof clocks[number] | "flown" | "member" | "remark" | "uplift_date" | "uplift_unit" | "fuel_cause", string>> & { receipts?: Attachment[] };
+  & Record<typeof clocks[number] | "flown" | "member" | "remark" | "uplift_date" | "uplift_unit" | "fuel_cause", string>> & {
+    receipts?: Attachment[];
+    // Imported flights can have a verified total without a day/night breakdown.
+    landing_total?: number;
+  };
 type Proposal = { actor: string; data: Values; reason: string };
 type Snapshot = {
   version: number; actor: string; name: string | null; pilot: string | null; at: string;
@@ -36,8 +40,11 @@ export function timing(values: Values) {
   return { block_minutes: end - out, flight_minutes: on - off };
 }
 
+export function landings(v: Values | null) {
+  return v?.landing_total ?? ((v?.landing_day ?? 0) + (v?.landing_night ?? 0));
+}
+
 export function impact(before: Values | null, after: Values | null) {
-  const landings = (v: Values | null) => (v?.landing_day ?? 0) + (v?.landing_night ?? 0);
   const fuel = (v: Values | null) => (v?.uplift ?? 0) + (v?.fuel_on ?? 0) - (v?.fuel_off ?? 0) - (v?.fuel_correction ?? 0);
   return {
     minutes: (after?.flight_minutes ?? 0) - (before?.flight_minutes ?? 0),

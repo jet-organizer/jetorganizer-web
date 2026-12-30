@@ -10,7 +10,7 @@ import { RecordDateField } from "@/shared/ui/record-date-field";
 import { formatRecordDate, RecordActionMenu, RecordTable } from "@/shared/ui/record-table";
 import { FuelFields, type Receipt, type ReceiptProps } from "./fuel-fields";
 import { changeLogbook } from "./actions";
-import { clocks, readLogbook, timing, validateClose, type Logbook, type Operation, type Values } from "./logbooks";
+import { clocks, landings, readLogbook, timing, validateClose, type Logbook, type Operation, type Values } from "./logbooks";
 import { History, Review, ValuesList } from "./logbook-review";
 
 const columns = [
@@ -43,7 +43,7 @@ export function AircraftLogbooks({ entries, names }: { entries: Logbook[]; names
     number: entry.number ?? "—", route: entry.origin + " → " + entry.destination,
     date: entry.details?.flown ?? entry.scheduled,
     name: (entry.details?.member && names[entry.details.member]) || entry.history[0]?.pilot || "—",
-    landings: entry.details ? String((entry.details.landing_day ?? 0) + (entry.details.landing_night ?? 0)) : "—",
+    landings: entry.details ? String(landings(entry.details)) : "—",
     status: entry.status,
   }));
   return <>
@@ -190,7 +190,10 @@ function LogbookDialog({ entry, names, close }: {
         <Modal.Header className="gap-1">
           <Modal.Heading>{titles[step]}</Modal.Heading>
           <p className="text-sm">{entry.registration} · {entry.origin} → {entry.destination} · {entry.number ?? entry.status}</p>
-          <p className="text-xs text-muted">Scheduled for {formatRecordDate(entry.scheduled)} · {entry.timing}</p>
+          <p className="text-xs text-muted">
+            {entry.history[0]?.action === "import" ? "Imported flight · " : "Scheduled for "}
+            {formatRecordDate(entry.scheduled)} · {entry.timing}
+          </p>
         </Modal.Header>
         <Form ref={form} onSubmit={preview} className="modal-form">
           <Modal.Body key={step}>
