@@ -2,12 +2,12 @@ import { AttachmentRow } from "@/features/crew/views/attachment-row";
 import type { Receipt } from "./fuel-fields";
 import { activityFields } from "@/features/users/models/pilot-activity";
 import { formatRecordDate } from "@/shared/ui/record-table";
-import { impact, type Logbook, type Values } from "./logbooks";
+import { formatFlightDuration, impact, type Logbook, type Values } from "./logbooks";
 
 type Field = Exclude<keyof Values, "receipts">;
 const labels: Record<Field, string> = {
   member: "Pilot flying", flown: "Flight date (UTC)", ...activityFields, landing_total: "Total landings",
-  out: "Out", off: "Off", on: "On", in: "In", flight_minutes: "Flight (min)", block_minutes: "Block (min)",
+  out: "Out", off: "Off", on: "On", in: "In", flight_minutes: "Flight time", block_minutes: "Block time",
   distance: "Distance (NM)", apu_minutes: "APU (min)", apu_cycles: "APU cycles",
   fuel_before: "Fuel before uplift", uplift_amount: "Uplift amount", uplift_unit: "Uplift unit",
   uplift_date: "Uplift date", fuel_used: "Fuel used", fuel_correction: "Correction",
@@ -21,6 +21,8 @@ export function ValuesList({ data, before, names, files = data.receipts ?? [] }:
     const value = v[key];
     if (value == null) return "—";
     if (key === "member") return names[value] || value;
+    if ((key === "block_minutes" || key === "flight_minutes") && typeof value === "number")
+      return formatFlightDuration(value);
     if (key === "flown" || key === "uplift_date") return formatRecordDate(String(value));
     return typeof value === "number" ? value.toLocaleString("en-US") : value;
   }

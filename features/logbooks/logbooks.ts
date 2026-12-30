@@ -25,6 +25,13 @@ export type Logbook = {
   details: Values | null; request: Proposal | null; history: Snapshot[];
 };
 
+// Round only the display. The aircraft and pilot records use the original minutes.
+export function formatFlightDuration(minutes: number) {
+  const hours = String(Math.floor(minutes / 60)).padStart(2, "0");
+  const remainder = String(minutes % 60).padStart(2, "0");
+  return `${hours}:${remainder} · ${(minutes / 60).toFixed(2)} h`;
+}
+
 export function timing(values: Values) {
   if (!clocks.some(key => values[key])) return {};
   const minutes: number[] = [];
