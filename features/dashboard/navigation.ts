@@ -31,6 +31,7 @@ type DashboardGroup = {
 
 export const aircraftPath = "/app/aircraft";
 export const aircraftLogbooksPath = "/app/logbooks/aircraft";
+export const schedulingPath = "/app/scheduling";
 export const accountsPath = "/app/accounts";
 export const aircraftOwnersPath = `${accountsPath}/aircraft-owners`;
 export const aircraftUsersPath = `${accountsPath}/aircraft-users`;
@@ -48,7 +49,7 @@ export const dashboardNavigation: DashboardGroup[] = [
     label: "General",
     items: [
       { label: "Home", href: "/app", icon: House },
-      { label: "Scheduling", href: "/app/scheduling", icon: CalendarDays },
+      { label: "Scheduling", href: schedulingPath, icon: CalendarDays },
     ],
   },
   {
@@ -114,7 +115,7 @@ export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T
     }
     if ("href" in item && item.href.startsWith("/app/logbooks/") &&
       (logbooks === "hidden" || (logbooks === "owner" && item.href !== aircraftLogbooksPath))) return [];
-    if ("href" in item && item.href === "/app/scheduling" && !showScheduling) return [];
+    if ("href" in item && item.href === schedulingPath && !showScheduling) return [];
     if ("href" in item && item.href === aircraftPath && !showAircraft) return [];
     if ("href" in item && (item.href === usersPath || item.href === "/app/documents") && !showUsers) return [];
     if (!("href" in item) || item.href !== aircraftOwnersPath || menu === "owners") return [item];
@@ -126,12 +127,15 @@ export const dashboardSections = [...dashboardLinks, aircraftUsersLink].filter((
 
 // A history traversal can restore both the page and its parent layout without a
 // server request. Never reveal that snapshot while checking the current scope.
-export function guardLogbookHistory(browser: Window, conceal: () => void) {
-  const isLogbook = () => browser.location.pathname.replace(/\/$/, "") === aircraftLogbooksPath;
+export function guardDashboardHistory(browser: Window, conceal: () => void) {
+  function needsAccessCheck() {
+    const path = browser.location.pathname.replace(/\/$/, "");
+    return path === aircraftLogbooksPath || path === schedulingPath;
+  }
   let reloading = false;
 
   function restore() {
-    if (reloading || !isLogbook()) return;
+    if (reloading || !needsAccessCheck()) return;
     reloading = true;
     conceal();
     browser.location.reload();
@@ -139,7 +143,7 @@ export function guardLogbookHistory(browser: Window, conceal: () => void) {
 
   // A document frozen in the browser's back/forward cache can paint before pageshow.
   function freeze(event: PageTransitionEvent) {
-    if (event.persisted && isLogbook()) conceal();
+    if (event.persisted && needsAccessCheck()) conceal();
   }
   function resume(event: PageTransitionEvent) {
     if (event.persisted) restore();

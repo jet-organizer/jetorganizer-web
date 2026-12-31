@@ -2,7 +2,7 @@
 
 import { Button, Spinner } from "@heroui/react";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, Plane, PlaneLanding, PlaneTakeoff, Plus, UserRound, Wrench } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { contrastingText } from "@/shared/ui/contrasting-text";
 import { FormSelect } from "@/shared/ui/form-fields";
@@ -12,6 +12,8 @@ import {
   itemsForDay,
   move,
   period,
+  scheduleFilters,
+  scheduleQuery,
   views,
   type Access,
   type CalendarItem,
@@ -77,14 +79,12 @@ function rememberView(mode: View) {
 export function Schedule({ access, entries, today, date, view, preview = false }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [owner, setOwner] = useState("all");
-  const [plane, setPlane] = useState("all");
+  const { owner, plane, planes } = scheduleFilters(access, useSearchParams());
   const [editor, setEditor] = useState<{ date: string; event?: Target & Payload; leg?: number } | null>(null);
   const [selection, setSelection] = useState<SelectedEvent>();
   const trigger = useRef<HTMLElement | null>(null);
   const days = period(date, view);
   const includesToday = view === "Month" ? date.slice(0, 7) === today.slice(0, 7) : days.includes(today);
-  const planes = access.planes.filter((p) => owner === "all" || p.owner === owner);
   const visible = planes.filter((p) => plane === "all" || plane === p.id);
   const selectedAircraft = visible.find(p => p.id === selection?.item.entry.plane);
   const cells = days.map((day) => ({ day, items: itemsForDay(day, entries, visible) }));
@@ -97,7 +97,12 @@ export function Schedule({ access, entries, today, date, view, preview = false }
   function show(next: string, mode = view) {
     setSelection(undefined);
     if (mode !== view) rememberView(mode);
-    startTransition(() => router.replace("/app/scheduling?date=" + next + "&view=" + mode, { scroll: false }));
+    startTransition(() => router.replace(scheduleQuery(next, mode, owner, plane), { scroll: false }));
+  }
+  function filter(nextOwner: string, nextPlane: string) {
+    setSelection(undefined);
+    // Filters only narrow the loaded fleet. Keep them on this history entry.
+    window.history.replaceState(null, "", scheduleQuery(date, view, nextOwner, nextPlane));
   }
   function closeDetails() {
     setSelection(undefined);
@@ -203,11 +208,7 @@ export function Schedule({ access, entries, today, date, view, preview = false }
                   all: "All owners",
                   ...Object.fromEntries(access.planes.map((p) => [p.owner, p.ownerName])),
                 }}
-                onChange={(key) => {
-                  setSelection(undefined);
-                  setOwner(String(key));
-                  setPlane("all");
-                }}
+                onChange={(key) => filter(String(key), "all")}
               />
             </div>
           )}
@@ -221,7 +222,7 @@ export function Schedule({ access, entries, today, date, view, preview = false }
                 all: "All aircraft",
                 ...Object.fromEntries(planes.map((p) => [p.id, p.registration])),
               }}
-              onChange={(key) => { setSelection(undefined); setPlane(String(key)); }}
+              onChange={(key) => filter(owner, String(key))}
             />
           </div>
           <span className="mb-2 ms-auto text-xs text-muted">All times in UTC</span>

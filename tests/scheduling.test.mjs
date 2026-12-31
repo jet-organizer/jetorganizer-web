@@ -25,6 +25,8 @@ import {
   move,
   newLeg,
   period,
+  scheduleFilters,
+  scheduleQuery,
   shift,
   validDate,
   validate,
@@ -41,6 +43,25 @@ const journey = {
     { date: "2026-04-16", time: "02:00", from: "CCS", to: "BRM" },
   ],
 };
+
+test("calendar history retains the date, view and valid filters without event details", () => {
+  const fleet = [{ id: "one", owner: "A" }, { id: "two", owner: "B" }];
+  const query = scheduleQuery("2026-12-31", "Week", "A", "one");
+  assert.equal(query, "?date=2026-12-31&view=Week&owner=A&aircraft=one");
+  assert.equal(scheduleQuery("2027-01-01", "Day", "all", "all"), "?date=2027-01-01&view=Day");
+  const restored = scheduleFilters({ isAccount: true, planes: fleet }, new URLSearchParams(query));
+  assert.deepEqual(restored, { owner: "A", plane: "one", planes: [fleet[0]] });
+});
+
+test("restored filters only select aircraft in the current fleet and owner scope", () => {
+  const a = { id: "one", owner: "A" };
+  const b = { id: "two", owner: "B" };
+  const restore = (isAccount, planes, query) => scheduleFilters({ isAccount, planes }, new URLSearchParams(query));
+  assert.deepEqual(restore(true, [b], "owner=A&aircraft=one"), { owner: "all", plane: "all", planes: [b] });
+  assert.deepEqual(restore(true, [a, b], "owner=A&aircraft=two"), { owner: "A", plane: "all", planes: [a] });
+  assert.deepEqual(restore(false, [b], "owner=A&aircraft=two"), { owner: "all", plane: "two", planes: [b] });
+  assert.deepEqual(restore(false, [], "aircraft=two"), { owner: "all", plane: "all", planes: [] });
+});
 
 test("Aircraft selection limits pilots by registration and other crew by owner", () => {
   const crew = [
