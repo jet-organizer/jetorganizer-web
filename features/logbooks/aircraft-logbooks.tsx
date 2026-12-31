@@ -10,7 +10,7 @@ import { RecordDateField } from "@/shared/ui/record-date-field";
 import { formatRecordDate, RecordActionMenu, RecordTable } from "@/shared/ui/record-table";
 import { FuelFields, type Receipt, type ReceiptProps } from "./fuel-fields";
 import { changeLogbook } from "./actions";
-import { clocks, landings, readLogbook, timing, validateClose, type Logbook, type Operation, type Values } from "./logbooks";
+import { clocks, compareFlightDates, flightDate, landings, readLogbook, timing, validateClose, type Logbook, type Operation, type Values } from "./logbooks";
 import { History, Review, ValuesList } from "./logbook-review";
 
 const columns = [
@@ -41,7 +41,7 @@ export function AircraftLogbooks({ entries, names }: { entries: Logbook[]; names
   const rows = entries.map(entry => ({
     entry, id: entry.event_id + "/" + entry.route_key, registration: entry.registration,
     number: entry.number ?? "—", route: entry.origin + " → " + entry.destination,
-    date: entry.details?.flown ?? entry.scheduled,
+    date: flightDate(entry),
     name: (entry.details?.member && names[entry.details.member]) || entry.history[0]?.pilot || "—",
     landings: entry.details ? String(landings(entry.details)) : "—",
     status: entry.status,
@@ -50,6 +50,7 @@ export function AircraftLogbooks({ entries, names }: { entries: Logbook[]; names
     {notice && <p className="mx-6 mt-4 text-sm text-success" role="status">{notice}</p>}
     <RecordTable headingId="logbooks-heading" title="Aircraft Logbooks" itemName="logbook" itemPlural="logbooks"
       icon={BookOpen} rows={rows} columns={columns} defaultSort="date" newestFirst isLoading={false}
+      comparators={{ date: (a, b) => compareFlightDates(a.entry, b.entry) }}
       addLabel={null} statusOptions={statuses} positiveStatus="Filled"
       emptyDescription="Schedule a flight for an aircraft with logbooks enabled. Each leg will appear here as pending."
       renderRowActions={({ entry, registration, route, date }) => {
