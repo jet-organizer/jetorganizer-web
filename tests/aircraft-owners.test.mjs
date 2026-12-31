@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { navigationFor } from "./fixtures/dashboard.mjs";
 import { readAircraftOwner } from "../features/accounts/models/new-account.ts";
-import { aircraftOwnersPath, aircraftUsersPath, dashboardLinks, getDashboardSectionPath, visibleLinks } from "../features/dashboard/navigation.ts";
+import { aircraftOwnersPath, aircraftUsersPath, getDashboardSectionPath } from "../features/dashboard/navigation.ts";
 
 const accountId = "00000000-0000-4000-8000-000000000001";
 function parse(overrides = {}) {
@@ -54,7 +55,7 @@ test("invalid account, name, contact details, color and logo are rejected", () =
 
 test("owner navigation follows account settings without replacing the general Users directory", () => {
   for (const menu of ["owners", "users", "hidden"]) {
-    const links = visibleLinks(dashboardLinks, menu).map(({ href }) => href);
+    const links = navigationFor({ ownerMenu: menu, showUsers: true }).links.map(({ href }) => href);
     assert.equal(links.includes(aircraftOwnersPath), menu === "owners");
     assert.equal(links.includes(aircraftUsersPath), menu === "users");
     assert.ok(links.includes("/app/accounts/users"));

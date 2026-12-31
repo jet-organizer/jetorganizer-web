@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { navigationFor } from "./fixtures/dashboard.mjs";
 import { aircraftDefaults, aircraftPayload, changeAircraftTime, initialCounters, timeGroups } from "../features/aircraft/models/aircraft-data.ts";
-import { aircraftPath, dashboardLinks, getDashboardSectionPath, visibleLinks } from "../features/dashboard/navigation.ts";
+import { aircraftPath, getDashboardSectionPath } from "../features/dashboard/navigation.ts";
 
 const c172 = { engines: 1, apu: false, piston: true };
 const a320 = { engines: 2, apu: true, piston: false };
@@ -22,7 +23,7 @@ const fields = {
 const read = (values = {}) => aircraftPayload({ ...fields, ...values }, c172, false);
 
 test("aircraft and logbook visibility are independent", () => {
-  const links = visibleLinks(dashboardLinks, "hidden", true, false);
+  const links = navigationFor({ showAircraft: false, logbooks: "account" }).links;
   assert.ok(!links.some(link => link.href === aircraftPath));
   assert.ok(links.some(link => link.href === "/app/logbooks/aircraft"));
   assert.equal(getDashboardSectionPath(aircraftPath + "/abc/edit"), aircraftPath);
