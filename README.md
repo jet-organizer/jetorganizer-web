@@ -44,6 +44,12 @@ The directory uses authenticated RPCs. JetOrg can see all organizations, Account
 
 Run `node --test tests/*.test.mjs` for application tests and run `supabase/tests/users.sql` on an isolated migrated database for authorization, invitation and persistence checks. The SQL test rolls back all fixtures.
 
+## Scheduling and browser history
+
+Back and Forward reload Scheduling with the current server permissions before displaying calendar data. The selected date, view and optional owner and aircraft IDs travel in the URL. The calendar applies filters only to the current fleet. Aircraft Owner can filter by aircraft and sees a read-only maintenance summary. Open dialogs and unsaved changes are discarded when the calendar reloads.
+
+To verify [JET-93](https://linear.app/jetorg/issue/JET-93), open a populated week as an Account user with Pilot and Dispatcher, set both filters and go Home. Back should restore the same authorized week. Repeat as an Aircraft Owner using Forward from Home. Change the account or owner in a separate test session and verify that previous events disappear. Remove Pilot while retaining Dispatcher and verify that history and a direct visit both show the not-found page. A failed calendar read must never show cached events.
+
 ## Pilot type ratings and aircraft
 
 With mock mode off, open **Users → Invite user** or **Users → Actions → Edit**. Select **Pilot** and add at least one **Aircraft type rating** for an Account or Aircraft Owner pilot. The picker suggests types from the fleet and searches the full catalog. A rating can be saved without assigning any aircraft.

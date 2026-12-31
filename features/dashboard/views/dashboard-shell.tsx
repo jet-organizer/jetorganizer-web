@@ -10,7 +10,7 @@ import { ModuleLoading } from "@/shared/ui/module-loading";
 import { agentPath } from "@/features/agent/models/conversation";
 import { AgentChatProvider } from "@/features/agent/view-models/agent-chat";
 import { ChatHistory } from "@/features/agent/views/chat-history";
-import { dashboardLinks, getDashboardSectionPath, guardLogbookHistory, visibleLinks, type LogbookMenu, type OwnerMenu } from "../navigation";
+import { dashboardLinks, getDashboardSectionPath, guardDashboardHistory, visibleLinks, type LogbookMenu, type OwnerMenu } from "../navigation";
 import { QuickChat } from "./quick-chat";
 import { DashboardHelp } from "./dashboard-help";
 import { DashboardSidebar } from "./dashboard-sidebar";
@@ -78,11 +78,11 @@ function DashboardShellContent({ children, testProfile, brandColor, logoUrl, bra
 
 export function DashboardShell(props: DashboardShellProps) {
   const [restoring, setRestoring] = useState(false);
-  useLayoutEffect(() => guardLogbookHistory(window, () => {
+  useLayoutEffect(() => guardDashboardHistory(window, () => {
     flushSync(() => setRestoring(true));
   }), []);
 
-  if (restoring) return <ModuleLoading label="Loading aircraft logbooks" />;
+  if (restoring) return <ModuleLoading label="Loading dashboard" />;
 
   return (
     <AgentChatProvider>

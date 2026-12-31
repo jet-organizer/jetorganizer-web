@@ -72,6 +72,24 @@ export type Entry = Target & {
 };
 export const views = ["Day", "Week", "Month"] as const;
 export type View = (typeof views)[number];
+
+// A bookmarked filter can outlive the user's access to an owner or aircraft.
+export function scheduleFilters(access: Access, params: Pick<URLSearchParams, "get">) {
+  const requestedOwner = params.get("owner");
+  const owner = access.isAccount && requestedOwner && access.planes.some(p => p.owner === requestedOwner)
+    ? requestedOwner : "all";
+  const planes = access.planes.filter(p => owner === "all" || p.owner === owner);
+  const plane = planes.find(p => p.id === params.get("aircraft"))?.id ?? "all";
+  return { owner, plane, planes };
+}
+
+export function scheduleQuery(date: string, view: View, owner: string, plane: string) {
+  const params = new URLSearchParams({ date, view });
+  if (owner !== "all") params.set("owner", owner);
+  if (plane !== "all") params.set("aircraft", plane);
+  return "?" + params.toString();
+}
+
 export const dateKey = (day: Date) => day.toISOString().slice(0, 10);
 export const utc = (date: string) => new Date(date + "T00:00:00Z");
 export function validDate(date: string) {
