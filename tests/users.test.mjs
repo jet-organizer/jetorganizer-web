@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { navigationFor } from "./fixtures/dashboard.mjs";
 import { pilotFleet, ratedAircraft, readUser, targetTypes } from "../features/users/models/directory.ts";
-import { dashboardLinks, visibleLinks, usersPath, aircraftUsersPath } from "../features/dashboard/navigation.ts";
+import { usersPath, aircraftUsersPath } from "../features/dashboard/navigation.ts";
 
 const jet = { id: "jet", type: "jetorg", level: "superadmin", account: null, owner: null };
 const account = { ...jet, type: "account", level: "admin", account: "A" };
@@ -60,10 +61,10 @@ test("Removing a rating previews only affected assignments and restoring it reco
 });
 
 test("directory visibility is independent from Aircraft Users", () => {
-  const hidden = visibleLinks(dashboardLinks, "users", false);
+  const hidden = navigationFor({ ownerMenu: "users", showUsers: false }).links;
   assert.ok(!hidden.some(x => x.href === usersPath));
   assert.ok(hidden.some(x => x.href === aircraftUsersPath));
-  assert.ok(visibleLinks(dashboardLinks, "hidden", true).some(x => x.href === usersPath));
+  assert.ok(navigationFor({ ownerMenu: "hidden", showUsers: true }).links.some(x => x.href === usersPath));
 });
 
 test("invitation types and organization follow the creator", () => {

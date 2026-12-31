@@ -4,7 +4,7 @@ import { contrastingText } from "../shared/ui/contrasting-text.ts";
 import { canPreviewSchedule } from "../features/scheduling/models/visibility.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dashboardLinks, visibleLinks } from "../features/dashboard/navigation.ts";
+import { navigationFor } from "./fixtures/dashboard.mjs";
 import {
   changeTrip,
   crewForPlane,
@@ -80,7 +80,7 @@ test("Aircraft selection limits pilots by registration and other crew by owner",
 
 test("Scheduling does not inherit directory or aircraft visibility", () => {
   const has = (users, aircraft, schedule) =>
-    visibleLinks(dashboardLinks, "hidden", users, aircraft, schedule).some((l) => l.href === "/app/scheduling");
+    navigationFor({ showUsers: users, showAircraft: aircraft, showScheduling: schedule }).links.some((l) => l.href === "/app/scheduling");
   assert.equal(has(false, false, true), true);
   assert.equal(has(true, true, false), false);
 });

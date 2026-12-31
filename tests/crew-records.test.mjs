@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { navigationFor } from "./fixtures/dashboard.mjs";
 import { readFileSync } from "node:fs";
 import { attachmentUrl, sampleDocuments, samplePilot, sampleTraining } from "../features/crew/models/sample.ts";
 import { sampleUsers } from "../features/users/models/user.ts";
-import { dashboardLinks, visibleLinks } from "../features/dashboard/navigation.ts";
 import {
   browseDocuments, expirationState, fileType, matchesAttachment, maxFileBytes, readRecord, titleOf, validateUploads,
 } from "../features/crew/models/record.ts";
@@ -26,7 +26,7 @@ function parse(kind, changes = {}) {
 test("documents follow directory access across owner menus", () => {
   for (const menu of ["owners", "users", "hidden"]) {
     for (const allowed of [true, false]) {
-      const links = visibleLinks(dashboardLinks, menu, allowed);
+      const links = navigationFor({ ownerMenu: menu, showUsers: allowed }).links;
       assert.equal(links.some(link => link.href === "/app/documents"), allowed);
     }
   }

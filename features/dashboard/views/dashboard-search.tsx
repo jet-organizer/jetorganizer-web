@@ -5,20 +5,18 @@ import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { dashboardLinks, visibleLinks, type LogbookMenu, type OwnerMenu } from "@/features/dashboard/navigation";
+import type { DashboardLink } from "@/features/dashboard/navigation";
 import { SidebarTooltip } from "./sidebar-tooltip";
 
 const searchLabelClass = "shrink-0 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:md:transition-opacity motion-safe:md:duration-150";
 
 export function DashboardSearch({
-  ownerMenu,
-  logbooks, showScheduling, showAircraft, showUsers,
+  links,
   compact,
   iconOnly = false,
   onNavigate,
 }: {
-  ownerMenu: OwnerMenu;
-  logbooks: LogbookMenu; showScheduling: boolean; showAircraft: boolean; showUsers: boolean;
+  links: DashboardLink[];
   compact: boolean;
   iconOnly?: boolean;
   onNavigate: () => void;
@@ -27,7 +25,7 @@ export function DashboardSearch({
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchTerm = query.trim().toLowerCase();
-  const results = visibleLinks(dashboardLinks, ownerMenu, showUsers, showAircraft, showScheduling, logbooks).filter(({ label, title }) =>
+  const results = links.filter(({ label, title }) =>
     (title ?? label).toLowerCase().includes(searchTerm),
   );
 

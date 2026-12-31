@@ -16,8 +16,9 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
+import type { UserType } from "@/features/users/models/directory";
 
-type DashboardLink = {
+export type DashboardLink = {
   label: string;
   href: string;
   icon?: LucideIcon;
@@ -44,7 +45,31 @@ export const newAircraftTitle = "Add aircraft";
 export const newAccountPath = `${accountsPath}/new`;
 export const newAccountTitle = "Add account";
 
-export const dashboardNavigation: DashboardGroup[] = [
+const finance = {
+  overview: "/app/finance",
+  payments: "/app/finance/payment-methods",
+  expense: "/app/finance/quick-expense",
+  fuel: "/app/finance/fuel-management",
+  vendors: "/app/finance/vendors",
+};
+
+// Bubble evaluates each link independently. A failed lookup is not a role-free account.
+export function financePathsFor(type: UserType, roles: readonly string[] | null): string[] {
+  if (!roles || type === "jetorg") return [];
+  const pilot = roles.includes("pilot");
+  const dispatcher = roles.includes("dispatcher");
+  const unrestricted = !pilot && !dispatcher;
+  const showFinance = unrestricted || roles.includes("financial");
+  if (type === "aircraft_owner") return showFinance ? [finance.overview] : [];
+
+  return [
+    ...(showFinance ? [finance.overview, finance.payments] : []),
+    ...(!dispatcher || pilot ? [finance.expense] : []),
+    ...(unrestricted || roles.includes("superadmin") ? [finance.fuel, finance.vendors] : []),
+  ];
+}
+
+const dashboardNavigation: DashboardGroup[] = [
   {
     label: "General",
     items: [
@@ -83,47 +108,64 @@ export const dashboardNavigation: DashboardGroup[] = [
   {
     label: "Finance",
     items: [
-      { label: "Finance", href: "/app/finance", icon: ChartColumnIncreasing },
-      { label: "Payment Methods", href: "/app/finance/payment-methods", icon: CreditCard },
-      { label: "Quick Expense", href: "/app/finance/quick-expense", icon: Wallet },
-      { label: "Fuel Management", href: "/app/finance/fuel-management", icon: Fuel },
-      { label: "Vendor/Beneficiary", href: "/app/finance/vendors", icon: Store },
+      { label: "Finance", href: finance.overview, icon: ChartColumnIncreasing },
+      { label: "Payment Methods", href: finance.payments, icon: CreditCard },
+      { label: "Quick Expense", href: finance.expense, icon: Wallet },
+      { label: "Fuel Management", href: finance.fuel, icon: Fuel },
+      { label: "Vendor/Beneficiary", href: finance.vendors, icon: Store },
     ],
   },
 ];
 
 export const dashboardSettings = { label: "Settings", href: "/app/settings", icon: Settings };
 
-export const dashboardLinks: DashboardLink[] = [
-  ...dashboardNavigation.flatMap(({ items }) =>
+function flattenLinks(groups: DashboardGroup[]): DashboardLink[] {
+  const links = groups.flatMap(({ items }) =>
     items.flatMap((item) =>
       "children" in item
         ? item.children.map((child) => ({ ...child, icon: child.icon ?? item.icon }))
         : [item],
     ),
-  ),
-  dashboardSettings,
-];
+  );
+  return [...links, dashboardSettings];
+}
 
 const aircraftUsersLink: DashboardLink = { label: "Aircraft Users", href: aircraftUsersPath, icon: Users };
 
-export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T[], menu: OwnerMenu, showUsers = true, showAircraft = true, showScheduling = true, logbooks: LogbookMenu = "account") {
-  return items.flatMap((item): (T | typeof aircraftUsersLink)[] => {
-    if ("children" in item && item.label === "Logbooks") {
-      if (logbooks === "hidden") return [];
-      if (logbooks === "owner") return [{ ...item, children: item.children.filter(child => child.href === aircraftLogbooksPath) }];
-    }
-    if ("href" in item && item.href.startsWith("/app/logbooks/") &&
-      (logbooks === "hidden" || (logbooks === "owner" && item.href !== aircraftLogbooksPath))) return [];
-    if ("href" in item && item.href === schedulingPath && !showScheduling) return [];
-    if ("href" in item && item.href === aircraftPath && !showAircraft) return [];
-    if ("href" in item && (item.href === usersPath || item.href === "/app/documents") && !showUsers) return [];
-    if (!("href" in item) || item.href !== aircraftOwnersPath || menu === "owners") return [item];
-    return menu === "users" ? [aircraftUsersLink] : [];
-  });
+export type DashboardAccess = {
+  ownerMenu: OwnerMenu;
+  logbooks: LogbookMenu;
+  showUsers: boolean;
+  showAircraft: boolean;
+  showScheduling: boolean;
+  financePaths: readonly string[];
+};
+
+export function getDashboardNavigation(access: DashboardAccess) {
+  const groups = dashboardNavigation.map(({ label, items }) => {
+    const visible = items.flatMap((item): DashboardGroup["items"] => {
+      if ("children" in item) {
+        if (access.logbooks === "hidden") return [];
+        if (access.logbooks === "owner") {
+          return [{ ...item, children: item.children.filter(child => child.href === aircraftLogbooksPath) }];
+        }
+        return [item];
+      }
+      if (item.href.startsWith("/app/finance") && !access.financePaths.includes(item.href)) return [];
+      if (item.href === schedulingPath && !access.showScheduling) return [];
+      if (item.href === aircraftPath && !access.showAircraft) return [];
+      if ((item.href === usersPath || item.href === "/app/documents") && !access.showUsers) return [];
+      if (item.href !== aircraftOwnersPath || access.ownerMenu === "owners") return [item];
+      return access.ownerMenu === "users" ? [aircraftUsersLink] : [];
+    });
+    return { label, items: visible };
+  }).filter(({ items }) => items.length > 0);
+  return { groups, links: flattenLinks(groups) };
 }
 
-export const dashboardSections = [...dashboardLinks, aircraftUsersLink].filter(({ href }) => href !== "/app");
+export type DashboardNavigation = ReturnType<typeof getDashboardNavigation>;
+
+export const dashboardSections = [...flattenLinks(dashboardNavigation), aircraftUsersLink].filter(({ href }) => href !== "/app");
 
 const revalidateOnHistory = new Set([aircraftLogbooksPath, schedulingPath, usersPath]);
 

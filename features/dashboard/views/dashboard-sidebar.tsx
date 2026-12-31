@@ -5,7 +5,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
-import { dashboardNavigation, getDashboardSectionPath, visibleLinks, type LogbookMenu, type OwnerMenu } from "@/features/dashboard/navigation";
+import { getDashboardSectionPath, type DashboardNavigation } from "@/features/dashboard/navigation";
 import { DashboardSearch } from "./dashboard-search";
 import { SidebarAccountMenu } from "./sidebar-account-menu";
 import { SidebarChats } from "./sidebar-chats";
@@ -15,15 +15,13 @@ import { SidebarTooltip } from "./sidebar-tooltip";
 const sidebarLabelClass = "shrink-0 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:md:transition-opacity motion-safe:md:duration-150";
 
 export function DashboardSidebar({
-  ownerMenu,
-  logbooks, showScheduling, showAircraft, showUsers,
+  navigation,
   collapsed,
   onCollapsedChange,
   logoUrl,
   brandName,
 }: {
-  ownerMenu: OwnerMenu;
-  logbooks: LogbookMenu; showScheduling: boolean; showAircraft: boolean; showUsers: boolean;
+  navigation: DashboardNavigation;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   logoUrl?: string;
@@ -51,7 +49,7 @@ export function DashboardSidebar({
       <div className="flex items-center justify-between md:mb-2.5 md:shrink-0 md:group-data-[collapsed=true]/sidebar:flex-col md:group-data-[collapsed=true]/sidebar:gap-1">
         <SidebarAccountMenu logoUrl={logoUrl} brandName={brandName} onNavigate={() => setMenuOpen(false)} />
         {showHeaderSearch && (
-          <DashboardSearch ownerMenu={ownerMenu} logbooks={logbooks} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers} compact={false} iconOnly onNavigate={() => setMenuOpen(false)} />
+          <DashboardSearch links={navigation.links} compact={false} iconOnly onNavigate={() => setMenuOpen(false)} />
         )}
         <SidebarTooltip enabled={collapsed} label={collapseLabel} nativeTrigger={false}>
           <Button
@@ -91,15 +89,15 @@ export function DashboardSidebar({
       >
         <div className="space-y-4 md:min-h-0 md:flex-1 md:overflow-x-hidden md:overflow-y-auto md:pb-3">
           {!showHeaderSearch && (
-            <DashboardSearch ownerMenu={ownerMenu} logbooks={logbooks} showScheduling={showScheduling} showAircraft={showAircraft} showUsers={showUsers} compact={collapsed} onNavigate={() => setMenuOpen(false)} />
+            <DashboardSearch links={navigation.links} compact={collapsed} onNavigate={() => setMenuOpen(false)} />
           )}
-          {dashboardNavigation.map(({ label, items }) => (
+          {navigation.groups.map(({ label, items }) => (
             <div key={label}>
               <p className="mb-1 h-4 overflow-hidden px-2.5 text-xs leading-4 font-medium text-(--home-secondary) md:group-data-[collapsed=true]/sidebar:h-0 md:group-data-[collapsed=true]/sidebar:opacity-0 motion-safe:md:transition-[height,opacity] motion-safe:md:duration-[220ms] motion-safe:md:ease-in-out">
                 {label}
               </p>
               <ul>
-                {visibleLinks(items, ownerMenu, showUsers, showAircraft, showScheduling, logbooks).map((item) => (
+                {items.map((item) => (
                   <li key={item.label}>
                     {"children" in item ? (
                       <SidebarSubmenu
