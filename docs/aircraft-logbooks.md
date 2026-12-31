@@ -44,6 +44,12 @@ The database checks the live Scheduling session, account and owner, aircraft reg
 
 Other viewers retain the Scheduling scope without mutation rights. PIC/SIC assignments alone do not create credit. A leg currently credits one explicitly selected pilot. Additional crew remain on the flight.
 
+### Returning through browser history · [JET-92](https://linear.app/jetorg/issue/JET-92)
+
+Back or Forward into Aircraft Logbooks hides the previous dashboard and reloads the current URL. This runs the existing server checks for both navigation and flight data before showing the list again. The browser also hides the page before freezing it in its back/forward cache. This targeted reload resets transient client state such as filters and open dialogs. Save a draft before leaving the page.
+
+To verify, use an assigned and rated Account or Aircraft Owner pilot with Dispatcher. Open the list and a private PDF, then go Home. In a separate test session remove Pilot while retaining Dispatcher. Back must show the not-found page, and Home must omit Logbooks. Repeat with Forward. If only the aircraft assignment is removed, the menu stays available and the former aircraft disappears. In either case, the old PDF link must fail. With unchanged permissions, the authorized list and document remain accessible. A failed list request must never fall back to earlier rows.
+
 ## Posting rules
 
 - The flight date must be today or earlier in UTC. Closure requires a pilot, all four nonnegative takeoff and landing counts and at least one landing.

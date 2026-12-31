@@ -30,6 +30,7 @@ type DashboardGroup = {
 };
 
 export const aircraftPath = "/app/aircraft";
+export const aircraftLogbooksPath = "/app/logbooks/aircraft";
 export const accountsPath = "/app/accounts";
 export const aircraftOwnersPath = `${accountsPath}/aircraft-owners`;
 export const aircraftUsersPath = `${accountsPath}/aircraft-users`;
@@ -66,7 +67,7 @@ export const dashboardNavigation: DashboardGroup[] = [
         label: "Logbooks",
         icon: BookOpen,
         children: [
-          { label: "Aircraft", href: "/app/logbooks/aircraft", title: "Aircraft Logbooks", icon: Plane },
+          { label: "Aircraft", href: aircraftLogbooksPath, title: "Aircraft Logbooks", icon: Plane },
           {
             label: "Maintenance",
             href: "/app/logbooks/maintenance",
@@ -109,10 +110,10 @@ export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T
   return items.flatMap((item): (T | typeof aircraftUsersLink)[] => {
     if ("children" in item && item.label === "Logbooks") {
       if (logbooks === "hidden") return [];
-      if (logbooks === "owner") return [{ ...item, children: item.children.filter(child => child.href === "/app/logbooks/aircraft") }];
+      if (logbooks === "owner") return [{ ...item, children: item.children.filter(child => child.href === aircraftLogbooksPath) }];
     }
     if ("href" in item && item.href.startsWith("/app/logbooks/") &&
-      (logbooks === "hidden" || (logbooks === "owner" && item.href !== "/app/logbooks/aircraft"))) return [];
+      (logbooks === "hidden" || (logbooks === "owner" && item.href !== aircraftLogbooksPath))) return [];
     if ("href" in item && item.href === "/app/scheduling" && !showScheduling) return [];
     if ("href" in item && item.href === aircraftPath && !showAircraft) return [];
     if ("href" in item && (item.href === usersPath || item.href === "/app/documents") && !showUsers) return [];
@@ -122,6 +123,37 @@ export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T
 }
 
 export const dashboardSections = [...dashboardLinks, aircraftUsersLink].filter(({ href }) => href !== "/app");
+
+// A history traversal can restore both the page and its parent layout without a
+// server request. Never reveal that snapshot while checking the current scope.
+export function guardLogbookHistory(browser: Window, conceal: () => void) {
+  const isLogbook = () => browser.location.pathname.replace(/\/$/, "") === aircraftLogbooksPath;
+  let reloading = false;
+
+  function restore() {
+    if (reloading || !isLogbook()) return;
+    reloading = true;
+    conceal();
+    browser.location.reload();
+  }
+
+  // A document frozen in the browser's back/forward cache can paint before pageshow.
+  function freeze(event: PageTransitionEvent) {
+    if (event.persisted && isLogbook()) conceal();
+  }
+  function resume(event: PageTransitionEvent) {
+    if (event.persisted) restore();
+  }
+
+  browser.addEventListener("popstate", restore, { capture: true });
+  browser.addEventListener("pagehide", freeze);
+  browser.addEventListener("pageshow", resume);
+  return () => {
+    browser.removeEventListener("popstate", restore, { capture: true });
+    browser.removeEventListener("pagehide", freeze);
+    browser.removeEventListener("pageshow", resume);
+  };
+}
 
 export function getDashboardSectionPath(pathname: string) {
   if (pathname.startsWith(`${aircraftOwnersPath}/`)) return aircraftOwnersPath;
