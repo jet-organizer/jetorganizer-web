@@ -1,7 +1,50 @@
-import { convertUplift, formatFlightDuration, fuelFigures, impact, readLogbook, timing, validateClose } from "../features/logbooks/logbooks.ts";
+import { compareFlightDates, convertUplift, formatFlightDuration, fuelFigures, impact, readLogbook, timing, validateClose } from "../features/logbooks/logbooks.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { dashboardNavigation, dashboardLinks, visibleLinks } from "../features/dashboard/navigation.ts";
+
+const leg = {
+  scheduled: "2026-12-28", timing: "12:00 UTC · Departure", registration: "TEST-LB-28Q",
+  origin: "KMIA", destination: "KFLL", route_key: "1:2:1", number: null, details: null,
+};
+
+test("Date (UTC) orders imported and new flights across pages independently of event IDs", () => {
+  const sequence = [9, 2, 3, 7, 5, 6, 1, 4, 10, 8];
+  const rows = sequence.map((hour, index) => ({
+    ...leg, event_id: `00000000-0000-4000-8000-00000000000${index}`,
+    route_key: hour <= 5 ? "history" : leg.route_key,
+    number: `FLT-000${30 + hour}`, details: { flown: leg.scheduled, out: String(hour).padStart(2, "0") + ":00" },
+  }));
+  const snapshot = structuredClone(rows);
+  for (const loaded of [rows, rows.toReversed()]) {
+    const newest = loaded.toSorted((a, b) => -compareFlightDates(a, b)).map(row => row.number);
+    assert.deepEqual(newest.slice(0, 5), ["FLT-00040", "FLT-00039", "FLT-00038", "FLT-00037", "FLT-00036"]);
+    assert.deepEqual(newest.slice(5), ["FLT-00035", "FLT-00034", "FLT-00033", "FLT-00032", "FLT-00031"]);
+    assert.deepEqual(loaded.toSorted(compareFlightDates).map(row => row.number), newest.toReversed());
+  }
+  assert.deepEqual(rows, snapshot);
+});
+
+test("actual date and OUT take priority over schedule, including midnight and overnight flights", () => {
+  const first = { ...leg, number: "FLT-00041", details: { flown: leg.scheduled, out: "00:00" } };
+  const last = { ...leg, number: "FLT-00042", details: { flown: leg.scheduled, out: "23:42", in: "23:58" } };
+  const overnight = { ...leg, number: "FLT-00040", details: { flown: leg.scheduled, out: "23:59", in: "00:05" } };
+  const next = { ...leg, details: { flown: "2026-12-29", out: "00:06" } };
+  const draft = { ...leg, timing: "08:30 UTC · Arrival", details: { flown: leg.scheduled } };
+  assert.deepEqual([next, last, leg, draft, overnight, first].toSorted(compareFlightDates),
+    [first, draft, leg, last, overnight, next]);
+});
+
+test("equal or missing clocks use aircraft, numeric folio and route including repeated unnumbered legs", () => {
+  const earlier = { ...leg, number: "FLT-99999" };
+  const later = { ...leg, number: "FLT-100000" };
+  const repeat = { ...leg, route_key: "1:2:10" };
+  const unknown = { ...leg, timing: "" };
+  const other = { ...leg, registration: "Z-TEST" };
+  assert.deepEqual([later, other, repeat, earlier, leg, unknown].toSorted(compareFlightDates),
+    [unknown, leg, repeat, earlier, later, other]);
+  assert.ok(compareFlightDates({ ...earlier, timing: "" }, { ...later, timing: "" }) < 0);
+});
 
 test("historical and new durations round only for display", () => {
   for (const [minutes, display] of [

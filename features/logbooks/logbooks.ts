@@ -25,6 +25,27 @@ export type Logbook = {
   details: Values | null; request: Proposal | null; history: Snapshot[];
 };
 
+export function flightDate(entry: Logbook) {
+  return entry.details?.flown ?? entry.scheduled;
+}
+
+function flightClock(entry: Logbook) {
+  // Scheduled legs carry "HH:MM UTC · Departure" or "HH:MM UTC · Arrival".
+  return entry.details?.out || entry.timing.match(/^((?:[01]\d|2[0-3]):[0-5]\d) UTC\b/)?.[1] || "";
+}
+
+const flightOrder = new Intl.Collator("en-US", { numeric: true });
+
+export function compareFlightDates(a: Logbook, b: Logbook) {
+  return flightDate(a).localeCompare(flightDate(b))
+    || flightClock(a).localeCompare(flightClock(b))
+    || flightOrder.compare(a.registration, b.registration)
+    || flightOrder.compare(a.number ?? "", b.number ?? "")
+    || flightOrder.compare(a.origin, b.origin)
+    || flightOrder.compare(a.destination, b.destination)
+    || flightOrder.compare(a.route_key, b.route_key);
+}
+
 // Round only the display. The aircraft and pilot records use the original minutes.
 export function formatFlightDuration(minutes: number) {
   const hours = String(Math.floor(minutes / 60)).padStart(2, "0");

@@ -41,6 +41,7 @@ type RecordTableProps<Id extends string, Row extends Record<Id, string> & TableR
   itemName: string;
   itemPlural?: string;
   columns: readonly [RecordColumn<Id>, ...RecordColumn<Id>[]];
+  comparators?: Partial<Record<NoInfer<Id>, (first: Row, second: Row) => number>>;
   defaultSort: NoInfer<Id>;
   rows: readonly Row[];
   isLoading: boolean;
@@ -111,7 +112,7 @@ export function RecordTable<Id extends string, Row extends Record<Id, string> & 
 }
 
 function RecordTableContent<Id extends string, Row extends Record<Id, string> & TableRecord>({
-  headingId, itemName, itemPlural = itemName, rows, columns, defaultSort, newestFirst, renderRowActions,
+  headingId, itemName, itemPlural = itemName, rows, columns, comparators, defaultSort, newestFirst, renderRowActions,
   statusOptions = statuses, positiveStatus = "Active", secondaryFilter, matchesStatus, renderStatus,
 }: RecordTableProps<Id, Row>) {
   const itemTitle = itemPlural.charAt(0).toUpperCase() + itemPlural.slice(1);
@@ -127,6 +128,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
   const [page, setPage] = useState(1);
 
   const sortColumn = columns.find(({ id }) => id === sort.column) ?? columns[0];
+  const compare = comparators?.[sortColumn.id];
   const query = search.trim().toLocaleLowerCase("en-US");
   const filteredRows = rows
     .filter((row) => status === "All statuses" || (matchesStatus ? matchesStatus(row, status) : row.status === status))
@@ -137,7 +139,7 @@ function RecordTableContent<Id extends string, Row extends Record<Id, string> & 
         || format?.(value).toLocaleLowerCase("en-US").includes(query);
     }))
     .sort((first, second) => {
-      const order = first[sortColumn.id].localeCompare(second[sortColumn.id], "en-US");
+      const order = compare?.(first, second) ?? first[sortColumn.id].localeCompare(second[sortColumn.id], "en-US");
       return sort.direction === "ascending" ? order : -order;
     });
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));

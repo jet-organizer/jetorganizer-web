@@ -2,6 +2,14 @@
 
 [Tracking issue JET-11](https://linear.app/jetorg/issue/JET-11) · [Access rules JET-6](https://linear.app/jetorg/issue/JET-6)
 
+## Flight order · [JET-91](https://linear.app/jetorg/issue/JET-91)
+
+**Date (UTC)** shows the newest flights first. The table uses the actual flight date and OUT time, falling back to the scheduled date and the scheduled UTC clock for missing values. The clock can be an arrival reference on a planned leg. A flight crossing midnight stays on its OUT date. For example, the reviewed Bubble history for December 28 places FLT-00042 (23:42 UTC) above FLT-00041 (00:00 UTC) in descending order.
+
+The two source flights have different times. For ties, Web uses registration, numeric logbook number, origin, destination and route key. In descending order a missing clock follows known times on that day, and an unnumbered leg follows numbered flights at the same time on the same aircraft. Ascending order reverses these comparisons. Indistinguishable ties keep their input order.
+
+The list sorts all authorized rows before pagination. Date display and search stay date-only. The database response order, imported IDs, snapshots and counters are unchanged.
+
 ## Record a flight
 
 Open **Flight Ops → Logbooks → Aircraft**. Open the three-dot **Actions** menu on a scheduled leg and choose **Fill logbook**. The same menu shows **Continue**, **Review** or **View** depending on the leg and your access. **Save draft** preserves partial inputs, including APU and fuel readings. Reopen it with **Continue**. Select the pilot flying at landing, enter the actual UTC date and day/night counts, and choose **Review changes**. Check the totals before **Close logbook**.
