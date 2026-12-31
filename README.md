@@ -44,6 +44,12 @@ The directory uses authenticated RPCs. JetOrg can see all organizations, Account
 
 Run `node --test tests/*.test.mjs` for application tests and run `supabase/tests/users.sql` on an isolated migrated database for authorization, invitation and persistence checks. The SQL test rolls back all fixtures.
 
+### Users and browser history
+
+Back and Forward reload Users with the current session before displaying the directory. The server checks the sidebar, visible contacts and available actions again. Search, pagination and unsaved dialogs reset on this reload.
+
+To verify [JET-94](https://linear.app/jetorg/issue/JET-94), use independent Account and Aircraft Owner sessions with Mock mode off. Open Users, go Home, then change the user's scope in the test environment. Returning should show only the current contacts. Assigning Pilot or Dispatcher must hide Users and produce the same not-found page as a fresh direct visit. A failed directory request must never restore previous rows or controls.
+
 ## Scheduling and browser history
 
 Back and Forward reload Scheduling with the current server permissions before displaying calendar data. The selected date, view and optional owner and aircraft IDs travel in the URL. The calendar applies filters only to the current fleet. Aircraft Owner can filter by aircraft and sees a read-only maintenance summary. Open dialogs and unsaved changes are discarded when the calendar reloads.
