@@ -125,12 +125,13 @@ export function visibleLinks<T extends DashboardGroup["items"][number]>(items: T
 
 export const dashboardSections = [...dashboardLinks, aircraftUsersLink].filter(({ href }) => href !== "/app");
 
+const revalidateOnHistory = new Set([aircraftLogbooksPath, schedulingPath, usersPath]);
+
 // A history traversal can restore both the page and its parent layout without a
 // server request. Never reveal that snapshot while checking the current scope.
 export function guardDashboardHistory(browser: Window, conceal: () => void) {
   function needsAccessCheck() {
-    const path = browser.location.pathname.replace(/\/$/, "");
-    return path === aircraftLogbooksPath || path === schedulingPath;
+    return revalidateOnHistory.has(browser.location.pathname.replace(/\/$/, ""));
   }
   let reloading = false;
 

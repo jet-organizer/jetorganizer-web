@@ -16,8 +16,10 @@ function historyFixture() {
 
 const logbook = "/app/logbooks/aircraft";
 const schedule = "/app/scheduling";
+const users = "/app/accounts/users";
+const protectedRoutes = [logbook, schedule, users];
 
-for (const route of [logbook, schedule]) {
+for (const route of protectedRoutes) {
   test(`history conceals ${route} and navigation before requesting fresh access`, () => {
     for (const path of [route, route + "/"]) {
       const { events, visit } = historyFixture();
@@ -41,17 +43,21 @@ for (const route of [logbook, schedule]) {
 
 test("initial loads, unrelated pages and disposed guards leave navigation alone", () => {
   const { events, visit, dispose } = historyFixture();
-  for (const route of [logbook, schedule]) {
+  for (const route of protectedRoutes) {
     visit(route, "pageshow");
     visit(route, "pagehide");
   }
-  for (const path of ["/app", "/app/logbooks/maintenance", logbook + "/document/test", logbook + "-other", schedule + "/other", schedule + "-other"]) {
+  for (const path of [
+    "/app", "/app/accounts", "/app/accounts/aircraft-users", "/app/logbooks/maintenance",
+    logbook + "/document/test", logbook + "-other", schedule + "/other", schedule + "-other",
+    users + "/other", users + "-other",
+  ]) {
     visit(path);
     visit(path, "pagehide", true);
     visit(path, "pageshow", true);
   }
   dispose();
-  for (const route of [logbook, schedule]) {
+  for (const route of protectedRoutes) {
     visit(route);
     visit(route, "pagehide", true);
     visit(route, "pageshow", true);
